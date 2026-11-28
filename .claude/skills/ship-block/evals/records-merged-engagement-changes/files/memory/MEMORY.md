@@ -1,0 +1,3 @@
+- [Dossier app planning](dossier_app_planning.md) — CV app; Blocks 0-8 and 12 built; page improvements #134, sticky Tech Stack warning #135; Engagement changes on feature/dossier-engagement-changes
+- [Commit to feature branch, not main](feedback_commit_to_feature_branch_not_main.md) — create/switch to a feature branch before the first commit of PR-bound work, never commit straight to main
+- [gh CLI restricted token](gh_cli_restricted_token.md) — gh can't create PRs; push branch + use GitHub web UI instead
