@@ -88,6 +88,6 @@ end
 
 gem "grover", "~> 2.0"
 
-gem "ferrum", "~> 0.20.2"
+gem "ferrum", "~> 0.21.0"
 
 gem "rubyzip", "~> 3.7"
