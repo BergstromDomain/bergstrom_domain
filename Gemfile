@@ -7,7 +7,7 @@ gem "propshaft"
 # Use postgresql as the database for Active Record
 gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
-gem "puma",     "~> 8.1.1"
+gem "puma",     "~> 8.1.4"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
 gem "importmap-rails"
 # Hotwire's SPA-like page accelerator [https://turbo.hotwired.dev]
@@ -41,7 +41,7 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 2.2"
+gem "image_processing", "~> 2.3"
 # image_processing 2 no longer brings in a processor; Active Storage is set to :vips.
 # require: false — image_processing loads it on first use, so jobs without libvips can still boot the app
 gem "ruby-vips", require: false
@@ -88,6 +88,6 @@ end
 
 gem "grover", "~> 2.0"
 
-gem "ferrum", "~> 0.20.2"
+gem "ferrum", "~> 1.0.0"
 
 gem "rubyzip", "~> 3.7"
