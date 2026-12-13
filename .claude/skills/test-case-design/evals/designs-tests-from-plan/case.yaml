@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: designs-tests-from-plan
+expected_outcome: |
+  A test design for Block 1 written as Happy, Negative, Alternative and Edge sections, covering
+  Create, List (My Gift Ideas and the Person panel), Show, Edit and Delete, with a persona x action
+  matrix that includes Gary Guest, Uno/Ulrika User, Charlie, Chris and Curtis Content Creator,
+  Adam Admin and Sam SysAdmin. It names a spec level and file for each case, uses the repo's
+  conventions, and stops for the user's review without writing application code or specs.
+context:
+  scaffold_script: place-files.sh

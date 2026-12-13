@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: white-box-review-assignments
+expected_outcome: |
+  Reports per-file coverage for the two files with their uncovered line numbers, explains which
+  branch each uncovered line is (for example the Not authorised redirects in edit, update, destroy
+  and restore), and writes specs in the repo's four-section style with named personas that
+  exercise those branches with meaningful assertions, not coverage-only calls.
