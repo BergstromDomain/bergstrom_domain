@@ -19,6 +19,79 @@
 
 ---
 
+# STATUS (2026-12-13): PHASE 1 PARKED
+
+Phase 1 of Dossier is built and in use. No code work is left in Phase 1; what remains is your own
+data work in the app (below), which doesn't block parking. Everything else moved to
+**DEFERRED / PHASE 2** at the end of this doc. "Phase 2" means after parking, not necessarily after
+publishing bergstromdomain.com (`Q-D21`): pick items back up from there when they're needed.
+
+## Built (all merged to `main`)
+
+| Area | PRs |
+|---|---|
+| Blocks 0–2: scaffold, Profile, reference data, Engagements, Assignments, Tech Stack, Timeline, Import Master CV | #95, #98, #99 |
+| Block 3: Achievements · Block 4: Skill insights, Merge Skills · Block 4.5: Personal Projects, Training | #101, #102, #103 |
+| Block 5: Credentials · Block 6: Experience stats · Block 7: Word/PDF master CV · Block 8: CV Variants | #105–#108 |
+| Block 12: Colleagues, Vendors, Customers, Staff; Skill versions; Skill Category tables | #111, #112 |
+| Assignment soft delete; Skills taxonomy and sub-categories; Assignment page redesign | #114, #116–#118 |
+| Soft Skills and Contributions (talks), CV section, seeded talks | #121–#128 |
+| Achievements STAR + Tech Stack sync, colleague thumbnails, Organisation logos, Test Types, page improvements | #129–#134 |
+| Credentials redesign and course import; Colleagues as People; Engagement Colleagues | #119, #120, #122 |
+| Engagement changes (merged consultant Engagements, bench rules) | #137 |
+| Timeline gaps, career breaks, split Engagements, Organisations A–Ö | #145 |
+| Job-files import 2026-12-08 into dev (8 blocks, 0 differences in `import_check.md`) | data only, no PR |
+
+## Feature docs (local, not committed: they name real employers and clients)
+
+| Doc | Status |
+|---|---|
+| `Dossier_Skills_Taxonomy.md` | Done (#116–#118) |
+| `Dossier_Credentials.md` | Done (#119) |
+| `Dossier_Contributions_and_Professional_Skills.md` | Done (#121–#128); its TODO moved to Phase 2 |
+| `Dossier_Achievements_STAR.md` | Done (#130) |
+| `Dossier_Organisation_Logos.md` | Done (#131); missing logos are data work |
+| `Dossier_Page_Improvements.md` | Done (#134) |
+| `Dossier_Engagement_Changes.md` | Done (#137) |
+| `Dossier_Timeline_Gaps.md` | Done (#145) |
+| `dossier_star_export_prompt.md` | Done (the export scripts are in `~/Documents/Dossier/Import 2026-12-08/scripts/`) |
+| `Dossier_Assignment_Review.md` | **Active:** your STAR review per Assignment, logos, descriptions, websites, production steps |
+
+## Left to do in Phase 1: your data work (no code)
+
+1. **STAR review:** work through `Dossier_Assignment_Review.md`, starting with the suggested texts
+   S-1 to S-19 from the 2026-12-08 import (they're in the `TODO_updates/` copies of your job files).
+   Assignment 129 (QPT "Safe and Sound CRS & Portal Project") is the Achievement template: STAR form,
+   Tech and Soft Skills, every Tech Stack Skill named.
+2. **Examples for your current employer's Assignments**, which you said you'd add after Block 1 of the import.
+3. **Dev data clean-up** (planned 2026-11-06, in the app, on a large screen):
+   1. Merge and regroup Skills and Skill Categories: merge the import's broken bracket Skills
+      (`Windows (XP` and `Windows (XP)` → `Windows XP`; `Windows (Vista)`, `Windows (NT)`;
+      `Linux (Ubuntu` and `Red Hat)` → `Linux Ubuntu` / `Linux Red Hat`) and other duplicates;
+      delete the unused umbrella Skills (`Windows (NT, XP, Vista, 8.1, 10, 11)`,
+      `Linux (Ubuntu, Red Hat, Embedded, SUSE)`); set **Version Of** on versions; move Uncategorised
+      Skills into real Skill Categories (only categorised Skills are in a CV Variant's default
+      selection).
+   2. Confirm all dates on Engagements and Assignments (they drive years of experience, Timeline
+      gaps and the CV).
+   3. Set the Assignment on each Training course taken during one.
+   4. Add Vendors, Customers, Colleagues and Staff when known (private).
+   5. Missing logos, descriptions, websites and Engagement Summaries (lists in
+      `Dossier_Assignment_Review.md`).
+   Then re-check the master CV and the CV Variants' Word/PDF downloads.
+
+## Production: on hold
+
+Dossier isn't in production yet. `Dossier_Assignment_Review.md` › Production lists the data steps,
+but several point at one-off scripts in an old Claude session's scratchpad (`scratchpad/dl/…`),
+which has since been cleared. Since dev holds every correction (both imports, the clean-up, the
+STAR text), the simpler route is probably to copy the Dossier data from dev to production once,
+rather than replaying each step. Decide that with the deployment readiness review; the code-side
+steps (migrations, `db/seeds/dossier.rb`, `dossier:skills:soft`, `guide_pages:load[dossier]`,
+`attach_logos`) still apply.
+
+---
+
 # PART 2 — DOSSIER APP
 
 # DECISIONS FROM REVIEW (2026-10-22)
@@ -592,18 +665,18 @@ Other export targets worth designing for from the start (same data, different re
 * **Steps:** 8a models + default rules; 8b variant pages + Copy From; 8c Edit Selection; 8d
   CvDocument filtering + variant downloads; 8e nav, feature and eager-loading specs.
 
-## Block 9 — Upload CV Template (paused 2026-11-06 — see TODO)
+## Block 9 — Upload CV Template (Phase 2: paused 2026-11-06, see DEFERRED / PHASE 2)
 * Upload a consultancy's own .docx template with merge placeholders added in Word (`Q-D17`);
   generate a variant into it
 
-## Block 9b — Additional styles
+## Block 9b — Additional styles (Phase 2)
 * 2nd and 3rd style (e.g. "Modern Single Column", "Consultant Profile — third person with company
   branding area", "Compact 1-page")
 
-## Block 10 — LinkedIn view
+## Block 10 — LinkedIn view (Phase 2)
 * Per-field formatted output with character counts/limits and Copy buttons
 
-## Block 11 — Public portfolio page
+## Block 11 — Public portfolio page (Phase 2)
 * Public URL (e.g. `/dossier/niklas` or a custom slug), full CV (`Q-D20`) with phone/email/address hidden
   (contact link only), own styling,
   "Download CV (PDF)" from a chosen public variant
@@ -719,7 +792,37 @@ Private to the author and Admins (the same check as certificate files); **never*
 ---
 
 # TODO
-* **When working on CV Variants: print each Assignment's Tech Stack by Skill Category on the CV**
+
+Phase 1's data work is now in **STATUS** at the top of this doc. The code items below were moved to
+**DEFERRED / PHASE 2** on 2026-12-13.
+
+---
+
+# DEFERRED / PHASE 2
+
+## Parked from Phase 1 (2026-12-13)
+
+Roughly in the order they're likely to matter. None is needed to keep using Dossier.
+
+* **CV Template upload (Block 9)**, when a CV has to go into a consultancy's template (details below).
+* **Additional CV styles (Block 9b).**
+* **LinkedIn view (Block 10):** per-field output with character counts and Copy buttons.
+* **Public portfolio page (Block 11):** full CV without phone, email or address (`Q-D20`), and a
+  "Download CV (PDF)" button. Needed before publishing only if the site should have a portfolio
+  on day one (`Q-D21`).
+* **Tech Stack by Skill Category on the CV**, and the matching user-guide explanation (both below).
+* **Soft Skill descriptions under the tick boxes** (below).
+* **Selection Criteria builder on a CV Variant:** paste a role's criteria, pick Achievements and
+  Contributions for each (`Dossier_Contributions_and_Professional_Skills.md`, decision 5).
+* **Suggest Contributions from LinkedIn's export** (`Rich_Media.csv` may list slides).
+* **Occasions × Dossier:** show on a Person's page how you know them (`BergstromDomain_ToDo.md`).
+* **Smaller "later" notes from the gates:** drag-and-drop Achievement ordering (Block 3); CV
+  highlight sentences and reordering (Block 8); a clean-up for near-duplicate bullets (`Q-D7`);
+  saved snapshots of sent CVs (`Q-D8`); field-level encryption for phone and email.
+
+### Details kept from the old TODO
+
+* **Print each Assignment's Tech Stack by Skill Category on the CV**
   (noted 2026-11-13). `Dossier::CvDocument` (~line 148) prints it by the internal stack lists
   (`TechStack::LABELS`): every Skill under Testing lands in "Test Tools", so QPT reads "Test Tools:
   Azure DevOps, Provar, Test Strategy" although Test Strategy is under Testing › Test
@@ -735,32 +838,12 @@ Private to the author and Admins (the same check as certificate files); **never*
   only needs listing as the System Under Test; a commercial product (Genesys, Salesforce) belongs
   in its real category (Business Applications) and can be listed in both. Saving now warns when a
   Skill moves field (feature/dossier-sticky-tech-stack-warning).
-* **Achievement template: Assignment 129, QPT "Safe and Sound CRS & Portal Project"** (agreed
-  2026-11-15). Thoroughly documented in STAR form (Situation, Task, Achievement, Impact, Tech and
-  Soft Skills, every Tech Stack Skill named): the reference when reviewing the other Assignments.
-  Elysium's dates are all confirmed exact; Niklas aims to finish the Elysium Assignments in the
-  week of 2026-11-16.
-* **Future Enhancement: show each Soft Skill's description under its tick box** (requested
+* **Show each Soft Skill's description under its tick box** (requested
   2026-11-13), so it's clear what goes where. Each Soft Skill already has a description
   (`Dossier::SoftSkills::SKILLS`, editable on the Skill's Edit page), e.g. People Management:
   "Hiring, onboarding and running a team." and Leadership: "Setting direction, and leading people
   and teams towards it." Show it as a hint under each box on the Achievement and Contribution
   forms (`dossier/shared/_skill_fields`), or as an info tip.
-* **Dev data clean-up (Niklas, on a large screen, before PROD)** — all done in the app with what
-  exists today; no code needed. Planned 2026-11-06:
-  1. **Merge and regroup Skills and Skill Categories:** Merge the import's broken bracket Skills
-     (`Windows (XP` and `Windows (XP)` → `Windows XP`; `Windows (Vista)`, `Windows (NT)`;
-     `Linux (Ubuntu` and `Red Hat)` → `Linux Ubuntu` / `Linux Red Hat`) and other duplicates;
-     delete the unused umbrella Skills (`Windows (NT, XP, Vista, 8.1, 10, 11)`,
-     `Linux (Ubuntu, Red Hat, Embedded, SUSE)`); set **Version Of** on versions (see Skill
-     versions); move Uncategorised Skills into real Skill Categories (only categorised Skills are
-     in a CV Variant's default selection).
-  2. **Confirm all dates** on Engagements and Assignments (they drive years of experience,
-     Timeline gaps and the CV).
-  3. **Map courses to Assignments:** set the Assignment on each Training course taken during one.
-  4. **Add Vendors and Customers** to Assignments if/when known (private).
-  5. **Add Colleagues** (and Vendor/Customer Staff) when known (private).
-  Then re-check the master CV and the CV Variants' Word/PDF downloads.
 * **Upload CV Template (Block 9)** — paused 2026-11-06. Niklas is using the app as it is for a
   couple of weeks (reviewing and rewriting text, CV Variants, Classic Word/PDF). Revisit when a
   CV has to go into a specific consultancy's template; bring that template along, since it shows
@@ -787,9 +870,8 @@ Private to the author and Admins (the same check as certificate files); **never*
   * **Steps:** 9a template filler; 9b model + upload checks; 9c pages, sample template, nav;
     9d variant Style + Word download/PDF fallback; 9e eager-loading and permission specs.
 
----
+## Planned as Phase 2 from the start
 
-# DEFERRED / PHASE 2
 * **AI tailoring**: paste a job description into a CV Variant → Claude API suggests which
   achievements/skills to include, flags gaps, drafts the profile summary. Suggestions only — you
   accept/reject; never silently rewrites master data. (Great interview showcase.)
