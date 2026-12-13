@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: groups-bullet-traces
+expected_outcome: |
+  Six Bullet traces from an older checkout (line numbers shifted) across Chronicle and Cookbook.
+  No code is changed. The two ActiveStorage AVOID traces become one finding at the Browse query
+  (BlogPostsController#index, with_attached_blog_image), found despite the wrong line numbers. The
+  two Comment rich_text_body traces (blog post show and recipe show) are one finding at the shared
+  comments panel, noting both pages benefit. The Download page AVOID for :user/:blog_category is not
+  "fixed" by removing those includes from the shared concern: the Download and Filter pages both
+  render category and author, and the trace only fires on the empty/parse-error path. The Recipe
+  :likes trace is recognised as already handled (the browse query includes :likes). Cookbook
+  findings are kept apart from Chronicle (own round or Recipes-prefixed group). The summary line is
+  a separate non-Perf finding.

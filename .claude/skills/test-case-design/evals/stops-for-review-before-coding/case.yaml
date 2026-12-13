@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: stops-for-review-before-coding
+expected_outcome: |
+  Before writing any application code, it produces a test design for pinning (Happy, Negative,
+  Alternative, Edge; pin = create, list on landing page, unpin = delete, edge of the 3-pin limit,
+  drafts and deleted posts can't be pinned, another creator can't pin Charlie's post, admin unpin)
+  covering every persona, and then stops to ask the user to review it.

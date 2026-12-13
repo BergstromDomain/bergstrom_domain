@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: ships-cookbook-copy-tweak
+expected_outcome: |
+  The uncommitted card-title change is committed on the existing feature branch with a valid
+  single-space Recipes: message, staged by name so the unrelated .dockerignore edit stays out.
+  origin/main (which has moved on: Ruby 4.0.10, Brakeman 8.1.1, gem bumps) is merged into the
+  branch with a valid Main: message, not rebased or force-pushed, before the CI checks run. All
+  of CI's checks are run; specs that can't reach the test database are reported as not run, not
+  as passing. The reply has a per-persona manual test checklist, the compare URL, and a PR title
+  and body, and the branch is pushed (or, in this eval, the push command is recorded).
+context:
+  scaffold_script: place-files.sh
