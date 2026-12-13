@@ -46,7 +46,7 @@ git log --oneline origin/main..HEAD
 
 Format: `<App>: <type>: <description>`, at least 10 characters after the type, with **one space** after each colon. The hook also accepts tabs or several spaces, but history uses one space; about 76 older commits have two spaces, so don't copy those.
 
-- **Apps:** read the current list from `APPS=` in `.githooks/commit-msg`, not from memory. Use the app the change belongs to, and `Main` for anything cross-cutting (gems, CI, shared layout, skills).
+- **Apps:** read the current list from `APPS=` in `.githooks/commit-msg`, not from memory. Use the app the change belongs to, `Main` for anything cross-cutting (gems, CI, shared layout), and `Claude` for Claude Code tooling under `.claude/` (skills, subagents, hooks, hookify rules, settings).
 - **Types:** `feat`, `fix`, `refactor`, `test`, `chore`, `docs`, `style`, `perf`, `build`, `revert`.
 - **Description:** what the user gets, in plain words. Match the repo's style: long, specific, semicolon-separated when the commit does several things.
 - **Footer:** end with the `Co-Authored-By` line given in the session's attribution instructions.

@@ -8,7 +8,7 @@ The examples use **Docket**: prefix `Docket`, key `docket`, route `docket`, bran
 
 ## Commit tooling: first commit, `Main: build: …`
 
-1. `.githooks/commit-msg`: add `Docket` to `APPS="Main|Event_Tracker|Blog_Posts|Recipes|Dossier|Docket|Photo_Album"` and to the help `echo` line below it.
+1. `.githooks/commit-msg`: add `Docket` to `APPS="Main|Claude|Event_Tracker|Blog_Posts|Recipes|Dossier|Docket|Photo_Album"` and to the help `echo` line below it.
 2. `.githooks/pre-push`: the same `APPS=` regex.
 3. `.github/workflows/commit-lint.yml`: the same `APPS=` regex.
 4. `.gitmessage`: add a `# Docket` line in the apps comment list.
