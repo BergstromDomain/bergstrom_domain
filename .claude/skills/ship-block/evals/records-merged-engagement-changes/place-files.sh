@@ -4,4 +4,4 @@
 set -eu
 WT=$(basename "$PWD")
 cp -R "$(dirname "$0")/files/." .
-git checkout -q -B "feature/dossier-engagement-changes-$WT" feature/dossier-engagement-changes
+git checkout -q -B "feature/dossier-engagement-changes-$WT" 7fa7705   # the head of the branch merged as PR #137
