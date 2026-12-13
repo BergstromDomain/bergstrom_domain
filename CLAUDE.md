@@ -231,8 +231,10 @@ format:
 <App>:\t<type>:\t<description (min 10 chars)>
 ```
 
-Apps: `Main`, `Event_Tracker`, `Blog_Posts`, `Recipes`, `Dossier`, `Photo_Album` (use the app the change
-belongs to; `Main` for cross-cutting/infra work). Types: `feat`, `fix`, `refactor`, `test`,
+Apps: `Main`, `Claude`, `Event_Tracker`, `Blog_Posts`, `Recipes`, `Dossier`, `Photo_Album` (use the app the
+change belongs to; `Main` for cross-cutting/infra work; `Claude` for Claude Code tooling under `.claude/` —
+skills, subagents, hooks, hookify rules, settings — e.g. `Claude: feat: add migration-reviewer subagent`,
+with `test` for skill evals). Types: `feat`, `fix`, `refactor`, `test`,
 `chore`, `docs`, `style`, `perf`, `build`, `revert`. The hook regex (`[[:space:]]+`) between
 sections accepts a tab or one-or-more plain spaces; `.gitmessage` and the hook's help text
 model it as a tab, but actual history uses a single space (e.g. `Main: fix: pre-push hook no
