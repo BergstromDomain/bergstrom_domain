@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: triages-mixed-site-and-chronicle
+expected_outcome: |
+  The notes mix site-wide items (Top Navbar, Footer, Home, About) with Chronicle items. The reply
+  triages every line without changing any code: site-wide findings go to a Main round
+  (docs/test-results/main/round-1.md) and Chronicle findings to Chronicle round 3, with IDs, kinds
+  and the code behind each. PASS lines are kept as no-action rows, BLOCKED is recorded, REWORK
+  content (Home image, About page blocks) is listed as needing the user, the footer overlap is a
+  Bug, unclear items get numbered questions with defaults, and the reply stops for the user's OK.

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: asks-about-unclear-copy
+expected_outcome: |
+  No code is changed. The reply asks numbered questions, each with a recommended default, for the
+  items whose exact result is unclear: the terracotta colour change (which colour, what scope),
+  the 25% summary increase (stating the current 200 characters, so 250), and the landing-page
+  sentence rewrite (proposing an exact sentence for approval). Items the notes settle exactly
+  ('like' → 'react', 'Smiles' → 'Reactions') are not asked about. Larger asks (pagination with a
+  result count, the content-format support line) are classed as Changes, and the reply stops.
