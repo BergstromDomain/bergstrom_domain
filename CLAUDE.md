@@ -12,10 +12,12 @@ under one auth/permission system. Each app has a technical name (the `app_name` 
 - **Recipes** → "Cookbook" (recipes, cuisines, food types, languages): implemented, per
   `docs/context-prompts/archive/Cookbook_App.md`. Import Recipes is still pending.
 - **Dossier** → "Dossier" (CV master data: profile, engagements, assignments, achievements,
-  skills, credentials, CV variants): per `docs/context-prompts/active/Dossier_App.md`. Blocks
-  0–8 and 12 are built (import, achievements, skill insights incl. Skill versions, credentials,
-  experience stats, Word/PDF export, CV Variants, private Colleagues/Vendors/Customers/Staff);
-  Block 9 (CV templates) is paused in the doc's TODO, Blocks 9b–11 are optional. Models live under
+  skills, credentials, CV variants): per `docs/context-prompts/active/Dossier_App.md`. Phase 1
+  is built and parked (2026-12-13): Blocks 0–8 and 12 (import, achievements, skill insights incl.
+  Skill versions, credentials, experience stats, Word/PDF export, CV Variants, private
+  Colleagues/Vendors/Customers/Staff), plus Contributions, Soft Skills and Timeline gaps. Blocks
+  9–11 (CV templates, extra styles, LinkedIn view, public portfolio) are in the doc's DEFERRED /
+  PHASE 2. Models live under
   the `Dossier::` namespace (tables `dossier_*`, URLs `/dossier/...`); reference-data pages share
   `Dossier::ReferenceDataController`.
 - **Photo_Album**: reserved enum value only.
