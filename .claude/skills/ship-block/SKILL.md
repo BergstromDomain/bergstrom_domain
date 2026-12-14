@@ -1,6 +1,6 @@
 ---
 name: ship-block
-description: Ships a finished block, feature or fix on bergstromdomain.com, and records it after the merge. Before the push it puts the work on a feature branch (never main), commits it with a valid <App>: <type>: <description> message, catches up with origin/main, runs exactly what GitHub CI runs (brakeman, bundler-audit, importmap-audit, rubocop, rspec split like CI, commit-lint) with scripts/ci_local.sh, handles Brakeman's exit 5 and new advisories as separate Main: build commits, writes a per-persona manual test checklist, pushes, and gives the user a PR title and body to paste. After the user says a PR is merged, it confirms the merge on origin/main, marks the block Done in its planning doc, updates memory, and cleans up the branch. Use this whenever the user says a block/feature/fix is done, "ship it", "push it", "open a PR", "ready for review", "wrap up the block", "run CI locally", pastes a failing CI check, or says "merged" / "PR N merged", even if they don't name this skill. Not for building the feature itself (use test-case-design / new-app-scaffold for that).
+description: Ships a finished block, feature or fix on bergstromdomain.com, and records it after the merge. Before the push it puts the work on a feature branch (never main), commits it with a valid <App>: <type>: <description> message, catches up with origin/main, has the ci-runner subagent run exactly what GitHub CI runs (brakeman, bundler-audit, importmap-audit, rubocop, rspec split like CI, commit-lint) with scripts/ci_local.sh, then has the pr-test-analyzer and silent-failure-hunter subagents review the diff in parallel and fixes their blocking findings, handles Brakeman's exit 5 and new advisories as separate Main: build commits, writes a per-persona manual test checklist, pushes, and gives the user a PR title and body to paste. After the user says a PR is merged, it confirms the merge on origin/main, marks the block Done in its planning doc, updates memory, and cleans up the branch. Use this whenever the user says a block/feature/fix is done, "ship it", "push it", "open a PR", "ready for review", "wrap up the block", "run CI locally", pastes a failing CI check, or says "merged" / "PR N merged", even if they don't name this skill. Not for building the feature itself (use test-case-design / new-app-scaffold for that).
 ---
 
 # Ship Block
@@ -15,7 +15,7 @@ Most blocks on this site end the same way: commit, check, push, PR, manual test,
 
 This skill runs the end of a block as one routine, in two phases:
 
-1. **Ship:** branch → commit → catch up with `main` → CI checks → manual checklist → push → PR text. Stop and wait for the merge.
+1. **Ship:** branch → commit → catch up with `main` → CI checks (`ci-runner`) → review (`pr-test-analyzer` + `silent-failure-hunter`) → manual checklist → push → PR text. Stop and wait for the merge.
 2. **After the merge:** confirm the merge → record it in the plan doc and memory → clean up.
 
 Work out the phase from the message. "Done, ship it" or a pasted CI failure is Phase 1; "merged" or "PR 143 merged" is Phase 2.
@@ -32,6 +32,7 @@ Work out the phase from the message. "Done, ship it" or a pasted CI failure is P
 ### 1. Where are we?
 
 ```bash
+date '+%Y-%m-%d %H:%M'      # start time, for the ship log
 git branch --show-current
 git status --short
 git fetch -q origin
@@ -69,7 +70,13 @@ git commit -m "Main: chore: merge main (<what came in>) into <branch>"   # if th
 
 Resolve conflicts by keeping both sides' intent. After merging, `bundle install` if `Gemfile.lock` or `.ruby-version` changed.
 
-### 4. Run CI's checks locally
+### 4. Run CI's checks locally (via the `ci-runner` subagent)
+
+Hand the run to the **`ci-runner`** subagent (`.claude/agents/ci-runner.md`) instead of running it in this conversation: its logs are long, and it returns only a fixed report, with each check PASS / FAIL / NOT RUN and each failure with file:line and a one-line cause.
+
+- Call it with the Agent tool, `subagent_type: "ci-runner"`, **without** worktree isolation: it must check the branch you are on, including your uncommitted fixes. Say which mode you want: full (default), `quick` (no specs), or `coverage` (one `COVERAGE=1` run plus files under 95%).
+- **One at a time.** Every checkout shares the `bergstromdomain_test` database, and feature specs truncate it. Never run `ci-runner` while another spec run (yours, an eval's or the user's) is going.
+- If the Agent tool isn't available, run the script yourself; it's the same thing:
 
 ```bash
 bash .claude/skills/ship-block/scripts/ci_local.sh            # everything, split like CI
@@ -77,9 +84,9 @@ bash .claude/skills/ship-block/scripts/ci_local.sh --quick    # scanners + lint 
 bash .claude/skills/ship-block/scripts/ci_local.sh --coverage # one full rspec run with COVERAGE=1 instead of the split
 ```
 
-The script runs the same commands as `.github/workflows/ci.yml` and `commit-lint.yml`, in CI's order, and prints a summary table with each exit code and what it means. It exits non-zero if anything failed. Specs need the test database; if the sandbox has no `DB_PASSWORD`, the script marks them NOT RUN instead of failing, and you hand the user the command.
+The script runs the same commands as `.github/workflows/ci.yml` and `commit-lint.yml`, in CI's order. Specs need the test database. A worktree gets `.env` (and with it `DB_PASSWORD`) from `.worktreeinclude`; if the database is still unreachable, specs are NOT RUN, not passed, and you hand the user the command.
 
-How to handle each failure:
+`ci-runner` never fixes anything. You fix each failure here, then call it again until the report says **GREEN**. How to handle each failure:
 
 | Failure | What it means | What to do |
 |---|---|---|
@@ -92,6 +99,25 @@ How to handle each failure:
 | commit-lint | A commit on the branch has a bad message. | Never rewrite pushed history. If it isn't pushed yet, `git commit --amend` for the last commit; otherwise tell the user. |
 
 **Bumping a gem.** `bundle update <gem> --conservative` on this repo also strips the plain-`ruby` platform entries (nokogiri, commonmarker, rb_sys, mini_portile2, rake-compiler-dock) from `Gemfile.lock`. Run it to learn the new version and checksum, then restore the lock file and change **only** that gem's two lines: the `GEM` spec line and the `CHECKSUMS` line. Run `bundle install`, check that `git diff Gemfile.lock` has exactly those lines, and rerun the checks.
+
+### 4b. Review before push (two subagents, in parallel)
+
+Once `ci-runner` reports GREEN, launch both reviewers **in one message** (two Agent calls, so they run in parallel; read-only, no worktree isolation needed):
+
+- **`pr-test-analyzer`:** test gaps in `git diff origin/main...HEAD`, each rated 1–10.
+- **`silent-failure-hunter`:** swallowed errors, broad `rescue`, unchecked `save`, hiding fallbacks, each CRITICAL / HIGH / MEDIUM.
+
+Each report starts with a `BLOCKING:` count. Act on it by this threshold:
+
+| Finding | Action |
+|---|---|
+| Test gap rated **8–10** | Fix before push: write the spec (Red), then fix the code if the spec fails (Green). |
+| Silent failure **CRITICAL** | Fix before push, spec-first where the failure is testable. |
+| Gap 1–7, silent failure HIGH / MEDIUM | Don't fix now. List under **Review findings (not fixed)** in the PR body, so the user decides. |
+
+- A finding you judge wrong (the reviewer missed an existing spec, say) isn't fixed. List it under "not fixed" with one line on why.
+- Commit the fixes on the branch (`<App>: test:` / `<App>: fix:`), call `ci-runner` again (full run, since specs changed), and re-run **only the reviewer whose blocking findings you fixed**. Stop after two review rounds. If anything is still blocking, tell the user rather than looping.
+- Keep both reports' counts for the PR body and the ship log.
 
 ### 5. Manual test checklist
 
@@ -109,7 +135,7 @@ Keep it to what this block changed; 10–25 lines is typical. Put it in the repl
 
 ### 6. Push and PR text
 
-Push only when step 4 is clean, or when everything still failing is outside this branch's control (say which):
+Push only when step 4 is GREEN and step 4b has no blocking findings left, or when everything still failing is outside this branch's control (say which):
 
 ```bash
 git push -u origin <branch>
@@ -131,6 +157,13 @@ Then give the user, ready to paste:
 **Tests:** <N new/changed examples>; non-feature specs <result>; system specs <result>.
 
 **Checks run locally:** brakeman <result> · bundler-audit <result> · importmap-audit <result> · rubocop <result> · commit-lint <result>
+
+**Review:** pr-test-analyzer <N blocking, all fixed / none> · silent-failure-hunter <N critical, all fixed / none>
+
+**Review findings (not fixed)**
+- [6] <test gap, file:line, one line>
+- HIGH <silent failure, file:line, one line>
+- <finding judged wrong: why>
 
 **Not done / follow-ups:** <anything deferred, or "None">
 
@@ -156,6 +189,7 @@ If it isn't on `origin/main` yet, say so and stop; the user may have merged a di
 - **Plan doc** (`docs/context-prompts/active/<App>_App.md` or the feature doc): under the block's heading, add `**Done YYYY-MM-DD (PR #N).**` plus a short list of decisions made during the build that differ from the plan. Don't rewrite the user's text.
 - **CLAUDE.md "What this is":** update the app's line if the set of built blocks changed ("Blocks 0–8 and 12 are built" → "0–9 and 12"). That's a tracked file, so the change goes in the next branch, or in a small `Main: docs:` PR if nothing else is coming. Ask which.
 - **Memory:** update the app's or feature's memory file with the PR number and date, and its line in `MEMORY.md`. Create one only if none exists.
+- **Ship log** (`docs/ship-log.md`): add one row: date, PR, minutes from Phase 1 step 1 to the push, CI runs that failed on GitHub after the push (ask the user, or count the CI fixes pushed after the first push), and each reviewer's findings as `blocking fixed / not fixed`. It's tracked, so the row goes in with the next branch's commits, like the CLAUDE.md update.
 - **Every block is a gate:** say what the next block is, according to the plan doc, and wait for the go-ahead.
 
 ### 3. Clean up
