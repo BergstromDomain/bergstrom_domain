@@ -1,7 +1,7 @@
 # Claude Code Tooling: What's Installed
 
 Snapshot of the Claude Code skills, subagents and hooks available in this repo, as of
-**2026-12-14** (after step 3a PR A: hooks 3 and 4). The roadmap (what to build next, priorities,
+**2026-12-15** (after step 3a PR B: ship-block subagents). The roadmap (what to build next, priorities,
 reasons) lives in `docs/context-prompts/active/Develop_Skills.md`; this file only records what
 exists today.
 
@@ -21,7 +21,7 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 | Skill | What it does | Phases | Supporting files | Evals | Score | Shipped |
 |---|---|---|---|---|---|---|
 | `new-app-scaffold` | Plans a new sub-app (fills `<Name>_App.md` from the template) and builds Block 0: commit prefix, enums, Policy, route, landing page + hero, TopNav Apps entry, left nav, specs, CLAUDE.md. | 1. Planning doc → stop at gate. 2. Block 0, spec-first, verified by checker. | `scripts/check_scaffold.rb` (32 checks), `references/block0-checklist.md` | 3 cases, 31 graders | 29/31 | PR #140, 2026-11-26 |
-| `ship-block` | Ships finished work: feature branch, valid commit message, merge `origin/main`, `ci-runner` runs exactly what CI runs, `pr-test-analyzer` + `silent-failure-hunter` review the diff in parallel (gaps 8–10 and CRITICAL fixed before push, the rest in the PR body), per-persona manual test checklist, push, PR title/body. After merge: confirm, mark Done in plan doc, memory, ship log, branch cleanup. | 1. Ship. 2. After the merge. | `scripts/ci_local.sh`, `docs/ship-log.md` | 6 cases, 39 graders | 20/20 on the original 3; new 3 pending | PR #148, 2026-12-13; subagents: step 3a PR B |
+| `ship-block` | Ships finished work: feature branch, valid commit message, merge `origin/main`, `ci-runner` runs exactly what CI runs, `pr-test-analyzer` + `silent-failure-hunter` review the diff in parallel (gaps 8–10 and CRITICAL fixed before push, the rest in the PR body), per-persona manual test checklist, push, PR title/body. After merge: confirm, mark Done in plan doc, memory, ship log, branch cleanup. | 1. Ship. 2. After the merge. | `scripts/ci_local.sh`, `docs/ship-log.md` | 6 cases, 39 graders | 38/39 ² | PR #148, 2026-12-13; subagents: step 3a PR B |
 | `test-case-design` | Before code: full test list (Happy / Negative / Alternative / Edge × CRUD × every persona). After green: white-box review to >95% coverage per changed file. | 1. Black-box design → stop for review. 2. White-box review. | `scripts/coverage_gaps.rb` (warns on partial/stale coverage), `references/test-design-template.md` | 3 cases, 20 graders | 18/20 ¹ | PR #148, 2026-12-13 |
 | `uat-feedback` | Turns manual-testing notes and Bullet N+1 traces into one numbered, triaged round per app (Bug / Polish / Change / Perf / Needs you / No action), with questions and commit groups; then fixes the batch spec-first and hands over to ship-block. | 1. Triage → write `docs/test-results/<app>/round-N.md` → stop for OK. 2. Fix. | `references/round-template.md` | 3 cases, 23 graders | 23/23 | PR #148, 2026-12-13 |
 ¹ Both misses were grader/sandbox issues (subagents in worktrees couldn't run specs: the test DB
@@ -31,6 +31,12 @@ committed `.worktreeinclude` makes Claude Code copy `.env` into every new worktr
 An untracked project copy of `skill-creator` was deleted on 2026-12-14: it was identical to the
 plugin's `anthropic-skills:skill-creator` (see below) and made the skill appear twice. Use the
 plugin version to create and evaluate new skills.
+
+² Step 3a, 2026-12-14/15, one run per case: the new cases ci-fails 7/7, silent-failure 5/6 (PR
+body listed 4 not-fixed findings without a line number), test-gap 6/6; the original 3 re-run on the
+new skill 20/20 (specs now really run in worktrees, so two graders were updated to expect real
+counts). About 12 minutes per full CI run; one random system-spec failure in about 1 run in 3,
+which passed alone and on re-run.
 
 ### How the skills chain together
 
@@ -62,6 +68,11 @@ The two reviewers are adapted from Anthropic's `pr-review-toolkit` v1.0.1 (Apach
   feature specs truncate it.
 - **Worktrees:** worktree-isolated agents get `.env` from `.worktreeinclude`; `.claude/worktrees/`
   is git-ignored.
+- **Definitions come from the main checkout:** a worktree agent's subagents use
+  `.claude/agents/` of the checkout Claude Code was started in, whatever commit the worktree is on.
+- **ci-runner waits for its own run:** a full run takes 10–12 minutes, longer than one Bash call,
+  so it starts CI in the background, waits for it, and checks no other spec run is going before
+  and after.
 - **Read-only agents:** use a `tools:` list without Edit/Write. Bash can still write, so the prompt
   must also say "never edit".
 
