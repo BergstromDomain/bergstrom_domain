@@ -45,11 +45,12 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write",
+        "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "FILE=$(jq -r '.tool_input.file_path'); [[ \"$FILE\" == *.rb ]] && bin/rubocop --format quiet \"$FILE\"; true"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/rubocop-on-edit.sh",
+            "timeout": 60
           }
         ]
       }

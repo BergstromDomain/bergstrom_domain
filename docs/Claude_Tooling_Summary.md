@@ -1,7 +1,7 @@
 # Claude Code Tooling: What's Installed
 
 Snapshot of the Claude Code skills, subagents and hooks available in this repo, as of
-**2026-12-14** (`main` at `2b5b7e7`, after PR #152). The roadmap (what to build next, priorities,
+**2026-12-14** (after step 3a PR A: hooks 3 and 4). The roadmap (what to build next, priorities,
 reasons) lives in `docs/context-prompts/active/Develop_Skills.md`; this file only records what
 exists today.
 
@@ -13,8 +13,8 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 |---|---|---|
 | Project skills | 4 | `.claude/skills/<name>/` (all tracked) |
 | Subagents | 0 | none yet (`.claude/agents/` does not exist) |
-| Hook scripts | 1 + 1 inline | `.claude/hooks/protect-files.sh`, rubocop in `settings.json` |
-| Hookify rules | 11 | `.claude/hookify.*.local.md` |
+| Hook scripts | 2 | `.claude/hooks/protect-files.sh`, `.claude/hooks/rubocop-on-edit.sh` |
+| Hookify rules | 12 | `.claude/hookify.*.local.md` |
 
 ## Project skills
 
@@ -56,7 +56,7 @@ None yet. Planned work goes into `.claude/agents/<name>.md` and is committed as 
 | Hook | Event | What it does |
 |---|---|---|
 | `.claude/hooks/protect-files.sh` | PreToolUse Edit/Write | Denies edits to `.env*`, `config/master.key`, `config/credentials*`, `*.pem`, and to any migration whose version is already recorded in `db/structure.sql` (new migrations stay editable). |
-| inline rubocop | PostToolUse Edit/Write | Runs `bin/rubocop --format quiet` on any edited `.rb` file. |
+| `.claude/hooks/rubocop-on-edit.sh` | PostToolUse Edit/Write/MultiEdit | Runs `bin/rubocop -a` (safe autocorrect, never `-A`) on the edited Ruby file in this repo, and reports back to Claude, as `additionalContext`, what it fixed and what's left. Silent when clean. Replaced an inline `bin/rubocop …; true` whose output never reached Claude (exit 0 output only goes to the transcript) and which failed outside the repo root. |
 
 ### Hookify rules (`.claude/hookify.*.local.md`, committed on purpose)
 
@@ -73,8 +73,12 @@ None yet. Planned work goes into `.claude/agents/<name>.md` and is committed as 
 | `block-structure-sql-edit` | block | Edit/Write to `db/structure.sql` |
 | `block-claude-settings-edit` | block | Edit/Write to `.claude/settings.json`, `settings.local.json`, `~/.claude/settings.json` |
 | `warn-claude-hooks-edit` | warn | Edit/Write to `.claude/hooks/*` or a hookify rule |
+| `block-skip-git-hooks` | block | `git commit --no-verify` / `-n`, `--no-verify` on push/merge/rebase/am/cherry-pick/revert, `core.hooksPath` set (by `git config` or `-c`) anywhere but `.githooks`, or unset. `git -c core.hooksPath=.githooks …` stays allowed |
 
-Shipped in PRs #150 (destructive commands), #151 (protected files), #152 (file rules Edit-only).
+Shipped in PRs #150 (destructive commands), #151 (protected files), #152 (file rules Edit-only),
+and step 3a PR A (skip-git-hooks). The commit-message format itself is enforced by
+`.githooks/commit-msg` (every way of writing a message) and CI's commit-lint; a hookify copy
+would only duplicate the app list.
 Tested: 32 offline cases through hookify's engine, 9 live actions, all blocked as intended.
 
 **Hookify gotchas for new rules**
