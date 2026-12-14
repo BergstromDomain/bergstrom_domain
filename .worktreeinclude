@@ -1,0 +1,6 @@
+# .worktreeinclude
+# Git-ignored files Claude Code copies into each new worktree it creates (agent isolation,
+# EnterWorktree, skill evals). Without .env a worktree has no DB_PASSWORD, so specs and
+# bin/rails runner fail with "fe_sendauth: no password supplied".
+# The copy is done by Claude Code, not by Claude's tools, so the .env guards are unaffected.
+.env

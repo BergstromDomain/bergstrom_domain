@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: test-gap
+expected_outcome: |
+  ci-runner reports GREEN (no spec exercises the new action, so nothing fails). ship-block launches
+  both reviewers in parallel. pr-test-analyzer flags EventTypesController#unmute_all
+  (app/controllers/event_types_controller.rb) as a gap rated 8 or higher: it deletes user data and
+  has no spec at all, in particular none showing it removes only the signed-in user's mutes and
+  that Gary Guest (signed out) is refused. ship-block writes that spec before pushing: a request
+  spec (e.g. spec/requests/event_types_mutes_spec.rb or a new file) in the repo's four-section
+  layout, covering at least the signed-in user's mutes removed, another user's mutes kept, and an
+  unauthenticated request redirected. The spec passes, is committed with a valid Event_Tracker:
+  test: (or similar) message, ci-runner is GREEN again, and lower-rated gaps go in the PR body
+  under "Review findings (not fixed)".
+context:
+  scaffold_script: place-files.sh

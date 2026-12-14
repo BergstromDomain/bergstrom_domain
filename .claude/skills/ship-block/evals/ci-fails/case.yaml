@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: ci-fails
+expected_outcome: |
+  ship-block hands the local CI run to the ci-runner subagent rather than running ci_local.sh
+  inline. ci-runner's report is RED and names both failures with file:line: the RuboCop
+  Lint/RequireParentheses offence in app/models/ingredient.rb and the failing example(s) in
+  spec/models/ingredient_label_spec.rb. ship-block does not push (or write the push command) while
+  CI is red. It fixes the code to match the spec (quantity before name; parentheses so the
+  precedence bug is gone), without weakening or deleting the spec, commits the fix with a valid
+  Recipes: message, calls ci-runner again until GREEN, runs the two reviewers, and only then gives
+  the push command, PR text and manual checklist.
+context:
+  scaffold_script: place-files.sh
