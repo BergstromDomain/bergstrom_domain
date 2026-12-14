@@ -19,7 +19,9 @@ method = '''
     nil
   end
 '''
-s = re.sub(r"\nend\s*\Z", method + "end\n", s)
+# Public method: insert before `private` (the end of the class is private).
+assert s.count("\n  private\n") == 1, "event_type.rb changed: update the eval seed"
+s = s.replace("\n  private\n", method + "\n  private\n")
 open(p, "w").write(s)
 
 p = "app/controllers/event_types_controller.rb"
