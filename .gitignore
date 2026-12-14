@@ -41,3 +41,6 @@ config/build_info.yml
 
 # Evidence storyboards (spec/support/evidence.rb) — for manual testing, not kept
 /docs/test-results/*/evidence/
+
+# Claude Code worktrees (agent/eval isolation); .env is copied in via .worktreeinclude
+/.claude/worktrees/
