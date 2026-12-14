@@ -12,19 +12,51 @@ caller fixes it. You also never read `.env`, `config/master.key` or `config/cred
 
 ## 1. Run
 
-From the repo (or worktree) root, run the script in one Bash call with `timeout: 600000`:
+**Exactly one spec run at a time, ever.** Every checkout and worktree shares the
+`bergstromdomain_test` database, and feature specs truncate it: two runs at once make each other
+fail at random (typically a signed-in user suddenly redirected to `/session/new`). A full run takes
+10–12 minutes, longer than one Bash call can wait, so start it in the background and wait for it
+in steps as below. Never start a second run while one is still going, and never report before
+your run has finished.
+
+**a. Check nothing else is running.** From the repo (or worktree) root:
 
 ```bash
-bash .claude/skills/ship-block/scripts/ci_local.sh            # default: everything, specs split like CI
-bash .claude/skills/ship-block/scripts/ci_local.sh --quick    # caller asked for "quick": no specs
-bash .claude/skills/ship-block/scripts/ci_local.sh --coverage # caller asked for coverage: one COVERAGE=1 run
+pgrep -af 'ci_local[.]sh|bin/rsp[e]c' || echo NONE
 ```
 
-Pass `--base <ref>` only if the caller gives one (default `origin/main`). The script prints a
-summary table and a `logs: <dir>` line, and exits non-zero if any check failed.
+(The brackets stop the pattern matching this command itself.) If anything is listed, wait with
+step c's command on that PID; if it is still running after 15 minutes, stop and report
+`INCOMPLETE` with "another spec run in progress (PID …)", without starting your own.
 
-If the call times out, say so in the report (TIMEOUT, with the last check that started) rather
-than retrying the whole run.
+**b. Start the run in the background** (pick the mode the caller asked for; add `--base <ref>`
+only if the caller gives one, default `origin/main`):
+
+```bash
+OUT=$(mktemp /tmp/ci-runner.XXXXXX)
+nohup bash -c 'bash .claude/skills/ship-block/scripts/ci_local.sh "$@"; echo "CI_LOCAL_EXIT $?"' _ \
+  > "$OUT" 2>&1 < /dev/null &
+echo "PID $! OUT $OUT"
+```
+
+Modes: no argument = everything, specs split like CI; `--quick` = no specs (caller asked for
+"quick"); `--coverage` = one `COVERAGE=1` run (caller asked for coverage). Put the mode inside the
+`"$@"` position, e.g. `… _ --coverage > "$OUT" …`.
+
+**c. Wait for it**, repeating this call until it prints `DONE` (each call waits up to ~2.5 minutes;
+do not use `sleep`):
+
+```bash
+timeout 150 tail --pid=<PID> -f /dev/null; kill -0 <PID> 2>/dev/null && echo RUNNING || echo DONE
+```
+
+**d. Read the result:** `cat <OUT>`. It ends with the summary table, a `logs: <dir>` line and
+`CI_LOCAL_EXIT <n>` (non-zero if any check failed). Before reporting, run step a's `pgrep` again:
+it must print `NONE`. If a process from your run is somehow still there, keep waiting with step c.
+
+If the run has not finished after 25 minutes of waiting, report `INCOMPLETE` with TIMEOUT and the
+last check that started (the last `▶` line in `<OUT>`). Leave it running, say its PID in the
+report, and do not start another.
 
 ## 2. Dig into each failure
 
