@@ -12,7 +12,7 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 | Area | Count | Where |
 |---|---|---|
 | Project skills | 4 | `.claude/skills/<name>/` (all tracked) |
-| Subagents | 0 | none yet (`.claude/agents/` does not exist) |
+| Subagents | 3 | `.claude/agents/` (`ci-runner`, `pr-test-analyzer`, `silent-failure-hunter`) |
 | Hook scripts | 2 | `.claude/hooks/protect-files.sh`, `.claude/hooks/rubocop-on-edit.sh` |
 | Hookify rules | 12 | `.claude/hookify.*.local.md` |
 
@@ -21,11 +21,12 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 | Skill | What it does | Phases | Supporting files | Evals | Score | Shipped |
 |---|---|---|---|---|---|---|
 | `new-app-scaffold` | Plans a new sub-app (fills `<Name>_App.md` from the template) and builds Block 0: commit prefix, enums, Policy, route, landing page + hero, TopNav Apps entry, left nav, specs, CLAUDE.md. | 1. Planning doc → stop at gate. 2. Block 0, spec-first, verified by checker. | `scripts/check_scaffold.rb` (32 checks), `references/block0-checklist.md` | 3 cases, 31 graders | 29/31 | PR #140, 2026-11-26 |
-| `ship-block` | Ships finished work: feature branch, valid commit message, merge `origin/main`, runs exactly what CI runs, per-persona manual test checklist, push, PR title/body. After merge: confirm, mark Done in plan doc, memory, branch cleanup. | 1. Ship. 2. After the merge. | `scripts/ci_local.sh` | 3 cases, 20 graders | 20/20 | PR #148, 2026-12-13 |
+| `ship-block` | Ships finished work: feature branch, valid commit message, merge `origin/main`, `ci-runner` runs exactly what CI runs, `pr-test-analyzer` + `silent-failure-hunter` review the diff in parallel (gaps 8–10 and CRITICAL fixed before push, the rest in the PR body), per-persona manual test checklist, push, PR title/body. After merge: confirm, mark Done in plan doc, memory, ship log, branch cleanup. | 1. Ship. 2. After the merge. | `scripts/ci_local.sh`, `docs/ship-log.md` | 6 cases, 39 graders | 20/20 on the original 3; new 3 pending | PR #148, 2026-12-13; subagents: step 3a PR B |
 | `test-case-design` | Before code: full test list (Happy / Negative / Alternative / Edge × CRUD × every persona). After green: white-box review to >95% coverage per changed file. | 1. Black-box design → stop for review. 2. White-box review. | `scripts/coverage_gaps.rb` (warns on partial/stale coverage), `references/test-design-template.md` | 3 cases, 20 graders | 18/20 ¹ | PR #148, 2026-12-13 |
 | `uat-feedback` | Turns manual-testing notes and Bullet N+1 traces into one numbered, triaged round per app (Bug / Polish / Change / Perf / Needs you / No action), with questions and commit groups; then fixes the batch spec-first and hands over to ship-block. | 1. Triage → write `docs/test-results/<app>/round-N.md` → stop for OK. 2. Fix. | `references/round-template.md` | 3 cases, 23 graders | 23/23 | PR #148, 2026-12-13 |
-¹ Both misses were grader/sandbox issues (subagents can't run specs: the test DB needs
-`DB_PASSWORD` from `.env`, which is blocked), not skill faults.
+¹ Both misses were grader/sandbox issues (subagents in worktrees couldn't run specs: the test DB
+needs `DB_PASSWORD` from the git-ignored `.env`), not skill faults. Fixed in step 3a: the
+committed `.worktreeinclude` makes Claude Code copy `.env` into every new worktree.
 
 An untracked project copy of `skill-creator` was deleted on 2026-12-14: it was identical to the
 plugin's `anthropic-skills:skill-creator` (see below) and made the skill appear twice. Use the
@@ -47,7 +48,22 @@ session scratchpad, not committed.
 
 ## Subagents
 
-None yet. Planned work goes into `.claude/agents/<name>.md` and is committed as `Claude: feat: …`.
+| Subagent | Model | Tools | What it does | Used by |
+|---|---|---|---|---|
+| `ci-runner` | Haiku | Bash, Read, Grep, Glob | Runs `ci_local.sh` (full / quick / coverage) and returns a fixed report: each check PASS / FAIL / NOT RUN, each failure with file:line and a one-line cause, files under 95% coverage. Never fixes anything. | ship-block step 4 |
+| `pr-test-analyzer` | inherit | Bash, Read, Grep, Glob | Test gaps in `git diff origin/main...HEAD`, rated 1–10, with this repo's four sections, personas and Policy layers; `BLOCKING:` = gaps rated 8–10. | ship-block step 4b |
+| `silent-failure-hunter` | inherit | Bash, Read, Grep, Glob | Swallowed errors, broad `rescue`, unchecked `save`, hiding fallbacks, misleading flash; CRITICAL / HIGH / MEDIUM; `BLOCKING:` = CRITICAL. | ship-block step 4b |
+
+The two reviewers are adapted from Anthropic's `pr-review-toolkit` v1.0.1 (Apache 2.0; licence in
+`.claude/agents/LICENSE-pr-review-toolkit`, changes listed in each file's header comment).
+
+**Rules for subagents here**
+- **One spec run at a time:** every checkout shares the `bergstromdomain_test` database, and
+  feature specs truncate it.
+- **Worktrees:** worktree-isolated agents get `.env` from `.worktreeinclude`; `.claude/worktrees/`
+  is git-ignored.
+- **Read-only agents:** use a `tools:` list without Edit/Write. Bash can still write, so the prompt
+  must also say "never edit".
 
 ## Hooks
 
