@@ -40,12 +40,33 @@ RSpec.configure do |config|
   config.include JsClickHelper, type: :feature
   config.include DossierDateHelper, type: :feature
 
-  # Database Cleaner
+  # Database cleaning
+  # - js examples: the browser talks to a Puma thread with its own connection,
+  #   so their data must be committed, and is truncated afterwards.
+  # - Everything else: one transaction on a *pinned* connection, rolled back
+  #   afterwards. This replaces DatabaseCleaner's :transaction strategy, whose
+  #   transaction is not joinable: Rails 8.1 hands such a connection back to the
+  #   pool at the end of every request (ConnectionPool::ExecutorHooks), so a
+  #   feature example's next query could run on another connection that cannot
+  #   see its rows. pin_connection!/unpin_connection! are the calls Rails' own
+  #   transactional fixtures make; spec/features/database_isolation_spec.rb
+  #   fails if this stops working.
   config.before(:suite) { DatabaseCleaner.clean_with(:truncation) }
-  config.before(:each)  { DatabaseCleaner.strategy = :transaction }
-  config.before(:each, js: true) { DatabaseCleaner.strategy = :truncation }
-  config.before(:each)  { DatabaseCleaner.start }
-  config.after(:each)   { DatabaseCleaner.clean }
+  config.before(:each) do |example|
+    if example.metadata[:js]
+      DatabaseCleaner.strategy = :truncation
+      DatabaseCleaner.start
+    else
+      ActiveRecord::Base.connection_pool.pin_connection!(false)
+    end
+  end
+  config.after(:each) do |example|
+    if example.metadata[:js]
+      DatabaseCleaner.clean
+    else
+      ActiveRecord::Base.connection_pool.unpin_connection!
+    end
+  end
 end
 
 Shoulda::Matchers.configure do |config|
