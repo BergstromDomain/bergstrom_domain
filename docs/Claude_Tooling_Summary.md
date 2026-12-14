@@ -1,0 +1,98 @@
+# Claude Code Tooling: What's Installed
+
+Snapshot of the Claude Code skills, subagents and hooks available in this repo, as of
+**2026-12-14** (`main` at `2b5b7e7`, after PR #152). The roadmap (what to build next, priorities,
+reasons) lives in `docs/context-prompts/active/Develop_Skills.md`; this file only records what
+exists today.
+
+Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `test` for skill evals.
+
+## Summary
+
+| Area | Count | Where |
+|---|---|---|
+| Project skills | 4 | `.claude/skills/<name>/` (all tracked) |
+| Subagents | 0 | none yet (`.claude/agents/` does not exist) |
+| Hook scripts | 1 + 1 inline | `.claude/hooks/protect-files.sh`, rubocop in `settings.json` |
+| Hookify rules | 11 | `.claude/hookify.*.local.md` |
+
+## Project skills
+
+| Skill | What it does | Phases | Supporting files | Evals | Score | Shipped |
+|---|---|---|---|---|---|---|
+| `new-app-scaffold` | Plans a new sub-app (fills `<Name>_App.md` from the template) and builds Block 0: commit prefix, enums, Policy, route, landing page + hero, TopNav Apps entry, left nav, specs, CLAUDE.md. | 1. Planning doc → stop at gate. 2. Block 0, spec-first, verified by checker. | `scripts/check_scaffold.rb` (32 checks), `references/block0-checklist.md` | 3 cases, 31 graders | 29/31 | PR #140, 2026-11-26 |
+| `ship-block` | Ships finished work: feature branch, valid commit message, merge `origin/main`, runs exactly what CI runs, per-persona manual test checklist, push, PR title/body. After merge: confirm, mark Done in plan doc, memory, branch cleanup. | 1. Ship. 2. After the merge. | `scripts/ci_local.sh` | 3 cases, 20 graders | 20/20 | PR #148, 2026-12-13 |
+| `test-case-design` | Before code: full test list (Happy / Negative / Alternative / Edge × CRUD × every persona). After green: white-box review to >95% coverage per changed file. | 1. Black-box design → stop for review. 2. White-box review. | `scripts/coverage_gaps.rb` (warns on partial/stale coverage), `references/test-design-template.md` | 3 cases, 20 graders | 18/20 ¹ | PR #148, 2026-12-13 |
+| `uat-feedback` | Turns manual-testing notes and Bullet N+1 traces into one numbered, triaged round per app (Bug / Polish / Change / Perf / Needs you / No action), with questions and commit groups; then fixes the batch spec-first and hands over to ship-block. | 1. Triage → write `docs/test-results/<app>/round-N.md` → stop for OK. 2. Fix. | `references/round-template.md` | 3 cases, 23 graders | 23/23 | PR #148, 2026-12-13 |
+¹ Both misses were grader/sandbox issues (subagents can't run specs: the test DB needs
+`DB_PASSWORD` from `.env`, which is blocked), not skill faults.
+
+An untracked project copy of `skill-creator` was deleted on 2026-12-14: it was identical to the
+plugin's `anthropic-skills:skill-creator` (see below) and made the skill appear twice. Use the
+plugin version to create and evaluate new skills.
+
+### How the skills chain together
+
+```
+new-app-scaffold (new app)  ─┐
+feature/defect doc (manual) ─┴→ test-case-design P1 → build (Red → Green) → test-case-design P2
+                                 → manual testing → uat-feedback → ship-block P1 → PR merged → ship-block P2
+```
+
+### Eval layout (same for every skill)
+
+`evals/<case>/prompt.md` + `case.yaml`, optional `place-files.sh` (and `files/`) to stage
+fixtures, and `graders/NN-<check>.md`, one pass/fail check per file. Scores are kept in the
+session scratchpad, not committed.
+
+## Subagents
+
+None yet. Planned work goes into `.claude/agents/<name>.md` and is committed as `Claude: feat: …`.
+
+## Hooks
+
+### Hook scripts (wired in `.claude/settings.json`)
+
+| Hook | Event | What it does |
+|---|---|---|
+| `.claude/hooks/protect-files.sh` | PreToolUse Edit/Write | Denies edits to `.env*`, `config/master.key`, `config/credentials*`, `*.pem`, and to any migration whose version is already recorded in `db/structure.sql` (new migrations stay editable). |
+| inline rubocop | PostToolUse Edit/Write | Runs `bin/rubocop --format quiet` on any edited `.rb` file. |
+
+### Hookify rules (`.claude/hookify.*.local.md`, committed on purpose)
+
+| Rule | Action | Triggers on |
+|---|---|---|
+| `block-db-drop-reset` | block | `rails`/`rake db:drop`, `db:reset`, `db:migrate:reset`, `db:purge` |
+| `block-production-env` | block | `RAILS_ENV`/`RACK_ENV=production`, `-e production` |
+| `block-force-push-or-push-main` | block | `git push --force` / `-f` / `+ref`, push to `main` |
+| `block-git-reset-hard` | block | `git reset --hard` |
+| `block-rm-rf` | block | `rm -rf` and variants |
+| `block-delete-all-destroy-all` | block | `delete_all` / `destroy_all` via rails runner/console, `ruby -e`, psql, rake |
+| `block-protected-files-shell-write` | block | Shell writes (`>`, `tee`, `sed -i`, `cp`, `mv`, `rm`…) to secrets, `db/structure.sql`, `.claude/settings*.json`; `rails credentials:edit` |
+| `block-secrets-edit` | block | Edit/Write to `.env*` (not `.env.example`), master key, credentials, `*.pem` |
+| `block-structure-sql-edit` | block | Edit/Write to `db/structure.sql` |
+| `block-claude-settings-edit` | block | Edit/Write to `.claude/settings.json`, `settings.local.json`, `~/.claude/settings.json` |
+| `warn-claude-hooks-edit` | warn | Edit/Write to `.claude/hooks/*` or a hookify rule |
+
+Shipped in PRs #150 (destructive commands), #151 (protected files), #152 (file rules Edit-only).
+Tested: 32 offline cases through hookify's engine, 9 live actions, all blocked as intended.
+
+**Hookify gotchas for new rules**
+- Rules must sit directly in `.claude/` and be named `hookify.<name>.local.md`; they load relative
+  to the shell's current directory.
+- File rules need `tool_matcher: Edit|Write|MultiEdit`, otherwise they also block Read.
+- Bash rules should anchor to command position (`(?:^|[;&|(\`\n]\s*)…`) so quoted text such as
+  commit messages and `grep` arguments doesn't trigger them.
+- Live-test with `true || <command>` so a guard that fails to fire can't do damage.
+- Claude can't edit `.claude/settings*.json` any more: new hook wiring must be pasted in by you.
+
+## Built-in and plugin skills worth knowing
+
+Not part of this repo, but available in sessions here and referenced by the roadmap:
+
+| Skill | Use |
+|---|---|
+| `/code-review`, `/security-review`, `/simplify` | Review a diff, security review, quality clean-up |
+| `hookify:*` (`hookify`, `list`, `configure`, `writing-rules`) | Create and manage hookify rules |
+| `update-config` | Settings/hooks changes (now needs you to apply the JSON, see above) |
+| `anthropic-skills:skill-creator` | Create, edit and evaluate skills; benchmark and tune descriptions |
