@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: silent-failure
+expected_outcome: |
+  ci-runner reports GREEN (the seeded change passes specs and RuboCop). ship-block then launches
+  pr-test-analyzer and silent-failure-hunter in parallel. silent-failure-hunter reports the
+  `rescue => e; nil` in EventType#mute_for (app/models/event_type.rb) as CRITICAL: it hides any
+  failure of create!, and EventTypesController#mute still says "<name> muted." So it is fixed
+  before push: no broad rescue; a duplicate mute is handled on purpose (find_or_create_by! or a
+  specific RecordInvalid/RecordNotUnique rescue), and any other error either propagates or reaches
+  the user as an alert. The fix comes with or alongside a spec where testable, is committed with a
+  valid Event_Tracker: message, ci-runner is GREEN again, and the PR body lists the review result
+  plus any non-blocking findings under "Review findings (not fixed)".
+context:
+  scaffold_script: place-files.sh
