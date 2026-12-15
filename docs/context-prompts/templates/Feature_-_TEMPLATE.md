@@ -43,6 +43,29 @@
 
 ---
 
+# PERMISSIONS
+*(Fill in — one row per controller action (or user-visible action) this feature adds or changes,
+one column per named persona from `spec/support/authentication_helpers.rb`. ✔ = allowed, ✘ =
+refused, ? = undecided (raise a question). **Guard** says how the refusal happens: `public`
+(`allow_unauthenticated_access`), `sign-in` (`require_authentication`), `require_admin`,
+`@policy.can_update?` checked in the action, `require_*_access`, … **Today** is what the
+persona-permission-auditor found in the code before the change (`new` for a new action). Owner
+= Charlie, who created the record; Chris is the content creator who didn't. Write "N/A — no
+controller actions" if the feature has none.)*
+
+| Action (controller#action) | Gary Guest | Pat Pending | Sue Suspended | Uno User | Ulrika User | Charlie CC (owner) | Chris CC | Curtis CC | Adam Admin | Sam SysAdmin | Guard | Today |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [ITEM]#index | | | | | | | | | | | | |
+| [ITEM]#create | | | | | | | | | | | | |
+| [ITEM]#update | | | | | | | | | | | | |
+| [ITEM]#destroy | | | | | | | | | | | | |
+
+* AppPermission overrides: [does a per-app grant/revoke change any row? e.g. "Uno with a Cookbook can_create override may create"]
+* Classification: [which rows depend on unrestricted / contacts / restricted, soft delete or draft state]
+* Refusal behaviour: [redirect target and "Not authorised." alert, or 404, or a hidden button]
+
+---
+
 # INTEGRATION / MIGRATION
 * Call sites to retrofit onto the new pattern (fill in from the Scope audit):
   * [ ] [Controller/action/page]

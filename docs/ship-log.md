@@ -3,8 +3,9 @@
 One row per block shipped with ship-block, written in its Phase 2 (after the merge). Started with
 step 3a (2026-12-14), when ship-block began delegating CI to `ci-runner` and reviewing with
 `pr-test-analyzer` and `silent-failure-hunter`. Step 3b (2026-12-15) added the `test-code-reviewer`
-column and the spec-with-code Stop hook (hook 5) column. Purpose: a measured before/after for the next
+column and the spec-with-code Stop hook (hook 5) column. Step 3c (2026-12-15) added the
+`persona-permission-auditor` column. Purpose: a measured before/after for the next
 blocks, compared with the blocks shipped before 3a (PR #145 onwards, from GitHub's CI history).
 
-| Date | PR | Block | Minutes to push | CI failures after push | pr-test-analyzer (blocking fixed / not fixed) | silent-failure-hunter (critical fixed / not fixed) | test-code-reviewer (blocking fixed / not fixed) | Hook 5 sent back (spec then written?) | Notes |
-|---|---|---|---|---|---|---|---|---|---|
+| Date | PR | Block | Minutes to push | CI failures after push | pr-test-analyzer (blocking fixed / not fixed) | silent-failure-hunter (critical fixed / not fixed) | test-code-reviewer (blocking fixed / not fixed) | persona-permission-auditor (blocking fixed / not fixed) | Hook 5 sent back (spec then written?) | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
