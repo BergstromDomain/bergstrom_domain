@@ -99,8 +99,8 @@ RSpec.describe "Dossier Experience", type: :feature do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Shows personal projects only in their own total" do
       hobby = create(:dossier_engagement, :personal, user: charlie, employer: create(:dossier_organisation, name: "Own Apps"),
                                                      start_month: "2023-01", end_month: "2023-12")

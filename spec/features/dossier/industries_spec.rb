@@ -20,15 +20,17 @@ RSpec.describe "Dossier Industries", type: :feature do
 
   it_behaves_like "Dossier reference data pages", content_creators_can_create: false
 
-  describe "Negative Path (Industry)" do
-    it "Won't delete an Industry an Organisation uses, and says why" do
-      industry = create(:dossier_industry)
-      create(:dossier_organisation, industry: industry)
-      sign_in_as(create(:user, :admin))
-      visit dossier_industry_path(industry)
+  describe "Negative Path" do
+    context "Industry" do
+      it "Won't delete an Industry an Organisation uses, and says why" do
+        industry = create(:dossier_industry)
+        create(:dossier_organisation, industry: industry)
+        sign_in_as(create(:user, :admin))
+        visit dossier_industry_path(industry)
 
-      expect { click_button "Delete Industry" }.not_to change(Dossier::Industry, :count)
-      expect(page).to have_content("Cannot delete record because dependent organisations exist")
+        expect { click_button "Delete Industry" }.not_to change(Dossier::Industry, :count)
+        expect(page).to have_content("Cannot delete record because dependent organisations exist")
+      end
     end
   end
 end

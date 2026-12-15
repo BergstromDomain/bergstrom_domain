@@ -53,8 +53,8 @@ RSpec.describe "Database isolation between examples", type: :feature do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Lets a record created after a request refer to one created before it" do
       visit new_session_path
       use_the_pool_from_another_thread

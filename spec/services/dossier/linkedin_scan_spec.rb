@@ -72,8 +72,8 @@ RSpec.describe Dossier::LinkedinScan do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Suggests an Assignment by its Vendor, connected within three months of its end" do
       create(:dossier_assignment_partner, assignment: assignment, organisation: create(:dossier_organisation, name: "PwC"))
       entry = scan(csv("Bo,Berg,https://www.linkedin.com/in/bo,,PwC Australia,Manager,30 Oct 2024")).connections.sole

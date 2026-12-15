@@ -144,8 +144,8 @@ RSpec.describe Dossier::Timeline do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Lists a personal Engagement but never lets it fill a gap or have bench time" do
       engagement("2015-01", "2017-12")
       hobby = engagement("2017-06", "2018-12", employment_type: create(:dossier_employment_type, :personal))

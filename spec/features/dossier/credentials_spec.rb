@@ -208,8 +208,8 @@ RSpec.describe "Dossier Credentials", type: :feature do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Adds Training that stands alone, then links it to an Engagement" do
       sign_in_as(charlie)
       visit dossier_credentials_path

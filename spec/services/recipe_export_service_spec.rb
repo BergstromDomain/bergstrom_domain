@@ -14,8 +14,8 @@ RSpec.describe RecipeExportService do
     CSV.parse(described_class.new(recipes).generate_csv, headers: true)
   end
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Returns a CSV string with the header row" do
       expect(described_class.new([]).generate_csv.lines.first.chomp.split(",")).to eq(described_class::HEADERS)
     end
@@ -45,8 +45,8 @@ RSpec.describe RecipeExportService do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Returns just the header row for an empty recipe list" do
       expect(rows_for.length).to eq(0)
     end
@@ -56,8 +56,8 @@ RSpec.describe RecipeExportService do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Writes one line per ingredient, with each section heading on its own line above its ingredients" do
       recipe = create(:recipe, user: chef, ingredient_sections_attributes: {
         "0" => { heading: "Sauce", ingredients_attributes: {
@@ -73,8 +73,8 @@ RSpec.describe RecipeExportService do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Leaves Ingredients and Method blank for a recipe without them" do
       row = rows_for(create(:recipe, user: chef, body: nil)).first
 

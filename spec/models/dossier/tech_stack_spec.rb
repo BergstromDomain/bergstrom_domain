@@ -84,8 +84,8 @@ RSpec.describe "Dossier Assignment Tech Stack", type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Replaces a list's Skills on update, leaving other slots alone" do
       record = assignment(test_tools_na: false, test_tools_text: "Jira, qTest",
                           other_tools_na: false, other_tools_text: "Excel")

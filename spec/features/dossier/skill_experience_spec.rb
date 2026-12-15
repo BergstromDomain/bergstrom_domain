@@ -118,8 +118,8 @@ RSpec.describe "Dossier Skill experience", type: :feature do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Collapses a Skill Category on My Career › Skills", js: true do
       sign_in_as(charlie)
       expect(page).to have_css("[data-testid='user-thumbnail-dropdown']", wait: 10)

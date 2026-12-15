@@ -57,8 +57,8 @@ RSpec.describe Dossier::EmploymentType, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Can be marked permanent" do
       expect(create(:dossier_employment_type, :permanent).permanent).to be(true)
     end

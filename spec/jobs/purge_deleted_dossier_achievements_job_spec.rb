@@ -22,8 +22,8 @@ RSpec.describe PurgeDeletedDossierAchievementsJob, type: :job do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Leaves a kept Achievement untouched regardless of age" do
       achievement = create(:dossier_achievement, created_at: 1.year.ago)
       described_class.perform_now

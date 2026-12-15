@@ -142,8 +142,8 @@ RSpec.describe Dossier::Skill, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Is valid with no aliases" do
       expect(build(:dossier_skill, aliases_text: "")).to be_valid
     end

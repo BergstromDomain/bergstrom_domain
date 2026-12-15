@@ -67,8 +67,8 @@ RSpec.describe "Dossier Credential status", type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "May leave the Started date blank when To Do" do
       record = create(:dossier_credential, user: user, status: "todo", start_on: nil, end_on: nil)
 

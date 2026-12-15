@@ -110,8 +110,8 @@ RSpec.describe Dossier::SkillCategory, type: :model do
       end
     end
 
-    # 3) Alternative Path ───────────────────────────────────────────────────────
-    describe "Alternative Path" do
+    # 3) Alternative Paths ──────────────────────────────────────────────────────
+    describe "Alternative Paths" do
       it "Becomes top-level again when its Parent is cleared" do
         voip = create(:dossier_skill_category, name: "VoIP", parent: protocols)
         voip.update!(parent: nil)

@@ -13,8 +13,8 @@ RSpec.describe "Guide Page visibility", type: :request do
   let!(:story_page) { create(:guide_page, title: "Garys Chapter", app_section: "story", body: "Discovering the site.") }
   let!(:admin_page) { create(:guide_page, title: "Managing Reference Data", app_section: "admin", body: "Event Types.") }
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Shows a system admin the System Admin page in the index, the left nav and on its own" do
       sign_in_as(sam)
 
@@ -28,8 +28,8 @@ RSpec.describe "Guide Page visibility", type: :request do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Hides the System Admin page from a guest, a content creator and an admin" do
       [ nil, charlie, adam ].each do |user|
         sign_in_as(user) if user
@@ -68,8 +68,8 @@ RSpec.describe "Guide Page visibility", type: :request do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Doesn't find a System Admin page through search unless you're a system admin" do
       get guide_pages_path(q: "sign-ups")
       expect(response.body).not_to include("Sams Chapter")
@@ -80,8 +80,8 @@ RSpec.describe "Guide Page visibility", type: :request do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     let(:root) { Pathname.new(Dir.mktmpdir) }
 
     before do

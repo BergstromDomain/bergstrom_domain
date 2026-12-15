@@ -15,8 +15,8 @@ RSpec.describe "Dossier Assignment moves", type: :request do
   def order = engagement.reload.assignments.to_a
   def move(assignment, direction) = patch(move_dossier_assignment_path(assignment, direction: direction))
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Moves Charlie's Assignment up and returns to the Engagement page" do
       sign_in_as(charlie)
       move(older, "up")
@@ -26,8 +26,8 @@ RSpec.describe "Dossier Assignment moves", type: :request do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Refuses Chris, leaving Charlie's order" do
       sign_in_as(chris)
       move(older, "up")
@@ -45,8 +45,8 @@ RSpec.describe "Dossier Assignment moves", type: :request do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Lets Adam re-sort Charlie's Assignments" do
       sign_in_as(adam)
       move(newer, "down")
@@ -55,8 +55,8 @@ RSpec.describe "Dossier Assignment moves", type: :request do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Treats an unknown direction as down, and moving the bottom one down as no change" do
       sign_in_as(charlie)
       move(older, "sideways")

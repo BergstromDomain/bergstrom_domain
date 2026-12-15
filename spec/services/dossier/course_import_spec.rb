@@ -83,8 +83,8 @@ RSpec.describe Dossier::CourseImport do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Reports the changes on a dry run and saves nothing" do
       report = import([ entry ], providers: [ { "name" => "Udemy", "description" => "A course marketplace." } ], dry_run: true)
 

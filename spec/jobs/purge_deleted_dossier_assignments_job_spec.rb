@@ -27,8 +27,8 @@ RSpec.describe PurgeDeletedDossierAssignmentsJob, type: :job do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Leaves a kept Assignment untouched regardless of age" do
       assignment = create(:dossier_assignment, created_at: 1.year.ago)
       described_class.perform_now

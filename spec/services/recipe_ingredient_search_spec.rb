@@ -19,8 +19,8 @@ RSpec.describe RecipeIngredientSearch do
   let!(:chicken_salad)  { recipe_with("Chicken Salad", [ "Chicken thigh", "Lettuce" ]) }
   let!(:pea_soup)       { recipe_with("Pea Soup", [ "Yellow peas", "Onion" ]) }
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Finds recipes containing every ingredient" do
       expect(search("Chicken", "Garlic", "Cream").recipes).to contain_exactly(creamy_chicken)
     end
@@ -41,8 +41,8 @@ RSpec.describe RecipeIngredientSearch do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Finds nothing when one ingredient is in no recipe" do
       expect(search("Chicken", "Saffron").recipes).to be_empty
       expect(search("Chicken", "Saffron").steps).to eq([ [ "Chicken", 3 ], [ "Saffron", 0 ] ])
@@ -59,8 +59,8 @@ RSpec.describe RecipeIngredientSearch do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Matches a plural against a singular ingredient name" do
       tomato = recipe_with("Salsa", [ "Tomato", "Egg" ])
 
@@ -79,8 +79,8 @@ RSpec.describe RecipeIngredientSearch do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Has no recipes and no steps without ingredients" do
       result = search("", "  ")
 

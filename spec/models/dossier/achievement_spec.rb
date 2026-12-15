@@ -88,8 +88,8 @@ RSpec.describe Dossier::Achievement, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Soft-deletes: hidden from its Assignment's list, restorable in place" do
       first, second = Array.new(2) { create(:dossier_achievement, assignment: assignment) }
       first.soft_delete!

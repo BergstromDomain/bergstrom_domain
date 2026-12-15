@@ -171,8 +171,8 @@ RSpec.describe "Dossier Assignment page", type: :feature do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Shows an Admin the Vendor and Customer in the Summary" do
       create(:dossier_assignment_partner, :customer, assignment: assignment,
                                                      organisation: create(:dossier_organisation, name: "AEMO"))

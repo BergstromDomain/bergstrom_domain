@@ -6,8 +6,8 @@ RSpec.describe "Failure Artifacts", type: :feature do
 
   after { FileUtils.remove_entry(directory) }
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Saves a full-page screenshot, the HTML and the browser log for a browser test", js: true do
       visit contact_path
       page.execute_script("document.body.style.minHeight = '2000px'")
@@ -21,16 +21,16 @@ RSpec.describe "Failure Artifacts", type: :feature do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Saves nothing when no page was visited" do
       expect(FailureArtifacts.save(page, "Nothing visited", directory: directory)).to be_empty
       expect(directory.children).to be_empty
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Saves only the HTML for a test without a browser" do
       visit contact_path
 
@@ -41,8 +41,8 @@ RSpec.describe "Failure Artifacts", type: :feature do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Shortens a long example name to 100 characters" do
       visit contact_path
 

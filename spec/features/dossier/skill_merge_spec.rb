@@ -52,8 +52,8 @@ RSpec.describe "Dossier Merge Skills", type: :feature do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Goes back to the Skill on Cancel" do
       sign_in_as(adam)
       visit merge_dossier_skill_path(ms_excel)

@@ -10,8 +10,8 @@ RSpec.describe "Dossier Organisation logos", type: :request do
   let(:qpt)     { create(:dossier_organisation, name: "Queensland Public Trustee") }
   let(:logo)    { fixture_file_upload("test_image.png", "image/png") }
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Lets Adam Admin set the logo of an existing Organisation" do
       sign_in_as(adam)
       patch dossier_organisation_path(qpt), params: { dossier_organisation: { logo: logo } }
@@ -21,8 +21,8 @@ RSpec.describe "Dossier Organisation logos", type: :request do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Won't let Charlie change the logo of an existing Organisation" do
       sign_in_as(charlie)
       patch dossier_organisation_path(qpt), params: { dossier_organisation: { logo: logo } }

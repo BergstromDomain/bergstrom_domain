@@ -10,8 +10,8 @@ RSpec.describe "Dossier career breaks", type: :request do
 
   def flag(type) = patch(dossier_employment_type_path(type), params: { dossier_employment_type: { career_break: "1" } })
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Lets Adam set the Career Break flag" do
       sign_in_as(create(:user, :admin))
       flag(type)
@@ -19,8 +19,8 @@ RSpec.describe "Dossier career breaks", type: :request do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Refuses Charlie setting the Career Break flag" do
       sign_in_as(charlie)
       flag(type)
@@ -44,8 +44,8 @@ RSpec.describe "Dossier career breaks", type: :request do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Lets Charlie create a career break with no Employer" do
       sign_in_as(charlie)
       expect do
@@ -58,8 +58,8 @@ RSpec.describe "Dossier career breaks", type: :request do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Won't let a career break type become permanent too" do
       sign_in_as(create(:user, :admin))
       type.update!(career_break: true)

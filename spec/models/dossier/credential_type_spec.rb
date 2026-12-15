@@ -42,8 +42,8 @@ RSpec.describe Dossier::CredentialType, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Can be marked as training" do
       expect(create(:dossier_credential_type, :training)).to be_training
     end

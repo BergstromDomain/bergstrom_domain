@@ -11,8 +11,8 @@ RSpec.describe "Dossier Contributions", type: :request do
   end
   let(:attrs) { { dossier_contribution: { kind: "talk", title: "Changed", start_year: "2024", start_month_number: "11" } } }
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Serves its owner a poster inline, privately" do
       sign_in_as(charlie)
       get dossier_contribution_file_path(talk, talk.files.first)
@@ -32,8 +32,8 @@ RSpec.describe "Dossier Contributions", type: :request do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Sends a visitor to sign in to add, change or delete one" do
       get new_dossier_contribution_path
       expect(response).to redirect_to(new_session_path)
@@ -87,8 +87,8 @@ RSpec.describe "Dossier Contributions", type: :request do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Shows another creator an Unrestricted one, without its files" do
       talk.update!(classification: "unrestricted")
       sign_in_as(create(:user, :content_creator))
@@ -100,8 +100,8 @@ RSpec.describe "Dossier Contributions", type: :request do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Won't show a Restricted or deleted one to anyone else, or anything to a visitor" do
       get dossier_contribution_path(talk)
       expect(response).to redirect_to(new_session_path)

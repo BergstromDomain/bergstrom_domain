@@ -85,8 +85,8 @@ RSpec.describe Dossier::CourseScan do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Takes a Udemy certificate's number and link from its file name, and its date from the file" do
       certificate("Udemy/Complete Ruby Programmer/Certificates/UC-V5E13AFR.pdf", time: Time.zone.local(2019, 4, 20))
 

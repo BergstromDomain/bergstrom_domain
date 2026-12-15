@@ -15,8 +15,8 @@ RSpec.describe "Dossier Assignment changes", type: :request do
     expect(flash[:alert]).to eq("Not authorised.")
   end
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Lets Charlie rename their Assignment" do
       sign_in_as(charlie)
       patch dossier_assignment_path(assignment), params: { dossier_assignment: { project: "Migration" } }
@@ -26,8 +26,8 @@ RSpec.describe "Dossier Assignment changes", type: :request do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Refuses Chris editing Charlie's Assignment" do
       sign_in_as(chris)
       patch dossier_assignment_path(assignment), params: { dossier_assignment: { project: "Hijacked" } }
@@ -54,8 +54,8 @@ RSpec.describe "Dossier Assignment changes", type: :request do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Shows the form again when an edit leaves the Assignment outside its Engagement" do
       sign_in_as(charlie)
       patch dossier_assignment_path(assignment), params: { dossier_assignment: { start_year: "2018", start_month_number: "1" } }
@@ -65,8 +65,8 @@ RSpec.describe "Dossier Assignment changes", type: :request do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Refuses deleting an Assignment that's already deleted" do
       assignment.soft_delete!
       sign_in_as(charlie)

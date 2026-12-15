@@ -85,8 +85,8 @@ RSpec.describe "Dossier Import", type: :feature do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Shows what already exists on a second upload, with nothing left to import" do
       Dossier::Import.new(charlie, fixture_text("master_cv.yaml")).import!
       sign_in_as(charlie)

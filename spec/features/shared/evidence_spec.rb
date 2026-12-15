@@ -28,8 +28,8 @@ RSpec.describe "Evidence", type: :feature, js: true do
     File.binread(path, 8, 16).unpack("N2")
   end
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Saves a captioned screenshot of the window after each step" do
       recorder = record { sign_in_steps }
       recorder.finish(nil)
@@ -55,8 +55,8 @@ RSpec.describe "Evidence", type: :feature, js: true do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Rejects a tag that doesn't name an app and a feature" do
       expect { Evidence::Recorder.new("sign_in", "Signs in") }.to raise_error(ArgumentError, /app.*feature/)
     end
@@ -69,8 +69,8 @@ RSpec.describe "Evidence", type: :feature, js: true do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Marks a failed example and keeps the steps up to the failure" do
       recorder = record { visit new_session_path }
       recorder.finish(RuntimeError.new("expected to find the toast"))
@@ -124,8 +124,8 @@ RSpec.describe "Evidence", type: :feature, js: true do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Lists every recorded example of a feature, with its result, on the feature's page" do
       record("Signs in") { visit new_session_path }.finish(nil)
       record("Rejects a wrong password") { visit new_session_path }.finish(RuntimeError.new("boom"))
