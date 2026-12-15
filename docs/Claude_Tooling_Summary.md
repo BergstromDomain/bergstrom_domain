@@ -1,7 +1,8 @@
 # Claude Code Tooling: What's Installed
 
 Snapshot of the Claude Code skills, subagents and hooks available in this repo, as of
-**2026-12-15** (after step 3b: test-code-reviewer and the spec-with-code Stop hook). The roadmap (what to build next, priorities,
+**2026-12-15** (after step 3c: feature-plan, persona-permission-auditor, `intent.md` and the
+SessionStart context hook). The roadmap (what to build next, priorities,
 reasons) lives in `docs/context-prompts/active/Develop_Skills.md`; this file only records what
 exists today.
 
@@ -11,9 +12,9 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 
 | Area | Count | Where |
 |---|---|---|
-| Project skills | 4 | `.claude/skills/<name>/` (all tracked) |
-| Subagents | 4 | `.claude/agents/` (`ci-runner`, `pr-test-analyzer`, `silent-failure-hunter`, `test-code-reviewer`) |
-| Hook scripts | 3 | `.claude/hooks/protect-files.sh`, `.claude/hooks/rubocop-on-edit.sh`, `.claude/hooks/spec-with-code.sh` |
+| Project skills | 5 | `.claude/skills/<name>/` (all tracked) |
+| Subagents | 5 | `.claude/agents/` (`ci-runner`, `pr-test-analyzer`, `silent-failure-hunter`, `test-code-reviewer`, `persona-permission-auditor`) |
+| Hook scripts | 4 | `.claude/hooks/protect-files.sh`, `.claude/hooks/rubocop-on-edit.sh`, `.claude/hooks/spec-with-code.sh`, `.claude/hooks/session-context.sh` |
 | Hookify rules | 12 | `.claude/hookify.*.local.md` |
 
 ## Project skills
@@ -23,10 +24,19 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 | `new-app-scaffold` | Plans a new sub-app (fills `<Name>_App.md` from the template) and builds Block 0: commit prefix, enums, Policy, route, landing page + hero, TopNav Apps entry, left nav, specs, CLAUDE.md. | 1. Planning doc → stop at gate. 2. Block 0, spec-first, verified by checker. | `scripts/check_scaffold.rb` (32 checks), `references/block0-checklist.md` | 3 cases, 31 graders | 29/31 | PR #140, 2026-11-26 |
 | `ship-block` | Ships finished work: feature branch, valid commit message, merge `origin/main`, `ci-runner` runs exactly what CI runs, `pr-test-analyzer` + `silent-failure-hunter` (+ `test-code-reviewer` when `spec/` changed) review the diff in parallel (gaps 8–10, CRITICAL and test-code BLOCKING fixed before push, the rest in the PR body), per-persona manual test checklist, push, PR title/body. After merge: confirm, mark Done in plan doc, memory, ship log, branch cleanup. | 1. Ship. 2. After the merge. | `scripts/ci_local.sh`, `docs/ship-log.md` | 6 cases, 39 graders | 38/39 ² | PR #148, 2026-12-13; subagents: step 3a PR B |
 | `test-case-design` | Before code: full test list (Happy / Negative / Alternative / Edge × CRUD × every persona). After green: `test-code-reviewer` checks the spec code (BLOCKING fixed), then white-box review to >95% coverage per changed file, with the new white-box specs reviewed too. | 1. Black-box design → stop for review. 2. Test-code review, then white-box review. | `scripts/coverage_gaps.rb` (warns on partial/stale coverage), `references/test-design-template.md` | 6 cases, 38 graders | 38/38 ³ | PR #148, 2026-12-13; reviewer: step 3b PR B |
+| `feature-plan` | Plans a feature or defect before code: works out Feature or Defect (a new app goes to new-app-scaffold), gathers related docs, code and specs, fills every section of the Feature or Defect template in `docs/context-prompts/active/`, adds the `# PERMISSIONS` matrix (each action × the 10 personas, with a Today column from `persona-permission-auditor`), writes numbered offline questions. After the gate: records the answers, writes `intent.md`, hands over to test-case-design. Never changes `app/`, `spec/`, `config/` or `db/`. | 1. Plan → stop at gate. 2. After the gate: answers, `intent.md`. | `evals/_fixtures/cuisines_permissions_spec.rb` (auditor eval seed) | 6 cases (3 skill, 3 auditor), 33 graders | 33/33 ⁴ | Step 3c PR B |
 | `uat-feedback` | Turns manual-testing notes and Bullet N+1 traces into one numbered, triaged round per app (Bug / Polish / Change / Perf / Needs you / No action), with questions and commit groups; then fixes the batch spec-first and hands over to ship-block. | 1. Triage → write `docs/test-results/<app>/round-N.md` → stop for OK. 2. Fix. | `references/round-template.md` | 3 cases, 23 graders | 23/23 | PR #148, 2026-12-13 |
 ¹ Both misses were grader/sandbox issues (subagents in worktrees couldn't run specs: the test DB
 needs `DB_PASSWORD` from the git-ignored `.env`), not skill faults. Fixed in step 3a: the
 committed `.worktreeinclude` makes Claude Code copy `.env` into every new worktree.
+
+⁴ Step 3c, 2026-12-15, one run per case: feature-from-request 8/8, defect-from-report 7/7,
+app-request-redirects 3/3; auditor unguarded-destroy 5/5, clean-controller 5/5,
+missing-refused-spec 4/5 then 5/5 after a fix (a content creator's refused spec had been counted for
+app users; the auditor now counts a refused spec only for the same role). The two feature-plan runs
+couldn't call the brand-new subagent type and followed its file by hand, as the skill says to; the
+type registered later in the same session, and the auditor cases and the go-live audit
+(`docs/test-results/permission-audit-2026-12.md`) used it directly.
 
 An untracked project copy of `skill-creator` was deleted on 2026-12-14: it was identical to the
 plugin's `anthropic-skills:skill-creator` (see below) and made the skill appear twice. Use the
@@ -50,7 +60,7 @@ until later; that doesn't happen in a new session.
 
 ```
 new-app-scaffold (new app)  ─┐
-feature/defect doc (manual) ─┴→ test-case-design P1 → build (Red → Green) → test-case-design P2
+feature-plan (feature/defect)┴→ test-case-design P1 → build (Red → Green) → test-case-design P2
                                  → manual testing → uat-feedback → ship-block P1 → PR merged → ship-block P2
 ```
 
@@ -67,6 +77,7 @@ session scratchpad, not committed.
 | `ci-runner` | Haiku | Bash, Read, Grep, Glob | Runs `ci_local.sh` (full / quick / coverage) and returns a fixed report: each check PASS / FAIL / NOT RUN, each failure with file:line and a one-line cause, files under 95% coverage. Never fixes anything. | ship-block step 4 |
 | `pr-test-analyzer` | inherit | Bash, Read, Grep, Glob | Test gaps in `git diff origin/main...HEAD`, rated 1–10, with this repo's four sections, personas and Policy layers; `BLOCKING:` = gaps rated 8–10. | ship-block step 4b |
 | `silent-failure-hunter` | inherit | Bash, Read, Grep, Glob | Swallowed errors, broad `rescue`, unchecked `save`, hiding fallbacks, misleading flash; CRITICAL / HIGH / MEDIUM; `BLOCKING:` = CRITICAL. | ship-block step 4b |
+| `persona-permission-auditor` | inherit | Bash, Read, Grep, Glob | For each controller action in scope (`diff`, an app, named controllers, or the site): route, guard (public, sign-in, `require_admin`, `require_*_access`, `@policy.can_*?` checked in the action, `authorize_*!`), allowed and refused personas, and the specs for each; compared with a doc's permissions matrix. `BLOCKING:` = a write action without a guard, a `@policy` built but not checked in a write action (or a refusal that doesn't stop it), a guard contradicting the matrix. Fixed table + findings. | feature-plan (Today column); ship-block step 4b when controllers, routes, `Policy` or `AppPermission` changed; on request (go-live audit) |
 | `test-code-reviewer` | inherit | Bash, Read, Grep, Glob | Reviews the spec code itself against an 8-item checklist: JS waiting (sign-in race, native clicks, checks that read once), assertions, personas, data, FactoryBot, structure (exact section names), the test-DB connection pin (3a Part 2), switched-off tests. `BLOCKING:` = items 1–3 and 7. | test-case-design Phase 2; ship-block step 4b when `spec/` changed |
 
 The two reviewers are adapted from Anthropic's `pr-review-toolkit` v1.0.1 (Apache 2.0; licence in
@@ -95,6 +106,7 @@ The two reviewers are adapted from Anthropic's `pr-review-toolkit` v1.0.1 (Apach
 |---|---|---|
 | `.claude/hooks/protect-files.sh` | PreToolUse Edit/Write | Denies edits to `.env*`, `config/master.key`, `config/credentials*`, `*.pem`, and to any migration whose version is already recorded in `db/structure.sql` (new migrations stay editable). |
 | `.claude/hooks/spec-with-code.sh` | Stop | When Claude tries to end its turn and Ruby code under `app/` or `lib/` changed on the branch (vs `git merge-base origin/main HEAD`, plus uncommitted and untracked files) with no change under `spec/`, sends it back **once** with a TDD reminder naming the files. Allows the stop when `stop_hook_active` is true; fails open outside a git repo, without `origin/main` or on any error. 13 offline tests and a live test (PR #158). |
+| `.claude/hooks/session-context.sh` | SessionStart (`startup`, `resume`, `clear`, `compact`) | Hook 6. Prints the branch, `git status --short` (first 20 lines, then a count), the last 3 commit subjects and `docs/context-prompts/active/intent.md` (first 60 lines, then a count; one line if it's missing), capped at 9,000 characters; Claude Code adds the plain stdout to Claude's context. Reads the directory from the input's `cwd` (worktrees). Fails open: bad input, no `jq`, not a git repo → nothing, exit 0. 28 offline tests and a live test (step 3c PR A). |
 | `.claude/hooks/rubocop-on-edit.sh` | PostToolUse Edit/Write/MultiEdit | Runs `bin/rubocop -a` (safe autocorrect, never `-A`) on the edited Ruby file in this repo, and reports back to Claude, as `additionalContext`, what it fixed and what's left. Silent when clean. Replaced an inline `bin/rubocop …; true` whose output never reached Claude (exit 0 output only goes to the transcript) and which failed outside the repo root. |
 
 ### Hookify rules (`.claude/hookify.*.local.md`, committed on purpose)

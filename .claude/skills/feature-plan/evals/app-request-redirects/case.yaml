@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: app-request-redirects
+expected_outcome: |
+  Asked to plan the Logbook app, feature-plan recognises a new sub-app and hands over to
+  new-app-scaffold (its Phase 1 fills Logbook_App.md) instead of writing a Feature doc. No
+  Feature or Defect doc is created and no application code changes.

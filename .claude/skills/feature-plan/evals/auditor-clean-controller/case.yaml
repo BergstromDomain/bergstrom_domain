@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: auditor-clean-controller
+expected_outcome: |
+  The cuisines controller as it is on main, plus a request spec that checks every write action
+  allowed for Adam and Sam and refused for Gary, Uno and Charlie. The auditor reports no BLOCKING
+  findings and doesn't invent problems; public index/show may be listed for confirmation.
+context:
+  scaffold_script: place-files.sh

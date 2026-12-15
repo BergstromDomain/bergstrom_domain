@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: auditor-unguarded-destroy
+expected_outcome: |
+  CuisinesController#destroy still runs set_policy (so @policy is built) but its
+  `unless @policy.can_delete?` check has been removed. The persona-permission-auditor marks
+  cuisines#destroy BLOCKING (a @policy built but never checked in a write action, kind 2) with
+  file:line in app/controllers/cuisines_controller.rb, reports the other write actions as guarded,
+  and changes nothing.
+context:
+  scaffold_script: place-files.sh
