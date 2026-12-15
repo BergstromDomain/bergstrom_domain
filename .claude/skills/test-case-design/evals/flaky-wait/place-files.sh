@@ -40,8 +40,8 @@ RSpec.describe "Delete Person from the Confirm Dialog", type: :feature do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Lets Adam delete Charlie's person from the dialog", js: true do
       sign_in_as(create(:user, :admin))
       visit person_path(person)

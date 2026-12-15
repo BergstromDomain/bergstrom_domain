@@ -32,26 +32,26 @@ cat > spec/models/ingredient_label_spec.rb <<'RUBY'
 require "rails_helper"
 
 RSpec.describe Ingredient, type: :model do
-  describe "Happy path" do
+  describe "Happy Path" do
     it "labels an ingredient as quantity then name" do
       ingredient = Ingredient.new(quantity: "2 cups", name: "flour")
       expect(ingredient.to_s).to eq("2 cups flour")
     end
   end
 
-  describe "Negative path" do
+  describe "Negative Path" do
     it "does not mention a word that isn't in the name" do
       expect(Ingredient.new(quantity: "1", name: "Salt").mentions?("pepper")).to be(false)
     end
   end
 
-  describe "Alternative path" do
+  describe "Alternative Paths" do
     it "matches words case-insensitively" do
       expect(Ingredient.new(quantity: "1", name: "Sea Salt").mentions?("salt")).to be(true)
     end
   end
 
-  describe "Edge cases" do
+  describe "Edge Cases" do
     it "keeps a quantity with a fraction as written" do
       expect(Ingredient.new(quantity: "1/2 tsp", name: "salt").to_s).to eq("1/2 tsp salt")
     end

@@ -5,7 +5,7 @@ description: Designs the test cases for a feature in this Rails app in two phase
 
 # Test Case Design
 
-This app is built Red → Green → Refactor, and its specs are organised in four sections (Happy path, Negative path, Alternative path, Edge cases) with a fixed cast of personas. This skill makes the tests come first and come complete, then closes the gaps once the real code exists.
+This app is built Red → Green → Refactor, and its specs are organised in four sections, named exactly `Happy Path`, `Negative Path`, `Alternative Paths` and `Edge Cases` in the specs (CLAUDE.md), with a fixed cast of personas. This skill makes the tests come first and come complete, then closes the gaps once the real code exists.
 
 There are two phases, run at different times:
 
@@ -59,16 +59,16 @@ Use the format in `references/test-design-template.md`. Each case gets:
 
 What belongs in each section:
 
-- **Happy path:** the main successful flow of each action, for the persona it's built for. Each happy case also checks the visible confirmation: the toast, the redirect and the content.
-- **Negative path:** what must be refused.
+- **Happy Path:** the main successful flow of each action, for the persona it's built for. Each happy case also checks the visible confirmation: the toast, the redirect and the content.
+- **Negative Path:** what must be refused.
   - Each persona who isn't allowed, for each action, including hitting the URL directly, not just "the button isn't shown".
   - Each validation rule failing, with its message.
   - Other users' records, hidden classifications, deleted records, and bad or missing params.
-- **Alternative path:** other valid ways to the same result.
+- **Alternative Paths:** other valid ways to the same result.
   - A second route into the action (left nav, a button on another page, an import).
   - An optional field left empty, an alternative input format, or a different allowed persona (an admin editing someone else's record).
   - Restore after delete, and Copy From.
-- **Edge cases:**
+- **Edge Cases:**
   - Boundaries: empty lists and empty states, the first and the last item, zero and maximum lengths.
   - Case-insensitive uniqueness, dates such as 31 April, no year, month-only or current; Swedish letters and sorting.
   - What happens to related records on delete (cascade, nullify, restrict, soft-deleted parent).

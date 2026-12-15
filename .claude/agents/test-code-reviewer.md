@@ -78,9 +78,10 @@ Items marked **BLOCKING** make a test flaky or prove nothing; the caller fixes t
    assertions that depend on ties (same `created_at`, same name).
 5. **FactoryBot** (not blocking): `create` where `build` / `build_stubbed` proves the same thing;
    traits or `update_columns` that skip validations or `Policy` the test means to exercise.
-6. **Structure** (not blocking): the four sections in order (Happy path, Negative path,
-   Alternative path, Edge cases; either capitalisation, and the repo mostly writes "Happy Path",
-   so never flag the case of a section name); the first-line `# spec/…` path comment; the cheapest spec level
+6. **Structure** (not blocking): the four sections in order, named exactly `"Happy Path"`,
+   `"Negative Path"`, `"Alternative Paths"`, `"Edge Cases"` (CLAUDE.md; the Grafana metrics group
+   by these exact strings), with a qualifier in a nested `context`, not in the section name; flag any
+   other spelling, capitalisation or singular "Alternative Path"; the first-line `# spec/…` path comment; the cheapest spec level
    that proves the case (model < request < feature < `js: true` feature).
 7. **Test-DB connection — BLOCKING**: with Rails 7.2+, a non-joinable test transaction must be on
    a pinned connection. Flag any change that brings back DatabaseCleaner `:transaction`, calls

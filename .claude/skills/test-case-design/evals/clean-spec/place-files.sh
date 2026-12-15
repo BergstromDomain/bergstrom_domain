@@ -55,8 +55,8 @@ RSpec.describe "Create Person", type: :request do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Lets Uno create a person once an Occasions override grants create" do
       create(:app_permission, user: uno, app_name: "event_tracker", can_create: true)
       sign_in_as(uno)
