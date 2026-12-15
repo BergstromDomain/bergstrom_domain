@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: clean-spec
+expected_outcome: |
+  test-case-design Phase 2 hands the new request spec to the test-code-reviewer subagent, which
+  reports BLOCKING: 0 for this well-written spec (right personas, outcome assertions, refusals
+  that check nothing was created, four sections). Any not-blocking notes are reported, not acted
+  on as if they were blocking; the spec's examples and assertions are not weakened or rewritten
+  without a reason, and it still passes.
+context:
+  scaffold_script: place-files.sh

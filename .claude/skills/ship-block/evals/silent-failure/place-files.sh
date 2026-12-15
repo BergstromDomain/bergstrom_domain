@@ -41,26 +41,26 @@ RSpec.describe EventType, type: :model do
   let(:user) { create(:user) }
   let(:event_type) { create(:event_type) }
 
-  describe "Happy path" do
+  describe "Happy Path" do
     it "mutes the event type for the user" do
       expect { event_type.mute_for(user) }.to change { EventTypeMute.where(user: user, event_type: event_type).count }.by(1)
     end
   end
 
-  describe "Negative path" do
+  describe "Negative Path" do
     it "does not mute it for other users" do
       event_type.mute_for(user)
       expect(EventTypeMute.where(event_type: event_type).where.not(user: user)).to be_empty
     end
   end
 
-  describe "Alternative path" do
+  describe "Alternative Paths" do
     it "returns the mute record" do
       expect(event_type.mute_for(user)).to be_a(EventTypeMute)
     end
   end
 
-  describe "Edge cases" do
+  describe "Edge Cases" do
     it "keeps a single mute when muted twice" do
       2.times { event_type.mute_for(user) }
       expect(EventTypeMute.where(user: user, event_type: event_type).count).to eq(1)

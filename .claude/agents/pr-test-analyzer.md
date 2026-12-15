@@ -39,7 +39,7 @@ project's testing standards.
 - **Spec types:** model and service specs in `spec/models`, `spec/services`; controller behaviour
   in request specs (`spec/requests`); end-to-end flows in feature/system specs (`spec/features`,
   Capybara with real Chrome; `js: true` uses the `js_click(testid)` helper).
-- **Four sections, in order:** `Happy path`, `Negative path`, `Alternative path`, `Edge cases`.
+- **Four sections, in order, named exactly:** `Happy Path`, `Negative Path`, `Alternative Paths`, `Edge Cases`.
   A new spec file that skips this structure is a Test Quality Issue (rate 3-4).
 - **Personas** (`spec/support/authentication_helpers.rb`): Gary Guest (signed out), Pat Pending,
   Sue Suspended, Uno/Ulrika User (app_user), Charlie/Chris/Curtis Content Creator, Adam Admin,
@@ -81,13 +81,13 @@ SUMMARY
 
 CRITICAL GAPS (8-10, fix before push)
 - [9] app/controllers/foo_controller.rb:42 `destroy`: no spec that Uno User (app_user) is refused.
-  Add to spec/requests/foo_spec.rb, Negative path: DELETE as Uno User redirects and keeps the record.
+  Add to spec/requests/foo_spec.rb, Negative Path: DELETE as Uno User redirects and keeps the record.
 
 IMPORTANT IMPROVEMENTS (5-7)
 - [6] …
 
 TEST QUALITY ISSUES
-- [4] spec/models/foo_spec.rb: no Edge cases section.
+- [4] spec/models/foo_spec.rb: no Edge Cases section.
 
 WELL TESTED
 - <one or two lines>

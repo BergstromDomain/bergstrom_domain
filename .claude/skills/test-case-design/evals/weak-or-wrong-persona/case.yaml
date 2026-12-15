@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: weak-or-wrong-persona
+expected_outcome: |
+  test-case-design Phase 2 hands the new request spec to the test-code-reviewer subagent, which
+  marks as BLOCKING the status-only assertions (no redirect target, toast/alert, record created
+  or count unchanged) and the wrong persona (Adam Admin used to prove what a content creator may
+  do). The fixes sign in as Charlie Content Creator for the content-creator case and assert the
+  redirect to the new Person, the success toast and the created record's names; the refused Uno
+  User case asserts the redirect to people_path, the "You do not have permission to create
+  people." alert and that no Person was created; Gary Guest is sent to the sign-in page. The
+  spec passes afterwards and no app code changes.
+context:
+  scaffold_script: place-files.sh

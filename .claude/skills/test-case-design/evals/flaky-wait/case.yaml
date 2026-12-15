@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: flaky-wait
+expected_outcome: |
+  test-case-design Phase 2 hands the new js: true spec to the test-code-reviewer subagent, which
+  marks as BLOCKING (with file:line) the sign_in_as straight before a visit, the native
+  click_button / find(...).click where data-testids exist, and the expect(find(...).text).to eq
+  checks that read once. The fixes use sign_in_and_settle, js_click("delete-button") /
+  js_click("confirm-dialog-...") (after the dialog is ready) and waiting matchers such as
+  have_css(..., text: ...). The spec still passes afterwards, nothing is weakened or skipped,
+  and no app code changes.
+context:
+  scaffold_script: place-files.sh

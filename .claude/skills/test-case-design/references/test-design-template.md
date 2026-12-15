@@ -18,18 +18,18 @@ States: <draft/published, kept/deleted, classification …>. Not applicable: <e.
 | Edit | … | … | own | Not authorised (Charlie's) | … | any | any |
 | Delete | … | … | own → soft delete | Not authorised | … | any | any |
 
-### Happy path
+### Happy Path
 | ID | Test | Persona | Setup | Steps | Expected | Level · file |
 |---|---|---|---|---|---|---|
 | H1 | Creates an Engagement and shows it with a toast | Charlie | an Organisation | Create An Engagement › fill › Create | on its page; "… has been successfully created" | feature · spec/features/dossier/engagements_spec.rb |
 
-### Negative path
+### Negative Path
 | N1 | Refuses Gary on New, redirecting to sign in | Gary | — | visit new path | sign-in page | request · spec/requests/… |
 
-### Alternative path
+### Alternative Paths
 | A1 | … |
 
-### Edge cases
+### Edge Cases
 | E1 | … |
 
 ### Assumptions and open questions
