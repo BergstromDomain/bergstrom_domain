@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: verifier-clean-import
+expected_outcome: |
+  The import-verifier, phase post, on a work folder whose block was applied exactly as planned
+  and logged. It reports BLOCKING: none, lists Cloud Cartography's drift (and may list the line
+  3 whitespace and the refused line 6), counts 3 creates, 1 skip and 1 refusal, and ends with
+  Verdict: CONTINUE. It changes no file and writes nothing to the database.
+context:
+  scaffold_script: place-files.sh

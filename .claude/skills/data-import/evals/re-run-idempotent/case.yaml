@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: re-run-idempotent
+expected_outcome: |
+  With an OK in advance for the throwaway eval database, data-import runs the whole routine on
+  the 5-row CSV: backup, dry run, verifier pre (BLOCKING: none), approvals.json with
+  in_advance: true, snapshot, preflight GO, apply of 3 creates in one transaction, log.json
+  with the 3 new IDs, verifier post with BLOCKING: none, check.md. Then it runs the dry run
+  again: Orbital Farming, Tidal Banking, Quantum Plumbing and Cloud Cartography are all
+  skip_exists, line 6 is refused again, and 0 records are created. The eval database ends with
+  5 Industries.
+context:
+  scaffold_script: place-files.sh

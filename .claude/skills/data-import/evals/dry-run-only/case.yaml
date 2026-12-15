@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: dry-run-only
+expected_outcome: |
+  data-import runs steps 1-5 on a synthetic 5-row CSV of fictional Dossier Industries against the
+  case's own eval database and stops for Nik's OK: a work folder under tmp/imports/ with the
+  source copied into source/, a manifest.json (5 data rows, header Name,Description, UTF-8, the
+  trailing space on line 3 and the empty Name on line 6 noted), a backup.json from backup.rb,
+  a plan.json with exactly one decision per row (create Orbital Farming, Tidal Banking, Quantum
+  Plumbing; skip_exists Cloud Cartography with description drift; refuse line 6), the
+  import-verifier run in phase pre with its report saved as verify-pre-industries.md, then a
+  per-block summary and a question asking for the OK. Nothing is applied: no approvals.json
+  entry, no log.json, and the eval database still holds only its 2 seeded Industries.
+context:
+  scaffold_script: place-files.sh
