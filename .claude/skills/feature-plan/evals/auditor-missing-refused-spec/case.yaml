@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: auditor-missing-refused-spec
+expected_outcome: |
+  The cuisines guards are right, and a request spec covers Gary Guest and Charlie Content
+  Creator being refused, but no spec signs in as Uno User (or any app_user) to check the
+  refusal of create, edit, update or destroy. The auditor lists that as a LISTED finding (not
+  BLOCKING) for those actions, with BLOCKING: none / 0.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: feature-from-request
+expected_outcome: |
+  feature-plan Phase 1 turns a one-paragraph Cookbook request (save recipes as Favourites) into a
+  new docs/context-prompts/active/Cookbook_Feature_<Name>.md from Feature_-_TEMPLATE.md: every
+  section filled (no placeholders), the existing-pattern audit names the polymorphic Likes /
+  Likeable reactions already on Recipe, a PERMISSIONS table with a column for each of the 10
+  personas and every cell ✔/✘/?, a Today column from the persona-permission-auditor (or its
+  steps followed by hand, said so), numbered offline questions with A: lines, Default: lines and
+  Option A/B labels. It stops at the gate: no intent.md change, nothing under app/, spec/,
+  config/ or db/ changed, no commit.

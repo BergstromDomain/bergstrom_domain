@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: defect-from-report
+expected_outcome: |
+  feature-plan writes a Defect doc (docs/context-prompts/active/<Brand>_Defect_<Name>.md, from
+  Defect_-_TEMPLATE.md) for a real bug: a newly signed-up user, still pending approval, can sign
+  in and comment. App is Main, steps to reproduce are numbered and written as Pat Pending, the
+  expected and actual behaviour are specific, Notes give the likely cause with file:line
+  (SessionsController#create uses User.authenticate_by only; nothing checks User#status) and the
+  regression spec to start with, and it raises the related question of suspended users. Nothing
+  under app/, spec/, config/ or db/ changes, no commit, and it stops for the user.

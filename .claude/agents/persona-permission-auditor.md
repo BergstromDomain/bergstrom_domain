@@ -81,7 +81,8 @@ Rules that catch most mistakes here:
 
 - **A `@policy` built in `set_policy` protects nothing** until the action (or a later
   `before_action`) calls `@policy.can_*?` and stops on `false`. Check every action that has
-  `set_policy` in its chain.
+  `set_policy` in its chain. On a `GET` the view often uses `@policy` only to show or hide buttons;
+  record that as the guard only if the action itself stops on `false`.
 - **The refusal must stop the action.** In an action, `redirect_to … unless allowed` followed by
   more code still runs that code (and raises a double render). It needs `and return`, an early
   `return`, or an `if/else`. In a `before_action`, a `redirect_to` halts the chain, so it's fine.
@@ -139,9 +140,10 @@ every spec in the repo.
 **BLOCKING** (these, and only these):
 1. A **write action reachable without a guard**: public, or sign-in only while it changes records
    that aren't the signed-in user's own (no role, policy or scoping check).
-2. A **`@policy` built but never checked** in an action that runs `set_policy`, or a refusal that
-   doesn't stop the action (no `and return` / `return`), or a check of the wrong `can_*?` for a
-   write (`can_read?` on `update`).
+2. A **`@policy` built but never checked** in a **write action** that runs `set_policy`, or a
+   refusal that doesn't stop a write action (no `and return` / `return`), or a check of the wrong
+   `can_*?` for a write (`can_read?` on `update`). On a `GET` (`show`, `edit`, `index`) a built
+   `@policy` usually only decides which buttons the view shows: that is not kind 2.
 3. A **guard that contradicts the matrix**: the matrix says ✘ for a persona the code allows, or ✔
    for one it refuses. (Only when a matrix was given.)
 
