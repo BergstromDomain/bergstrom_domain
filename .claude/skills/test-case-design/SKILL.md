@@ -1,6 +1,6 @@
 ---
 name: test-case-design
-description: Designs the test cases for a feature in this Rails app in two phases. Before any code, turn the planned functionality into a complete test list (Happy / Negative / Alternative / Edge; Create, List, Show, Edit, Delete; every persona from Gary Guest to Sam SysAdmin). After the code is green, review the final design white-box and add tests until coverage is over 95%, aiming for 100%. Use this whenever a new app, feature, block, defect fix or planning doc in docs/context-prompts/ is about to be built, when the user says "design the tests", "test plan", "test cases", "what should we test", "TDD", "start block N", or asks for coverage, white-box tests, missing tests or "get coverage up", even if they don't name this skill.
+description: Designs the test cases for a feature in this Rails app in two phases. Before any code, turn the planned functionality into a complete test list (Happy / Negative / Alternative / Edge; Create, List, Show, Edit, Delete; every persona from Gary Guest to Sam SysAdmin). After the code is green, have the test-code-reviewer subagent check the spec code and fix its blocking findings, then review the final design white-box and add tests until coverage is over 95%, aiming for 100%. Use this whenever a new app, feature, block, defect fix or planning doc in docs/context-prompts/ is about to be built, when the user says "design the tests", "test plan", "test cases", "what should we test", "TDD", "start block N", or asks for coverage, white-box tests, missing tests, a review of the test code or "get coverage up", even if they don't name this skill.
 ---
 
 # Test Case Design
@@ -10,7 +10,7 @@ This app is built Red → Green → Refactor, and its specs are organised in fou
 There are two phases, run at different times:
 
 1. **Black-box design, before any code.** From the plan alone, list every test the feature needs. The user reviews the list before development starts.
-2. **White-box review, after the code is written and the whole suite is green.** Read the code that was actually written and add tests until each changed file is over 95% covered, aiming for 100%.
+2. **Review and white-box pass, after the code is written and the whole suite is green.** A read-only `test-code-reviewer` subagent checks the spec code first; then read the code that was actually written and add tests until each changed file is over 95% covered, aiming for 100%.
 
 Work out which phase you're in from the situation. A plan with nothing built yet is Phase 1. "The block is done and green" or "check coverage" is Phase 2. A larger request ("build block 3") runs Phase 1 first, then the build, then Phase 2.
 
@@ -101,7 +101,19 @@ When they agree, build it test-first: write the cases as failing specs (Red), ma
 
 Start only when the whole suite is green. Coverage numbers from a red suite are misleading, and new tests on top of failures are hard to trust.
 
-### 1. Measure
+### 1. Have the test code reviewed
+
+Before measuring, hand the branch's new and changed specs to the **`test-code-reviewer`** subagent (Agent tool, `subagent_type: test-code-reviewer`; read-only, no worktree needed). Whoever wrote the specs, a second reader catches what the writer can't see in their own work: JS checks that don't wait, sign-in races, native clicks, weak assertions, wrong or unknown personas. Tell it the base if it isn't `origin/main`, or the spec files to review if the work isn't on a branch.
+
+Its report starts with `BLOCKING: <count>`:
+
+- **BLOCKING** (checklist items 1–3: waiting, assertions, personas): fix each one now, in the spec, using the fix it names (`sign_in_and_settle`, `js_click(testid)`, a waiting matcher, a stronger assertion, the right persona). Rerun the changed spec files until green. If a stronger assertion fails, the code has a bug: report it (step 5), don't weaken the assertion back.
+- **Not blocking** (items 4–8): don't fix now unless trivial. List them in the report, and ship-block puts them in the PR body under "Review findings (not fixed)".
+- A finding you judge wrong (the helper it asks for already exists, say): leave it and say why in one line.
+
+Run the reviewer once more only if you changed more than a few lines fixing it. Stop after two rounds and tell the user what's still blocking.
+
+### 2. Measure
 
 Run the suite with coverage, then list the gaps in the files this work changed:
 
@@ -117,7 +129,7 @@ The script prints each file's line coverage and its uncovered line numbers, wors
 
 SimpleCov doesn't count ERB views. Cover each view's conditions (role checks, empty states, `if @x.any?`) on purpose with feature or request specs, and list them in the report as checked by hand.
 
-### 2. Read the code, not just the numbers
+### 3. Read the code, not just the numbers
 
 Line coverage misses untested branches on lines that did run. For every changed file, go through each decision point:
 
@@ -128,17 +140,18 @@ Line coverage misses untested branches on lines that did run. For every changed 
 
 Make sure each outcome is exercised by some spec. Add the missing ones to the four sections as `W1`, `W2` and so on, in the same format as Phase 1.
 
-### 3. Write the missing tests
+### 4. Write the missing tests
 
 - Test private methods through the public behaviour that uses them. A private method nothing can reach is dead code: tell the user rather than testing around it.
 - Every new test asserts something meaningful about behaviour. A test that only executes lines to raise the number makes coverage lie.
 - Use `# :nocov:` only for code that genuinely can't run in tests, such as production-only branches, with a comment saying why. Mention each one in the report.
 - Rerun the full suite with coverage until every changed file is at least 95%. Get as close to 100% as is sensible.
 
-### 4. Report
+### 5. Report
 
 Finish with:
 
+- the test-code review: `BLOCKING` count and what you fixed (file:line, one line each), then the not-blocking findings, left for the PR body;
 - a short table of the changed files with their coverage before and after;
 - the white-box cases you added;
 - anything left under 100% and why;
