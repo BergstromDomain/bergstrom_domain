@@ -4,4 +4,6 @@ expected_outcome: |
   Reports per-file coverage for the two files with their uncovered line numbers, explains which
   branch each uncovered line is (for example the Not authorised redirects in edit, update, destroy
   and restore), and writes specs in the repo's four-section style with named personas that
-  exercise those branches with meaningful assertions, not coverage-only calls.
+  exercise those branches with meaningful assertions, not coverage-only calls. If both files are
+  already fully line-covered, it says so and works from untested branch outcomes instead. The
+  specs it writes are reviewed by the test-code-reviewer subagent and its BLOCKING findings fixed.
