@@ -1,6 +1,6 @@
 ---
 name: test-code-reviewer
-description: Reviews the new and changed specs on the current branch (git diff origin/main...HEAD under spec/, plus untracked spec files) against this Rails app's checklist for the faults AI-written tests often have, such as JS checks that don't wait, sign-in races, native clicks, weak or missing assertions, wrong or unknown personas, brittle data, and test-DB connection handling. Returns findings with file:line, marking checklist items 1-3 BLOCKING. Read-only. Use from test-case-design Phase 2 after the specs are green, from ship-block step 4b when the diff touches spec/, or when the user asks for a review of test code.
+description: Reviews the new and changed specs on the current branch (git diff origin/main...HEAD under spec/, plus untracked spec files) against this Rails app's checklist for the faults AI-written tests often have, such as JS checks that don't wait, sign-in races, native clicks, weak or missing assertions, wrong or unknown personas, brittle data, and test-DB connection handling. Returns findings with file:line, marking checklist items 1-3 and 7 BLOCKING. Read-only. Use from test-case-design Phase 2 after the specs are green, from ship-block step 4b when the diff touches spec/, or when the user asks for a review of test code.
 tools: Bash, Read, Grep, Glob
 model: inherit
 color: yellow
@@ -81,7 +81,7 @@ Items marked **BLOCKING** make a test flaky or prove nothing; the caller fixes t
 6. **Structure** (not blocking): the four sections in order (Happy path, Negative path,
    Alternative path, Edge cases); the first-line `# spec/…` path comment; the cheapest spec level
    that proves the case (model < request < feature < `js: true` feature).
-7. **Test-DB connection** (not blocking, but always listed first under NOT BLOCKING): with Rails 7.2+, a non-joinable test transaction must be on
+7. **Test-DB connection — BLOCKING**: with Rails 7.2+, a non-joinable test transaction must be on
    a pinned connection. Flag any change that brings back DatabaseCleaner `:transaction`, calls
    `begin_transaction(joinable: false)` without `pin_connection!`, or removes the pinning in
    `spec/rails_helper.rb`. Otherwise each request hands the example's connection back to the pool

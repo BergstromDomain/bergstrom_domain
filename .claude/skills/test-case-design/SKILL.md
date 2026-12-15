@@ -107,8 +107,8 @@ Before measuring, hand the branch's new and changed specs to the **`test-code-re
 
 Its report starts with `BLOCKING: <count>`:
 
-- **BLOCKING** (checklist items 1–3: waiting, assertions, personas): fix each one now, in the spec, using the fix it names (`sign_in_and_settle`, `js_click(testid)`, a waiting matcher, a stronger assertion, the right persona). Rerun the changed spec files until green. If a stronger assertion fails, the code has a bug: report it (step 5), don't weaken the assertion back.
-- **Not blocking** (items 4–8): don't fix now unless trivial. List them in the report, and ship-block puts them in the PR body under "Review findings (not fixed)".
+- **BLOCKING** (checklist items 1–3 and 7: waiting, assertions, personas, test-DB connection): fix each one now, in the spec, using the fix it names (`sign_in_and_settle`, `js_click(testid)`, a waiting matcher, a stronger assertion, the right persona). Rerun the changed spec files until green. If a stronger assertion fails, the code has a bug: report it (step 5), don't weaken the assertion back.
+- **Not blocking** (items 4–6 and 8): don't fix now unless trivial. List them in the report, and ship-block puts them in the PR body under "Review findings (not fixed)".
 - A finding you judge wrong (the helper it asks for already exists, say): leave it and say why in one line.
 
 Run the reviewer once more only if you changed more than a few lines fixing it. Stop after two rounds and tell the user what's still blocking.

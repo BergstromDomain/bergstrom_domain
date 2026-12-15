@@ -114,7 +114,7 @@ Each report starts with a `BLOCKING:` count. Act on it by this threshold:
 |---|---|
 | Test gap rated **8–10** | Fix before push: write the spec (Red), then fix the code if the spec fails (Green). |
 | Silent failure **CRITICAL** | Fix before push, spec-first where the failure is testable. |
-| Test-code finding marked **BLOCKING** (waiting, assertions, personas) | Fix before push, in the spec, with the fix it names. If a stronger assertion then fails, fix the code. |
+| Test-code finding marked **BLOCKING** (waiting, assertions, personas, test-DB connection) | Fix before push, in the spec, with the fix it names. If a stronger assertion then fails, fix the code. |
 | Gap 1–7, silent failure HIGH / MEDIUM, test-code finding not blocking | Don't fix now. List under **Review findings (not fixed)** in the PR body, so the user decides. |
 
 - A finding you judge wrong (the reviewer missed an existing spec, say) isn't fixed. List it under "not fixed" with one line on why.
