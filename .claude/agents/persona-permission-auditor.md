@@ -128,9 +128,17 @@ action's route helper (`cuisines_path`, `edit_cuisine_path`), its URL, or the bu
 triggers it. In each matching file, note which personas sign in (`sign_in_as(<let>)`, the `let`'s
 factory and traits) and whether the example checks the **allowed** outcome (record changed,
 page shown) or the **refused** outcome (redirect with "Not authorised.", sign-in page, record
-unchanged, button absent). A refused-case spec for one persona from a group (say Uno for
-`signed-in` users refused) counts for that group. Gary's refused case is a visit or request with
-no sign-in.
+unchanged, button absent). A refused-case spec counts only for personas with the **same role and
+relationship**, because each role takes its own path through `Policy`:
+- Gary Guest: a visit or request with no sign-in.
+- App users (Uno, Ulrika; and Pat, Sue while sign-in ignores status): a spec signing in a
+  `create(:user)` without a role trait.
+- Content creators who don't own the record (Chris, Curtis; or Charlie where there is no owner):
+  `create(:user, :content_creator)`.
+- Admins, when they are refused: `create(:user, :admin)`.
+
+So a refused spec for Charlie does **not** cover Uno: if a refused group has both app users and
+content creators, each needs its own refused-case spec, and a missing one is a LISTED finding.
 
 Keep it proportionate: one grep per route helper and a look at the matching examples. Don't read
 every spec in the repo.
