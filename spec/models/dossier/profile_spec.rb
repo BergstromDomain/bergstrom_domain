@@ -35,7 +35,7 @@ RSpec.describe Dossier::Profile, type: :model do
       expect(profile.errors[:photo]).to include("must be smaller than 5 MB")
     end
 
-    # 3) Alternative Path
+    # 3) Alternative Paths
     it "Removes the photo when saved with Remove Photo ticked, and keeps it otherwise" do
       profile.photo.attach(file_fixture("test_image.png"))
       profile.update!(remove_photo: "0")
@@ -146,8 +146,8 @@ RSpec.describe Dossier::Profile, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Returns the user's existing profile instead of a new one" do
       profile = create(:dossier_profile)
       expect(described_class.for(profile.user)).to eq(profile)

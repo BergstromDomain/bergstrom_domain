@@ -26,8 +26,8 @@ RSpec.describe PurgeDeletedDossierContributionsJob, type: :job do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Leaves a kept one, however old" do
       talk = create(:dossier_contribution, created_at: 2.years.ago)
       described_class.perform_now

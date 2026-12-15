@@ -40,7 +40,7 @@ RSpec.describe UserAppSetting, type: :model do
       expect(subject.effective_default_language).to be_nil
     end
 
-    # 3) Alternative Path ────────────────────────────────────────────────────
+    # 3) Alternative Paths ───────────────────────────────────────────────────
     it "falls back to English when nothing is saved" do
       english = create(:language, name: "English", code: "en")
       expect(subject.effective_default_language).to eq(english)
@@ -67,7 +67,7 @@ RSpec.describe UserAppSetting, type: :model do
       expect(subject.timeline_kinds).to eq(%w[personal])
     end
 
-    # 3) Alternative Path ────────────────────────────────────────────────────
+    # 3) Alternative Paths ───────────────────────────────────────────────────
     it "saves Professional only" do
       setting = create(:user_app_setting, app_name: "dossier")
       setting.update!(timeline_kinds: %w[professional])

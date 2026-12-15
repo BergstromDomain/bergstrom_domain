@@ -305,8 +305,8 @@ RSpec.describe Dossier::Import do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Skips records that already exist and lists them" do
       import.import!
 

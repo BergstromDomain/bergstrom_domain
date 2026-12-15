@@ -115,8 +115,8 @@ RSpec.describe Dossier::Organisation, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Uses the plain name when there is no abbreviation" do
       organisation = build(:dossier_organisation, name: "Contoso Retail", abbreviation: "")
       expect(organisation.label).to eq("Contoso Retail")

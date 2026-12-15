@@ -207,12 +207,15 @@ needed).
 `spec/services/export_service_spec.rb`, `spec/services/import_service_spec.rb`) are organized
 into exactly four sections, in this order:
 
-1. `Happy path`
-2. `Negative path`
-3. `Alternative path`
-4. `Edge cases`
+1. `Happy Path`
+2. `Negative Path`
+3. `Alternative Paths`
+4. `Edge Cases`
 
-New specs should follow the same structure and ordering as these existing files.
+Use these exact names (this capitalisation, `Alternative Paths` plural) as the `describe` strings
+and in the `# 1) Happy Path ───` banner comments. `lib/rspec_metrics/formatter.rb` groups the
+Grafana test metrics by these exact strings, so put any qualifier in a nested `context`, not in
+the section name (`"Happy Path (Organisation)"` falls out of the buckets). New specs should follow the same structure and ordering as these existing files.
 
 ## Manual testing
 

@@ -12,8 +12,8 @@ RSpec.describe "Dossier User Guide claims", type: :feature do
   let(:assignment) { create(:dossier_assignment, engagement: engagement) }
   let!(:achievement) { create(:dossier_achievement, assignment: assignment, text: "Raised the pass rate") }
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Keeps a deleted Engagement, with its Assignment and Achievement, for restoring" do
       sign_in_as(charlie)
       visit dossier_engagement_path(engagement)
@@ -25,8 +25,8 @@ RSpec.describe "Dossier User Guide claims", type: :feature do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Hides a deleted Assignment's Achievements, and only purges them after 30 days" do
       sign_in_as(charlie)
       visit dossier_assignment_path(assignment)
@@ -49,8 +49,8 @@ RSpec.describe "Dossier User Guide claims", type: :feature do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Restores a deleted Assignment with its Achievements and Training" do
       course = create(:dossier_credential, user: charlie, engagement: engagement, assignment: assignment)
       sign_in_as(charlie)
@@ -73,8 +73,8 @@ RSpec.describe "Dossier User Guide claims", type: :feature do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Starts a CV Variant without Uncategorised Skills, Training or low-importance Achievements" do
       uncategorised = create(:dossier_skill, skill_category: create(:dossier_skill_category, name: "Uncategorised"))
       filed         = create(:dossier_skill, skill_category: create(:dossier_skill_category, name: "Software"))

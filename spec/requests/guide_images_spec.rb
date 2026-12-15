@@ -4,8 +4,8 @@ require "rails_helper"
 RSpec.describe "Guide Images", type: :request do
   let(:image) { Rails.root.join("docs/user-guide/cookbook/images/recipe_header.png") }
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Serves a User Guide image without signing in" do
       get guide_image_path(app: "cookbook", name: "recipe_header")
 
@@ -15,8 +15,8 @@ RSpec.describe "Guide Images", type: :request do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Returns Not Found for an image that doesn't exist" do
       get guide_image_path(app: "cookbook", name: "no_such_image")
 
@@ -38,8 +38,8 @@ RSpec.describe "Guide Images", type: :request do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Lets browsers cache the image and answers a repeat request with Not Modified" do
       get guide_image_path(app: "cookbook", name: "recipe_header")
       expect(response.headers["Cache-Control"]).to include("public")
@@ -51,8 +51,8 @@ RSpec.describe "Guide Images", type: :request do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Only serves PNGs" do
       get "/user-guide/images/cookbook/recipe_header.jpg"
 

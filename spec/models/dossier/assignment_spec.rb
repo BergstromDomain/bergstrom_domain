@@ -138,8 +138,8 @@ RSpec.describe Dossier::Assignment, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Falls back to the Engagement's position title without a Project or a Role" do
       assignment = build(:dossier_assignment, engagement: engagement, project: " ", role: nil,
                                               client: build(:dossier_organisation, name: "APA Group", abbreviation: "APA"))
@@ -218,7 +218,7 @@ RSpec.describe Dossier::Assignment, type: :model do
       expect(order).to eq([ newer, older ])
     end
 
-    # 3) Alternative Path ────────────────────────────────────────────────────
+    # 3) Alternative Paths ───────────────────────────────────────────────────
     it "Puts a new Assignment at the top, even when it's older" do
       newer = assignment("2021-01")
       older = assignment("2019-03")

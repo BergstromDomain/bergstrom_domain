@@ -17,8 +17,8 @@ RSpec.describe GuidePageRetirer do
     root.join(app, name).write({ "title" => title, "app_section" => "recipes" }.to_yaml + "---\n\nHelp.\n")
   end
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Deletes each listed page and reports it" do
       create(:guide_page, title: "Cookbook Overview")
       kept = create(:guide_page, title: "Finding Recipes")
@@ -30,8 +30,8 @@ RSpec.describe GuidePageRetirer do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Refuses to retire a page that still has a Markdown file, and deletes nothing" do
       create(:guide_page, title: "Cookbook Overview")
       create(:guide_page, title: "Finding Recipes")
@@ -49,8 +49,8 @@ RSpec.describe GuidePageRetirer do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Reports a listed page that's already gone, so it's safe to run again" do
       result = retire("Cookbook Overview")
 
@@ -62,8 +62,8 @@ RSpec.describe GuidePageRetirer do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Matches titles ignoring case, like the loader" do
       create(:guide_page, title: "Cookbook Overview")
 

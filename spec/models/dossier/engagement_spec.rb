@@ -135,8 +135,8 @@ RSpec.describe Dossier::Engagement, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Is current when it has no end, shown as Present" do
       engagement = build(:dossier_engagement, :current, start_month: "2024-08")
       expect(engagement).to be_current

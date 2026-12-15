@@ -218,8 +218,8 @@ RSpec.describe "Dossier Credential pages", type: :feature do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Hides the Verification frame when both fields are empty, keeping them on Edit" do
       credential = add_course("Learning Docker")
       sign_in_as(charlie)

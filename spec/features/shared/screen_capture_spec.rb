@@ -40,8 +40,8 @@ RSpec.describe "Screen Capture", type: :feature do
     JS
   end
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path", js: true do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path", js: true do
     it "Runs the browser at the fixed 1400px desktop width" do
       visit contact_path
 
@@ -90,8 +90,8 @@ RSpec.describe "Screen Capture", type: :feature do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Fails clearly when the example has no browser to capture from" do
       visit contact_path
 
@@ -108,8 +108,8 @@ RSpec.describe "Screen Capture", type: :feature do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path", js: true do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths", js: true do
     it "Captures an element below the window without scrolling the page first" do
       visit contact_path
       push_below_the_window("contact-panel")
@@ -159,8 +159,8 @@ RSpec.describe "Screen Capture", type: :feature do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases", js: true do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases", js: true do
     it "Captures an element that runs past the window without making anything scroll" do
       visit contact_path
       page.execute_script(<<~JS)

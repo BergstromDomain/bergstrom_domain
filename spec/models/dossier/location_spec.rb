@@ -52,8 +52,8 @@ RSpec.describe Dossier::Location, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Allows the same city name in a different country" do
       create(:dossier_location, city: "Perth", country: "Australia")
       expect(build(:dossier_location, city: "Perth", country: "United Kingdom")).to be_valid

@@ -301,7 +301,7 @@ RSpec.describe Recipe, type: :model do
       expect(recipe.errors.full_messages).to include("Quantity can't be blank")
     end
 
-    # 3) Alternative Path ────────────────────────────────────────────────────
+    # 3) Alternative Paths ───────────────────────────────────────────────────
     it "Ignores completely blank rows and an empty list with no heading" do
       recipe = create(:recipe, ingredient_sections_attributes: {
         "0" => { heading: "", ingredients_attributes: { "0" => ingredient("", "") } }

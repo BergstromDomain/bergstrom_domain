@@ -88,8 +88,8 @@ RSpec.describe "Dossier Assignment Tech Stack by Skill Category", type: :model d
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Keeps a Skill already on the Assignment in its list" do
       excel = create(:dossier_skill, name: "Excel", skill_category: databases)
       record = assignment(test_tools_na: false, test_tools_text: "Excel")

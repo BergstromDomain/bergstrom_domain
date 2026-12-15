@@ -14,8 +14,8 @@ RSpec.describe "Guide Images", type: :feature, js: true do
     FileUtils.remove_entry(root)
   end
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Saves the element as a PNG in the app's User Guide images folder" do
       visit contact_path
 
@@ -26,8 +26,8 @@ RSpec.describe "Guide Images", type: :feature, js: true do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Rejects a name without an app folder" do
       visit contact_path
 
@@ -44,8 +44,8 @@ RSpec.describe "Guide Images", type: :feature, js: true do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Stops transitions and animations and drops focus before capturing" do
       visit contact_path
       page.execute_script("document.querySelector('[data-testid=\"contact-panel\"]').style.transition = 'opacity 2s'")
@@ -59,8 +59,8 @@ RSpec.describe "Guide Images", type: :feature, js: true do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     # Chrome's anti-aliasing can differ by a shade between runs; rewriting the
     # file for that would show an unchanged screen as a changed image in git.
     it "Keeps the existing image when the new capture only differs by a shade" do

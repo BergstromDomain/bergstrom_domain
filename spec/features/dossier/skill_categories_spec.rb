@@ -148,8 +148,8 @@ RSpec.describe "Dossier Skill Categories", type: :feature do
       end
     end
 
-    # 3) Alternative Path ───────────────────────────────────────────────────────
-    describe "Alternative Path" do
+    # 3) Alternative Paths ──────────────────────────────────────────────────────
+    describe "Alternative Paths" do
       it "Promotes a sub-category to top-level when Adam clears its Parent" do
         voip = create(:dossier_skill_category, name: "VoIP", parent: protocols)
         sign_in_as(adam)

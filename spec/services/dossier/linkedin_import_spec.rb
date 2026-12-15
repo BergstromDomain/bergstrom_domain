@@ -58,8 +58,8 @@ RSpec.describe Dossier::LinkedinImport do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Fills only the blanks of your own Person of the same name, in any case" do
       mine = create(:person, user: charlie, first_name: "anna", last_name: "ANDERSSON", description: "")
       report = import([ connection ])

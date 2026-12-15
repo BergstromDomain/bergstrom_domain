@@ -214,39 +214,41 @@ RSpec.describe "Dossier Engagements", type: :feature do
     end
   end
 
-  describe "Negative Path (deleted)" do
-    it "Hides a deleted Engagement's Assignments and Achievements from their owner" do
-      engagement = create(:dossier_engagement, user: charlie)
-      assignment = create(:dossier_assignment, engagement: engagement)
-      achievement = create(:dossier_achievement, assignment: assignment)
-      engagement.soft_delete!
-      sign_in_as(charlie)
+  describe "Negative Path" do
+    context "deleted" do
+      it "Hides a deleted Engagement's Assignments and Achievements from their owner" do
+        engagement = create(:dossier_engagement, user: charlie)
+        assignment = create(:dossier_assignment, engagement: engagement)
+        achievement = create(:dossier_achievement, assignment: assignment)
+        engagement.soft_delete!
+        sign_in_as(charlie)
 
-      visit dossier_assignment_path(assignment)
-      expect(page).to have_current_path(dossier_engagements_path)
-      visit dossier_achievement_path(achievement)
-      expect(page).to have_current_path(dossier_engagements_path)
-    end
+        visit dossier_assignment_path(assignment)
+        expect(page).to have_current_path(dossier_engagements_path)
+        visit dossier_achievement_path(achievement)
+        expect(page).to have_current_path(dossier_engagements_path)
+      end
 
-    it "Lists and restores only your own deleted Engagements" do
-      engagement = create(:dossier_engagement, user: charlie, position_title: "Test Lead", employer: consultancy)
-      engagement.soft_delete!
-      sign_in_as(chris)
-      visit deleted_dossier_engagements_path
-      expect(page).to have_selector("[data-testid='empty-state']")
+      it "Lists and restores only your own deleted Engagements" do
+        engagement = create(:dossier_engagement, user: charlie, position_title: "Test Lead", employer: consultancy)
+        engagement.soft_delete!
+        sign_in_as(chris)
+        visit deleted_dossier_engagements_path
+        expect(page).to have_selector("[data-testid='empty-state']")
 
-      page.driver.submit :post, restore_dossier_engagement_path(engagement), {}
-      expect(engagement.reload.deleted_at).to be_present
-    end
+        page.driver.submit :post, restore_dossier_engagement_path(engagement), {}
+        expect(engagement.reload.deleted_at).to be_present
+      end
 
-    it "Leaves a deleted Engagement's deleted Achievements off Deleted Achievements" do
-      engagement = create(:dossier_engagement, user: charlie)
-      create(:dossier_achievement, assignment: create(:dossier_assignment, engagement: engagement), text: "Hidden bullet.")
-        .soft_delete!
-      engagement.soft_delete!
-      sign_in_as(charlie)
-      visit deleted_dossier_achievements_path
-      expect(page).not_to have_content("Hidden bullet.")
+      it "Leaves a deleted Engagement's deleted Achievements off Deleted Achievements" do
+        engagement = create(:dossier_engagement, user: charlie)
+        create(:dossier_achievement, assignment: create(:dossier_assignment, engagement: engagement), text: "Hidden bullet.")
+          .soft_delete!
+        engagement.soft_delete!
+        sign_in_as(charlie)
+        visit deleted_dossier_achievements_path
+        expect(page).not_to have_content("Hidden bullet.")
+      end
     end
   end
 

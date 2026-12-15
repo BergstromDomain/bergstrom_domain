@@ -59,8 +59,8 @@ RSpec.describe "Dossier Courses", type: :request do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Ignores an unknown provider, status or year" do
       course(title: "Learning Docker")
       sign_in_as(charlie)

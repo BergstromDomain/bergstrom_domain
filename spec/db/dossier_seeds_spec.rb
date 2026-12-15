@@ -28,8 +28,8 @@ RSpec.describe "db/seeds/dossier.rb" do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Is safe to run twice" do
       load_seeds
       expect { load_seeds }.not_to change { counts }

@@ -76,8 +76,8 @@ RSpec.describe Dossier::AssignmentTechStack do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Puts categories with no position last, A–Z, after the numbered ones" do
       skill("Jira", management)
       skill("Windows", systems)

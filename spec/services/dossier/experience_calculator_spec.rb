@@ -108,8 +108,8 @@ RSpec.describe Dossier::ExperienceCalculator do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Counts a Skill's versions towards its own years, each version keeping its own" do
       windows = create(:dossier_skill, name: "Windows")
       create(:dossier_skill, name: "Windows XP", parent: windows)

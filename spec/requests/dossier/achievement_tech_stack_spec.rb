@@ -20,8 +20,8 @@ RSpec.describe "Dossier Achievements and the Tech Stack", type: :request do
     patch dossier_achievement_path(achievement), params: { dossier_achievement: { text: text, skills_text: "Test Strategy" } }
   end
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Adds the Tech Skill to Charlie's Stack when Charlie updates the Achievement" do
       sign_in_as(charlie)
       update
@@ -31,8 +31,8 @@ RSpec.describe "Dossier Achievements and the Tech Stack", type: :request do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Changes no Stack when the Achievement doesn't save" do
       sign_in_as(charlie)
       update(text: "")
@@ -51,8 +51,8 @@ RSpec.describe "Dossier Achievements and the Tech Stack", type: :request do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Adds the Tech Skill to Charlie's Stack when Adam Admin updates the Achievement" do
       sign_in_as(adam)
       update
@@ -61,8 +61,8 @@ RSpec.describe "Dossier Achievements and the Tech Stack", type: :request do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Doesn't warn when creating an Assignment, which has no Achievements yet" do
       sign_in_as(charlie)
       post dossier_assignments_path, params: { dossier_assignment: {

@@ -18,8 +18,8 @@ RSpec.describe "User Guide story world", type: :feature do
     create(:contact, user: world.ulrika, contact: world.charlie, status: "confirmed")
   end
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Shows Gary only Charlie's Unrestricted blog post" do
       visit blog_posts_path(category_id: BlogCategory.find_by!(name: "Science").id)
 
@@ -192,8 +192,8 @@ RSpec.describe "User Guide story world", type: :feature do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Shows Gary Ulrika's comment and the reactions, but nothing to add his own with" do
       visit blog_post_path(world.posts[:newton])
 
@@ -309,8 +309,8 @@ RSpec.describe "User Guide story world", type: :feature do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Shows Charlie all three of their own posts" do
       sign_in_as(world.charlie)
       visit blog_posts_path(category_id: BlogCategory.find_by!(name: "Science").id)
@@ -390,8 +390,8 @@ RSpec.describe "User Guide story world", type: :feature do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Builds the world only from images committed to git, so CI has them too" do
       files = GuideStoryWorld::PORTRAITS.values + GuideStoryWorld::HEROES.glob("*.png") +
               [ GuideStoryWorld::IMAGES.join("cookbook/recipes/lasagna.jpeg") ]

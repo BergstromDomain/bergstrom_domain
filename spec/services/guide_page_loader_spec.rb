@@ -25,8 +25,8 @@ RSpec.describe GuidePageLoader do
     "/user-guide/images/#{directory.basename}/#{name}"
   end
 
-  # 1) Happy path ─────────────────────────────────────────────────────────────
-  describe "Happy path" do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
     it "Creates a guide page from each Markdown file's front matter and body" do
       write_page("01_overview.md", title: "Cookbook Overview", body: "## Welcome\n\nHello.",
         supports_guest: true, supports_user: true, supports_content_creator: false)
@@ -71,8 +71,8 @@ RSpec.describe GuidePageLoader do
     end
   end
 
-  # 2) Negative path ──────────────────────────────────────────────────────────
-  describe "Negative path" do
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Rejects a file without front matter, naming the file and saving nothing" do
       write_page("01_good.md", title: "Good Page")
       directory.join("02_bad.md").write("Just a body.\n")
@@ -113,8 +113,8 @@ RSpec.describe GuidePageLoader do
     end
   end
 
-  # 3) Alternative path ───────────────────────────────────────────────────────
-  describe "Alternative path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Leaves an identical page untouched" do
       write_page("01_overview.md", title: "Cookbook Overview")
       load_pages
@@ -148,8 +148,8 @@ RSpec.describe GuidePageLoader do
     end
   end
 
-  # 4) Edge cases ─────────────────────────────────────────────────────────────
-  describe "Edge cases" do
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
     it "Ignores files that aren't Markdown" do
       write_page("01_overview.md", title: "Cookbook Overview")
       directory.join("notes.txt").write("Not a page")

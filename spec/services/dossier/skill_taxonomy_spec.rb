@@ -171,8 +171,8 @@ RSpec.describe Dossier::SkillTaxonomy do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     let(:taxonomy) do
       { vendors: [ { name: "Microsoft" } ],
         categories: [ { name: "Office & Collaboration", was: [ "Office & Project" ], subcategories: [ { name: "Microsoft Office" } ] } ],

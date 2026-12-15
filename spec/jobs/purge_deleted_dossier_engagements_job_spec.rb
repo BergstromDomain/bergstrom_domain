@@ -27,8 +27,8 @@ RSpec.describe PurgeDeletedDossierEngagementsJob, type: :job do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Leaves a kept Engagement untouched regardless of age" do
       engagement = create(:dossier_engagement, created_at: 1.year.ago)
       described_class.perform_now

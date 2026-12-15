@@ -143,8 +143,8 @@ RSpec.describe Dossier::Credential, type: :model do
     end
   end
 
-  # 3) Alternative Path ───────────────────────────────────────────────────────
-  describe "Alternative Path" do
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
     it "Can stand alone, e.g. a course on the bench" do
       expect(create(:dossier_credential, user: user).engagement).to be_nil
     end

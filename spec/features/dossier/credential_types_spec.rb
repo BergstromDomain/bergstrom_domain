@@ -20,28 +20,32 @@ RSpec.describe "Dossier Credential Types", type: :feature do
 
   it_behaves_like "Dossier reference data pages", content_creators_can_create: false
 
-  describe "Happy Path (Credential Type)" do
-    it "Saves and shows the Sort Order and Training flag" do
-      sign_in_as(create(:user, :admin))
-      visit new_path
-      fill_name("Workshop")
-      fill_in "Sort Order", with: "5"
-      check "Training"
-      click_button "Create Credential Type"
+  describe "Happy Path" do
+    context "Credential Type" do
+      it "Saves and shows the Sort Order and Training flag" do
+        sign_in_as(create(:user, :admin))
+        visit new_path
+        fill_name("Workshop")
+        fill_in "Sort Order", with: "5"
+        check "Training"
+        click_button "Create Credential Type"
 
-      expect(Dossier::CredentialType.find_by!(name: "Workshop")).to have_attributes(position: 5, training: true)
-      expect(page).to have_selector("[data-testid='detail-position']", text: "5")
-      expect(page).to have_selector("[data-testid='detail-training']", text: "Yes")
+        expect(Dossier::CredentialType.find_by!(name: "Workshop")).to have_attributes(position: 5, training: true)
+        expect(page).to have_selector("[data-testid='detail-position']", text: "5")
+        expect(page).to have_selector("[data-testid='detail-training']", text: "Yes")
+      end
     end
   end
 
-  describe "Alternative Path (Credential Type)" do
-    it "Lists types in their sort order rather than alphabetically" do
-      create(:dossier_credential_type, name: "Course", position: 4)
-      create(:dossier_credential_type, name: "Degree", position: 1)
-      visit index_path
+  describe "Alternative Paths" do
+    context "Credential Type" do
+      it "Lists types in their sort order rather than alphabetically" do
+        create(:dossier_credential_type, name: "Course", position: 4)
+        create(:dossier_credential_type, name: "Degree", position: 1)
+        visit index_path
 
-      expect(all("[data-testid='reference-data-name']").map(&:text)).to eq(%w[Degree Course])
+        expect(all("[data-testid='reference-data-name']").map(&:text)).to eq(%w[Degree Course])
+      end
     end
   end
 end

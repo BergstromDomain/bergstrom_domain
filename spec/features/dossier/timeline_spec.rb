@@ -111,50 +111,52 @@ RSpec.describe "Dossier Timeline", type: :feature do
     end
   end
 
-  describe "Happy Path: career breaks, bench placement and split Engagements" do
-    it "Shows a career break with its badge, the gap still beside it" do
-      engagement("Tilgin", "2005-03", "2012-09")
-      engagement("SMS", "2013-05", "2018-11")
-      create(:dossier_engagement, :career_break, user: charlie, position_title: "Time off", start_month: "2012-10", end_month: "2013-04")
-      sign_in_as(charlie)
-      visit dossier_engagements_path
+  describe "Happy Path" do
+    context "career breaks, bench placement and split Engagements" do
+      it "Shows a career break with its badge, the gap still beside it" do
+        engagement("Tilgin", "2005-03", "2012-09")
+        engagement("SMS", "2013-05", "2018-11")
+        create(:dossier_engagement, :career_break, user: charlie, position_title: "Time off", start_month: "2012-10", end_month: "2013-04")
+        sign_in_as(charlie)
+        visit dossier_engagements_path
 
-      within("[data-testid='engagement-card']", text: "Time off") do
-        expect(page).to have_selector("[data-testid='engagement-title']", exact_text: "Time off")
-        expect(page).to have_selector("[data-testid='engagement-career-break']", exact_text: "Career Break")
-        expect(page).to have_selector("[data-testid='career-break-icon']")
+        within("[data-testid='engagement-card']", text: "Time off") do
+          expect(page).to have_selector("[data-testid='engagement-title']", exact_text: "Time off")
+          expect(page).to have_selector("[data-testid='engagement-career-break']", exact_text: "Career Break")
+          expect(page).to have_selector("[data-testid='career-break-icon']")
+        end
+        expect(page).to have_selector("[data-testid='timeline-gap']", text: "Oct 2012 – Apr 2013")
       end
-      expect(page).to have_selector("[data-testid='timeline-gap']", text: "Oct 2012 – Apr 2013")
-    end
 
-    it "Places a bench between the Assignments either side of it, on the Timeline and the Engagement page" do
-      elysium = permanent("Elysium", "2024-09", "")
-      assignment(elysium, "QPT", "2024-09", "2025-05")
-      assignment(elysium, "DL", "2025-08", "") # a new Assignment goes on top
-      sign_in_as(charlie)
+      it "Places a bench between the Assignments either side of it, on the Timeline and the Engagement page" do
+        elysium = permanent("Elysium", "2024-09", "")
+        assignment(elysium, "QPT", "2024-09", "2025-05")
+        assignment(elysium, "DL", "2025-08", "") # a new Assignment goes on top
+        sign_in_as(charlie)
 
-      visit dossier_engagements_path
-      expect(rows("[data-testid='engagement-card']")).to eq([ "Client DL - DL", "Bench · 2 months", "Client QPT - QPT" ])
-      visit dossier_engagement_path(elysium)
-      expect(rows("[data-testid='engagement-assignments']")).to eq([ "Client DL - DL", "Bench · 2 months", "Client QPT - QPT" ])
-    end
+        visit dossier_engagements_path
+        expect(rows("[data-testid='engagement-card']")).to eq([ "Client DL - DL", "Bench · 2 months", "Client QPT - QPT" ])
+        visit dossier_engagement_path(elysium)
+        expect(rows("[data-testid='engagement-assignments']")).to eq([ "Client DL - DL", "Bench · 2 months", "Client QPT - QPT" ])
+      end
 
-    it "Splits a contract into two cards around another Engagement, the space before it a gap" do
-      contract = split_contract
-      sign_in_as(charlie)
-      visit dossier_engagements_path
+      it "Splits a contract into two cards around another Engagement, the space before it a gap" do
+        contract = split_contract
+        sign_in_as(charlie)
+        visit dossier_engagements_path
 
-      cards = all("[data-testid='engagement-card']")
-      expect(cards.map { |card| card.find("[data-testid='engagement-title']").text }).to eq(%w[PinnacleQM Hudson PinnacleQM])
-      expect(cards.map { |card| card.find("[data-testid='engagement-dates']").text })
-        .to eq([ "Sep 2020 – Jan 2023", "Dec 2019 – Sep 2020", "Nov 2018 – Aug 2019" ])
-      expect(cards.first).to have_selector("[data-testid='assignment-row']", count: 1, text: "TMR")
-      expect(cards.last).to have_selector("[data-testid='assignment-row']", count: 1, text: "EIP")
-      expect(cards.first).to have_link("PinnacleQM", href: dossier_engagement_path(contract))
-      expect(cards.last).to have_link("PinnacleQM", href: dossier_engagement_path(contract))
+        cards = all("[data-testid='engagement-card']")
+        expect(cards.map { |card| card.find("[data-testid='engagement-title']").text }).to eq(%w[PinnacleQM Hudson PinnacleQM])
+        expect(cards.map { |card| card.find("[data-testid='engagement-dates']").text })
+          .to eq([ "Sep 2020 – Jan 2023", "Dec 2019 – Sep 2020", "Nov 2018 – Aug 2019" ])
+        expect(cards.first).to have_selector("[data-testid='assignment-row']", count: 1, text: "TMR")
+        expect(cards.last).to have_selector("[data-testid='assignment-row']", count: 1, text: "EIP")
+        expect(cards.first).to have_link("PinnacleQM", href: dossier_engagement_path(contract))
+        expect(cards.last).to have_link("PinnacleQM", href: dossier_engagement_path(contract))
 
-      click_link "Gap · 3 months"
-      expect(page).to have_current_path(dossier_period_path(from: "2019-09-01", to: "2019-11-30"))
+        click_link "Gap · 3 months"
+        expect(page).to have_current_path(dossier_period_path(from: "2019-09-01", to: "2019-11-30"))
+      end
     end
   end
 
