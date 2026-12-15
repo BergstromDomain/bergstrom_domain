@@ -19,15 +19,17 @@ personas, specs) are summarised here; rerun the auditor with `app <Name>` for th
 | Cookbook (`Recipes`) | 40 | 16 | 0 | 28 | no (`archive/Cookbook_App.md` has no matrix section) |
 | Dossier (`Dossier`) | 151 | 67 | 0 | 117 (actions) | `active/Dossier_App.md` |
 | Occasions (`Event_Tracker`) | 43 | 19 | 0 | 15 | no matrix |
-| **Total** | **270** | **121** | **0** | **206** ¹ | |
+| Core (`Main`, run 2026-12-15 on `115ab74`) | 59 | 28 | 0 | 49 | no matrix (judged against CLAUDE.md) |
+| **Total** | **329** | **149** | **0** | **255** ¹ | |
 
 ¹ Counted slightly differently per run: Chronicle counted missing persona groups (46 across 27
 actions), Dossier counted actions with any refused group missing; Cookbook and Occasions are close
 to one per action. Use each app's number as its own baseline for the January before/after.
 
-Core controllers (sessions, registrations, passwords, settings, contacts, guide pages, system
-admin) were not in this audit's scope; see the site-wide finding below, and run
-`app Core` before going live.
+Core controllers (sessions, registrations, passwords, settings, left nav, contacts, guide pages
+and images, landing pages, system admin, the Authentication concern) were audited separately on
+2026-12-15, after PR #161 merged: see **Core (`Main`)** below. Comments and likes are counted under
+Chronicle.
 
 ## Site-wide (`Main`)
 
@@ -163,9 +165,47 @@ Guest-readable, matrix silent (16): index and show of credential types, employme
 industries, locations, organisations, roles, skill categories and skills. Their show pages list
 only the signed-in user's own records, so nothing of another user is exposed.
 
+## Core (`Main`)
+
+Run on 2026-12-15 on `main` at `115ab74`, with `app Core`. BLOCKING: none. Every write is guarded:
+sign-in for settings, left nav and contacts (always scoped to `Current.user` / `Current.session`);
+party checks for contacts (`authorize_recipient!`, `authorize_participant!`); `require_admin` plus
+`@policy.can_*?` with a return for guide pages; `require_system_admin!` for the system admin
+namespace (Adam refused). No mass assignment: sign-up and settings permit no `role` or `status`.
+The findings that matter before going public are about **account status and the system admin's
+own account**:
+
+| # | Finding | Where | To-do |
+|---|---|---|---|
+| K1 | Pending and suspended users can sign in, keep a restored session, and reset their password and then sign in; a new sign-up (pending) can sign in at once. Opens every signed-in action to Pat and Sue (site-wide 1, now confirmed for Core: sessions#destroy, 14 settings actions, left nav, contacts). A suspended user can also register again under another email; a rejected user under the same one | `sessions_controller.rb:10`, `concerns/authentication.rb:30-35`, `passwords_controller.rb:11`, `registrations_controller.rb:11` | `Main: fix:` refuse non-active users at sign-in, session resume and password reset; specs as Pat and Sue first |
+| K2 | Suspending a user (system admin or self-delete in Settings) doesn't end their other sessions, so they stay signed in. Only reject and password reset end every session | `system_admin/users_controller.rb:32`, `settings_controller.rb:47-48` | `Main: fix:` destroy all sessions on suspend |
+| K3 | Sam can change his own role, suspend and reject himself; nothing protects the last system_admin. The view hides some buttons, the controller doesn't | `system_admin/users_controller.rb:23-47`; `views/system_admin/users/show.html.erb:63-85`, `:125` | `Main: fix:` refuse self and last-system_admin changes in the controller |
+| K4 | Reject destroys a user of any status (the button only shows for pending). A user who owns content can't be destroyed: `blog_posts`, `recipes`, events, people, comments, likes have no `dependent:` and the 22 foreign keys to `users` have no ON DELETE, so it raises | `system_admin/users_controller.rb:23-28`; `user.rb:6-23`; `db/structure.sql` | `Main: fix:` reject only pending users |
+| K5 | Approve and reactivate don't check the current status: reactivating a pending user approves them without the approval email | `system_admin/users_controller.rb:16-21`, `:37-41` | `Main: fix:` check the status first |
+| K6 | Sign-up has no rate limit (sign-in and password reset allow 10 per 3 minutes) | `registrations_controller.rb:3` | `Main: feat:` rate limit sign-up |
+| K7 | Settings changes the email address without the current password (with a stolen session, a password reset then goes to the new address); changing the password leaves other sessions alive | `settings_controller.rb:13-33` | `Main: fix:` ask for the current password; end other sessions |
+| K8 | A contact request can target any user id, including pending users that search hides; the two flash messages show which ids exist | `contacts_controller.rb:39`, `:100` | `Main: fix:` look up only active users |
+| K9 | Production has `config.hosts` and `force_ssl`/`assume_ssl` commented out; `after_authentication_url` replays a stored `request.url` built from the Host header (not tested whether exploitable) | `config/environments/production.rb:28-31`, `:83`; `concerns/authentication.rb:39-45` | `Main: chore:` set hosts and SSL with the PROD deployment |
+| K10 | `resource :session` and `resources :passwords` route actions that don't exist (404); `pages#settings` has a template and no route | `config/routes.rb:3`, `:8`; `pages_controller.rb:26-27` | `Main: chore:` add `only:`, drop the dead page |
+| K11 | Guide images: only the `system_admin` folder is restricted, so `admin` images are public, as are `admin` section guide pages (guide pages have no draft state; the support flags are labels, not access control) | `guide_images_controller.rb:31-33`; `guide_page.rb:68` | confirm that's meant |
+
+Navigable writes the requester's own Session row on GET (`concerns/navigable.rb:25-26`); harmless,
+noted for completeness. Open redirect: `return_to` accepts relative paths only.
+
+Refused-persona specs missing: 49. Gary on the 8 settings write actions and on contacts search
+and create; Gary, CC and admin on contacts confirm and destroy; app user, Gary and CC across guide
+page new/create/edit/update and system_admin-section show and images; and on system admin, every
+role but Sam for approve, suspend, reactivate, reject and role (19), plus CC on index and CC and
+Adam on show. No spec signs in a pending or suspended user anywhere. **To-do (`Main: test:`):** one
+request spec per controller, starting with system admin and settings.
+
+Public GETs to confirm: sign-in, sign-up, password new/edit (token), guide pages index/show (all
+sections but system_admin), guide images, and the home, about, contact, app landing and user guide
+pages.
+
 ## January to-do list (in priority order)
 
-1. `Main: fix:` pending and suspended users can sign in (site-wide 1). Highest risk once sign-up is open.
+1. `Main: fix:` pending and suspended users can sign in, and suspending doesn't end sessions (site-wide 1, K1, K2). Highest risk once sign-up is open.
 2. `Event_Tracker: fix:` restricted people shown on public event pages and in the form picker; attaching others' people; import changing others' events (O1–O6).
 3. `Blog_Posts: fix:` replies attached to another post's thread (B1).
 4. `Main: fix:` writes on soft-deleted records (B2, C1, D4), best fixed once in `Policy`.
@@ -173,5 +213,8 @@ only the signed-in user's own records, so nothing of another user is exposed.
 6. `Dossier:` decide admin rights on other users' CV data, and update the matrix (D1–D3).
 7. `Event_Tracker: fix:` guard `new` like `create`, `can_read?` before mute (O7, O8); `Dossier: fix:` D7.
 8. `<App>: test:` refused-persona request specs per controller (206 gaps), starting with the write actions.
-9. Run the auditor on Core (`app Core`) before go-live.
+9. `Main: fix:` system admin can't change, suspend or reject themselves or the last system admin; reject only pending users; check status on approve/reactivate (K3–K5).
+10. `Main:` rate limit sign-up, current password to change email, contacts only to active users (K6–K8).
+11. `Main: chore:` production `config.hosts` and SSL with the PROD deployment; route only existing session/password actions (K9, K10). Confirm public guide images and pages (K11).
+12. `Main: test:` Core refused-persona specs (49 gaps), system admin and settings first.
 
