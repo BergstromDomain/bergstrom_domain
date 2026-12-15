@@ -146,6 +146,7 @@ Make sure each outcome is exercised by some spec. Add the missing ones to the fo
 - Every new test asserts something meaningful about behaviour. A test that only executes lines to raise the number makes coverage lie.
 - Use `# :nocov:` only for code that genuinely can't run in tests, such as production-only branches, with a comment saying why. Mention each one in the report.
 - Rerun the full suite with coverage until every changed file is at least 95%. Get as close to 100% as is sensible.
+- Have `test-code-reviewer` review the specs you added here too (name the files if the branch had no other spec changes), and fix its BLOCKING findings as in step 1. You wrote them, so you're the wrong one to judge them.
 
 ### 5. Report
 
