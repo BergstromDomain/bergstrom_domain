@@ -8,13 +8,23 @@ PROD once BergstromDomain is deployed there.
 **How this is meant to be used:**
 * **During development**: you maintain this folder directly, editing/adding rows as reference
   data changes in dev — it doesn't need to be regenerated from the database each time.
-* **At PROD deployment**: this folder becomes a post-deployment checklist. There is currently
-  **no bulk-import path for these three reference-data types** (unlike People/Events, which
-  have `ImportService`) — each row gets entered by hand through the app's own admin "Create"
-  form (`New Event Type`, `New Blog Category`, `New Social Media Platform`, etc.), using this
-  folder as the source list. If that's worth automating later (a CSV-import feature for
-  reference data specifically), that's a separate feature to plan, not something this doc
-  builds.
+* **At PROD deployment**: load this folder with the `reference:load` rake task, following the
+  data-import skill (`.claude/skills/data-import/`): back up, dry run, have the import-verifier
+  check the plan, OK each app, apply, verify. The task finds or creates each row by its name
+  (Locations by city and country, ignoring case and surrounding spaces). It never updates or
+  deletes, and lists any difference from an existing record as drift. It refuses a row the model
+  rejects, naming the file and line:
+
+  ```bash
+  DRY_RUN=1 OUT=tmp/imports/<name>/plan.json bin/rails 'reference:load[all,ADMIN_EMAIL]'   # plan only
+  OUT=tmp/imports/<name>/log.json bin/rails 'reference:load[cookbook,ADMIN_EMAIL]'         # one app
+  ```
+
+  `APP` is `chronicle`, `cookbook`, `dossier`, `occasions` or `all`. `ADMIN_EMAIL` must belong
+  to an active admin or system admin. `DIR=` reads a copy of this folder, such as the import's
+  `source/`. The logic and its specs are in `ReferenceDataLoader`
+  (`app/services/reference_data_loader.rb`); a rehearsal is recorded in
+  `docs/test-results/reference-load-<date>.md`.
 * **After that PROD deployment step is done**: this folder (and the note above) can be
   archived — see `docs/context-prompts/active/Feature_-_User_Guide.md`'s sibling convention in
   `docs_organization` for how this repo marks planning docs as historical once done.
@@ -32,11 +42,19 @@ docs/reference-data/
 │                                            "Logo Filename" column)
 ├── chronicle/
 │   └── blog_categories.csv
-└── cookbook/
-    ├── cuisines.csv
-    ├── food_types.csv
-    └── languages.csv
+├── cookbook/
+│   ├── cuisines.csv
+│   ├── food_types.csv
+│   └── languages.csv
+└── dossier/
+    ├── credential_types.csv               (Sort Order → position; Training Yes/No)
+    ├── employment_types.csv               (Permanent / Personal / Career Break Yes/No)
+    ├── industries.csv
+    ├── locations.csv                      (City + Country identify a Location)
+    └── roles.csv
 ```
+
+Yes/No columns load as true/false, and a blank cell loads as nothing (nil).
 
 Each CSV opens directly in Excel/Numbers/Google Sheets/LibreOffice — no conversion needed, and
 edits stay diffable in git (plain text), unlike a binary `.xlsx`/`.ods` workbook.
@@ -79,6 +97,13 @@ Platform already breaks that assumption).
 | Cookbook | Cuisines | `cookbook/cuisines.csv` | 18 |
 | Cookbook | Food Types | `cookbook/food_types.csv` | 14 |
 | Cookbook | Languages | `cookbook/languages.csv` | 5 |
+| Dossier | Credential Types | `dossier/credential_types.csv` | 6 |
+| Dossier | Employment Types | `dossier/employment_types.csv` | 6 |
+| Dossier | Industries | `dossier/industries.csv` | 4 |
+| Dossier | Locations | `dossier/locations.csv` | 3 |
+| Dossier | Roles | `dossier/roles.csv` | 9 |
+
+108 rows in all.
 
 The Cookbook rows were added 2026-10-11 and are also seeded by `db/seeds/cookbook.rb` (which
 can be run on its own with `bin/rails runner db/seeds/cookbook.rb`). Keep the two in step when
