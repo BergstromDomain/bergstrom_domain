@@ -39,6 +39,12 @@ no "resolved" section here, git history already has that record.
       `spec/requests/eager_loading_spec.rb` are guarded, via `without_n_plus_one_queries`
       (`spec/support/bullet_helpers.rb`). Add new list pages there, especially as Cookbook
       reuses the shared filter/browse patterns.
+      **Count (step 3e, 2026-12-16):** with `Bullet.raise = true` today, 88 of the 1866 request and
+      non-JS feature examples (32 files) would fail: 7 on a USE (2 deliberate, 5 real Chronicle
+      N+1s) and 81 on AVOIDs only, almost all redirect or empty-result false alarms. Decision:
+      keep the opt-in report mode (`BULLET_REPORT=`). After the January survey fixes, consider
+      raising on USE only (`unused_eager_loading_enable = false`), which would fail 0. Details and
+      the 36 unguarded list pages: `docs/test-results/n-plus-one-survey-2026-12.md`.
 - [ ] Left nav active-link highlighting: `ApplicationHelper#left_nav_link_class` (adds
       `left-nav-link--active` for the current controller) exists, but no app's left nav uses it.
       Wire it into every app together, ideally matching on path rather than controller, since
