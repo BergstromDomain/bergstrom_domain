@@ -33,10 +33,10 @@ The older apps have technical names that differ from their brands. The newest on
 
 Read these before writing anything. The user has usually said more about the app than the request does.
 
-- `docs/context-prompts/active/<Name>_App.md`: often still the untouched 202-line template. Sometimes it already holds the user's own notes in an older free-form layout (see `Docket_App.md` and `Gallery_App.md`). **Keep every line the user wrote.** Move it into the template's sections rather than replacing it, and don't silently drop their ideas.
+- `docs/context-prompts/active/<Name>_App.md`: may not exist yet (copy `App_-_TEMPLATE.md` to it), or may still be the untouched 202-line template. Sometimes it already holds the user's own notes in an older free-form layout (see `Docket_App.md` and `Gallery_App.md`). **Keep every line the user wrote.** Move it into the template's sections rather than replacing it, and don't silently drop their ideas.
 - `docs/context-prompts/templates/App_-_TEMPLATE.md`: the structure to follow.
-- `docs/context-prompts/active/Reference_App_Illustration_Prompts.md`: has a section per planned app describing what it is about, for the landing-page illustration.
-- `docs/reference-data/<app>/`: the hero image `<Brand>_Landingpage_Wide.png`, plus any CSVs or logos for reference data.
+- `docs/design/landing-pages/App_Landing_Page_Prompts.md`: has a section per planned app describing what it is about, for the landing-page illustration.
+- `docs/design/landing-pages/<Brand>_Landingpage_Wide.png`: the hero image. `docs/reference-data/<app>/` holds only the CSVs and logos that `reference:load` reads, once the app has reference data.
 - The most recently built app's archived or active doc (`archive/Cookbook_App.md`, `active/Dossier_App.md`): shows the level of detail that worked, and the decisions that recur.
 - `CLAUDE.md`: left nav shape, page sizing, buttons, Write/Create/Add verbs, toasts.
 
@@ -114,7 +114,7 @@ If the `test-case-design` skill is available, use its Phase 1 for the persona ma
 Work through the checklist. Points that are easy to get wrong:
 
 - **Alphabetical Apps menu:** insert the new entry in brand order, and update the "Lists the apps alphabetically" spec to the full new list.
-- **Hero image:** copy `docs/reference-data/<app>/<Brand>_Landingpage_Wide.png` to `app/assets/images/<route>-hero.png` (straight copy, 1983×793). Specs may only depend on committed files, and the `docs/reference-data` copy may be untracked, so the asset under `app/assets/images` is the one that counts.
+- **Hero image:** copy `docs/design/landing-pages/<Brand>_Landingpage_Wide.png` to `app/assets/images/<route>-hero.png` (straight copy, 1983×793). Specs may only depend on committed files, and the app reads the asset, so the copy under `app/assets/images` is the one that counts.
 - **Landing copy:** three About cards (title-case titles, 2–3 sentence bodies) drawn from the plan's description. Tell the user it's a first draft for them to edit.
 - **Left nav:** only Views (the app's own `.left-nav-h3` + link with the app icon) and Documentation. Copy Documentation from the **current** Dossier branch in `_left_nav.html.erb`, not from an old commit: How To lists the app's own guide pages with `guide_pages_for_section(:<key>)` and only falls back to the plain User Guide link when there are none. Add an ACTIONS section or Reference Data links only once their pages exist. Dead links are worse than missing ones.
 - **`UserAppSetting::LIVE_APPS` and the Start Page:** leave the app out until it has a setting of its own. When it is added later, `Authentication#preferred_start_page_url` needs a branch too. Say so in a comment, as Dossier did, and cover it with a spec ("leaves out <Brand> until it has a user setting of its own").
