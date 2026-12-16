@@ -51,6 +51,7 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
 
       expect(warnings.map { |w| w.values_at("kind", "model", "associations") })
         .to eq([ [ "AVOID", "BlogPost", [ "user" ] ] ])
+      expect(warnings.first["call_stack"]).to include(a_string_including("spec/requests/bullet_report_spec.rb"))
     end
   end
 
@@ -69,6 +70,13 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
     it "Refuses a report file outside tmp/" do
       expect { BulletReport.resolve("/etc/bullet.jsonl") }.to raise_error(ArgumentError, /tmp/)
       expect { BulletReport.resolve("tmp/../log/bullet.jsonl") }.to raise_error(ArgumentError, /tmp/)
+      expect { BulletReport.resolve("tmpfoo/bullet.jsonl") }.to raise_error(ArgumentError, /tmp/)
+    end
+
+    it "Doesn't record JS feature specs or groups tagged bullet_report: false" do
+      expect(BulletReport.record?(type: :feature, js: true)).to be(false)
+      expect(BulletReport.record?(type: :request, bullet_report: false)).to be(false)
+      expect(BulletReport.record?(type: :model)).to be(false)
     end
   end
 
@@ -90,6 +98,28 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
       expect(warnings.map { |w| w["url"] }).to eq([ nil, "GET /" ])
     end
 
+    it "Records request specs and non-JS feature specs" do
+      expect(BulletReport.record?(type: :request)).to be(true)
+      expect(BulletReport.record?(type: :feature)).to be(true)
+    end
+
+    it "Writes the query string as part of the request" do
+      seed_n_plus_one_on_home
+
+      BulletReport.recording_to(report) { get root_path, params: { q: "x" } }
+
+      expect(warnings.map { |w| w["url"] }).to eq([ "GET /?q=x" ])
+    end
+
+    it "Keeps raising when recording starts inside without_n_plus_one_queries" do
+      expect {
+        without_n_plus_one_queries do
+          BulletReport.recording_to(report) { nil }
+          BlogPost.all.each { |post| post.user.email_address }
+        end
+      }.to raise_error(Bullet::Notification::UnoptimizedQueryError)
+    end
+
     it "Resolves a path relative to the app root" do
       expect(BulletReport.resolve("tmp/bullet.jsonl")).to eq(Rails.root.join("tmp", "bullet.jsonl"))
     end
@@ -104,10 +134,24 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
       expect(BulletReport.recording?).to be(false)
     end
 
-    it "Keeps the ActiveStorage blob false positive safelisted while recording" do
+    it "Safelists the ActiveStorage blob false positive once while recording" do
+      Bullet.clear_safelist # other examples leave it set: start from nothing
+
+      BulletReport.recording_to(report) { BulletReport.recording_to(report) { nil } }
+
+      expect(Bullet.get_safelist_associations(:unused_eager_loading, "ActiveStorage::Attachment"))
+        .to eq([ :blob, "blob" ]) # Bullet lists each entry as symbol and string: one entry
+    end
+
+    it "Clears Bullet's request state even when writing the report fails" do
+      allow(File).to receive(:open).and_call_original
+      allow(File).to receive(:open).with(report, "a").and_raise(Errno::ENOSPC)
+
       BulletReport.recording_to(report) do
-        expect(Bullet.get_safelist_associations(:unused_eager_loading, "ActiveStorage::Attachment"))
-          .to include(:blob)
+        Bullet.start_request
+        BlogPost.includes(:user).to_a
+        expect { Bullet.end_request }.to raise_error(Errno::ENOSPC)
+        expect(Bullet.start?).to be_falsey
       end
     end
 

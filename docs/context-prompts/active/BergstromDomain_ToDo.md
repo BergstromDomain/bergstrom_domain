@@ -84,3 +84,9 @@ no "resolved" section here, git history already has that record.
       approve (creating the item) or decline; or let Content Creators add items that stay
       pending until an admin approves them. Dossier's import could use the same queue for the
       Reference Data a master CV names but that doesn't exist yet.
+
+## Review findings not fixed: feature/bullet-report-mode (2026-12-16)
+
+- [ ] [5] spec/support/bullet_helpers.rb:164 (as of 483d673): the BULLET_REPORT before(:suite) truncation and after(:suite) summary only run with the variable set, so no spec covers them. Fix: move them into `BulletReport.start!/finish!` methods and spec those. (pr-test-analyzer)
+- [ ] [3] spec/support/bullet_helpers.rb:28 (as of 483d673): the COUNTER_CACHE kind mapping is untested. Fix: a spec that calls `.size` on an unloaded has_many for two records while recording. (pr-test-analyzer)
+- [ ] NOT BLOCKING spec/requests/bullet_report_spec.rb:60 (as of 483d673): "Leaves Bullet off and writes nothing when not recording" never reaches `capture!` (Bullet's middleware is skipped when Bullet is off). Fix: also run `without_n_plus_one_queries { BlogPost.includes(:user).first }` outside recording and expect no report file. (test-code-reviewer)
