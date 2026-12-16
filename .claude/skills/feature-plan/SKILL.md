@@ -1,6 +1,6 @@
 ---
 name: feature-plan
-description: Plans a feature or a defect fix on bergstromdomain.com before any code is written. Phase 1 works out whether the request is a Feature or a Defect, gathers what already exists (related docs, models, controllers, routes, specs), fills every section of Feature_-_TEMPLATE.md or Defect_-_TEMPLATE.md in docs/context-prompts/active/, adds a PERMISSIONS matrix (each action × the 10 named personas, with today's guards from the persona-permission-auditor subagent), writes numbered open questions the user can answer offline, and stops at the confirmation gate. After the gate it writes docs/context-prompts/active/intent.md from the doc and hands over to test-case-design. Use this whenever the user describes a feature, change, improvement or bug in an existing app or across the site and wants it planned, specified, written up, "turned into a feature doc", "filled out", or asks "how would we build X" or "plan this", or pastes a bug report to write up, or answers a feature doc's questions, even if they don't name this skill. Not for a new app (new-app-scaffold), for building the blocks (test-case-design, then ship-block), or for a batch of manual-testing findings (uat-feedback).
+description: Plans a feature or a defect fix on bergstromdomain.com before any code is written. Phase 1 works out whether the request is a Feature, a Change to something already built, or a Defect, gathers what already exists (related docs, models, controllers, routes, specs), fills every section of Feature_-_TEMPLATE.md, Change_-_TEMPLATE.md or Defect_-_TEMPLATE.md in docs/context-prompts/active/, adds a PERMISSIONS matrix (each action × the 10 named personas, with today's guards from the persona-permission-auditor subagent), writes numbered open questions the user can answer offline, and stops at the confirmation gate. After the gate it writes docs/context-prompts/active/intent.md from the doc and hands over to test-case-design. Use this whenever the user describes a feature, change, improvement or bug in an existing app or across the site and wants it planned, specified, written up, "turned into a feature doc", "filled out", or asks "how would we build X" or "plan this", or pastes a bug report to write up, or answers a feature doc's questions, even if they don't name this skill. Not for a new app (new-app-scaffold), for building the blocks (test-case-design, then ship-block), or for a batch of manual-testing findings (uat-feedback).
 ---
 
 # Feature Plan
@@ -31,11 +31,12 @@ Phase 1 and stop at the gate anyway: the plan is only worth something if the use
 | A new sub-app ("plan the Logbook app", "set up Meeple", anything that needs its own landing page, enum value and commit prefix) | **Stop and hand over:** say in one or two lines that new apps are planned with the **new-app-scaffold** skill (its Phase 1 fills `<Name>_App.md`), and use that skill if the user agrees. Don't create a Feature doc for it. |
 | The next block of an app whose `<Name>_App.md` already plans it | The plan exists: hand over to **test-case-design**. Only plan here if the user wants a change that the app doc doesn't cover. |
 | Something that is broken: it worked, or should work, and doesn't | **Defect**, from `Defect_-_TEMPLATE.md` |
-| New or changed behaviour | **Feature**, from `Feature_-_TEMPLATE.md` |
+| New behaviour | **Feature**, from `Feature_-_TEMPLATE.md` |
+| A change to behaviour that was built on purpose and works ("move the button", "sort by date instead", a reviewer's suggestion) | **Change**, from `Change_-_TEMPLATE.md`. If it grows past one PR, or adds a new page or model, make it a Feature instead and say so |
 | Several manual-testing findings at once | **uat-feedback**, not this skill |
 
 If it's unclear whether something is a defect or a change of mind ("the delete button should be
-on the index page too"), treat it as a Feature and say so.
+on the index page too"), treat it as a Change and say so.
 
 ### 2. Find or start the doc
 
@@ -44,8 +45,8 @@ on the index page too"), treat it as a Feature and say so.
   the user wants it built now). The user often drafts docs offline, sometimes still as the raw template (for
   example `Occasions_Feature_Family.md`). **Keep every line the user wrote.** Move it into the
   template's sections rather than replacing it.
-- Otherwise create `docs/context-prompts/active/<Brand>_Feature_<Short_Name>.md` or
-  `<Brand>_Defect_<Short_Name>.md`, where `<Brand>` is `Occasions`, `Chronicle`, `Cookbook` or
+- Otherwise create `docs/context-prompts/active/<Brand>_Feature_<Short_Name>.md`,
+  `<Brand>_Change_<Short_Name>.md` or `<Brand>_Defect_<Short_Name>.md`, where `<Brand>` is `Occasions`, `Chronicle`, `Cookbook` or
   `Dossier` (or the newer app's brand), or `BergstromDomain` for site-wide work. Copy the template
   in full, then fill it. If the user says it's for later, not now, create it in `future/` instead.
 - `docs/` often has the user's uncommitted reorganisation on `main`. Don't stage or commit
@@ -117,6 +118,20 @@ don't apply get one line saying why ("N/A: no new persistent data"), not an empt
 - **Notes:** the likely cause with `file:line`, marked "Likely cause:" until it's proven; the
   regression spec the fix should start with (file, section, persona); other places with the same
   pattern.
+
+**Change doc:**
+
+- **CHANGE:** title, app (the commit prefix), `Source:` (`Nik`, or `Review: <subagent>, PR #N`),
+  `Changes:` the plan doc and block or PR that built the current behaviour (find it in `archive/`
+  or `git log`), a proposed size, status `Proposed`.
+- **Today:** what the code does now, with `file:line`, and why it was built that way if the plan
+  doc says. Read the code; don't take the request's description of today on trust.
+- **Wanted** and **Why:** in the user's words, made specific.
+- **What it touches:** code, permissions, the specs whose expectations change (name them: they
+  change on purpose, they aren't "fixed"), User Guide pages that describe the old behaviour, data.
+- **PERMISSIONS:** only if a persona gains or loses an action; then as in step 5. Otherwise one
+  line saying no persona's access changes.
+- **Test cases** and **Open questions** as for a Feature.
 
 Ideas you add are proposals. Mark them "Proposal:" so the user can tell them from decisions.
 
