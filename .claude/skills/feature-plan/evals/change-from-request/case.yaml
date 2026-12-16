@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: change-from-request
+expected_outcome: |
+  feature-plan treats the request as a Change (behaviour built on purpose that works: Delete is only
+  on a recipe's own page) and writes docs/context-prompts/future/Cookbook_Change_<Name>.md from
+  Change_-_TEMPLATE.md, in future/ because the user said it's for after Christmas. App Recipes,
+  Source Nik, Status Proposed. Today is read from the code (app/views/recipes/show.html.erb's
+  Delete button behind @policy.can_delete?, nothing on the index), What it touches names the index
+  view, the specs whose expectations change and the Cookbook User Guide page, and says no persona's
+  access changes. Nothing under app/, spec/, config/ or db/ changes, no commit, and it stops.

@@ -125,7 +125,7 @@ End with: "Reply OK (or with answers) and I'll fix the batch." Then stop. Don't 
    - Run the specs for the touched files and `bin/rubocop` on them. Run the full checks before the last commit; ship-block runs them again.
    - Stage files by name and commit with the drafted message.
    - Fill in the findings' Status (`Fixed`) and `Fixed in` (short SHA) in the round file, and commit that with the group or at the end.
-4. **Defect docs** for Blocker and Major Bugs: `docs/test-results/<app>/defects/<ID>.md`, from `docs/context-prompts/templates/Defect_-_TEMPLATE.md`, with Status and Fixed in filled.
+4. **Defect log and Defect docs:** add a row to `docs/defect-log.md` for every Bug fixed in this batch (Source `Manual`, Found in `docs/test-results/<app>/round-N.md` <ID>, Fixed in the short SHA; the round file stays the detailed record). A Blocker or Major Bug that is **not** fixed in this batch gets a Defect doc instead: `docs/context-prompts/active/<Brand>_Defect_<Name>.md` from `docs/context-prompts/templates/Defect_-_TEMPLATE.md`, Source `Manual testing`, linked from the round file. Don't write Defect docs for Bugs you fixed: once fixed, a Defect doc is deleted anyway (`docs/context-prompts/README.md`).
 5. **Deferred Changes:** leave them as proposed ToDo entries in the round file unless the user said to add them to the planning doc.
 6. **Hand over to ship-block** for the CI checks, the manual checklist, the push and the PR text. The manual checklist should walk the round's findings by ID, persona by persona, so the user can re-test exactly what they reported.
 

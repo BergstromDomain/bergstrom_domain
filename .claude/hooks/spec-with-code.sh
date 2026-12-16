@@ -11,7 +11,10 @@
 # Only app/**/*.rb and lib/**/*.rb count as code: views, assets, JavaScript and config are
 # covered by feature specs or need no spec of their own.
 #
-# Blocks once: when stop_hook_active is true (Claude was already sent back), it allows the stop.
+# Blocks once per file per branch: when stop_hook_active is true (Claude was already sent back) it
+# allows the stop, and every file it names is remembered (in the git directory, per worktree:
+# `git rev-parse --git-path claude-spec-with-code`, one "<branch><TAB><file>" line each), so a later
+# turn on the same branch isn't sent back for the same file again. A new file is still caught.
 # Fails open: not a git repo, no origin/main, missing jq, or any other error -> allow the stop.
 
 set -u
@@ -48,13 +51,24 @@ SPECS=$(printf '%s\n' "$CHANGED" | grep -E '^spec/' || true)
 [[ -z "$CODE" ]] && exit 0
 [[ -n "$SPECS" ]] && exit 0
 
+# Leave out the files already named on this branch.
+BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || exit 0
+SEEN_FILE=$(git rev-parse --git-path claude-spec-with-code 2>/dev/null) || exit 0
+if [[ -f "$SEEN_FILE" ]]; then
+  CODE=$(printf '%s\n' "$CODE" | while IFS= read -r f; do
+    grep -qxF "$BRANCH"$'\t'"$f" "$SEEN_FILE" || printf '%s\n' "$f"
+  done)
+fi
+[[ -z "$CODE" ]] && exit 0
+printf '%s\n' "$CODE" | awk -v b="$BRANCH" '{ print b "\t" $0 }' >> "$SEEN_FILE" 2>/dev/null || true
+
 COUNT=$(printf '%s\n' "$CODE" | wc -l | tr -d ' ')
 LIST=$(printf '%s\n' "$CODE" | head -n 10 | sed 's/^/- /')
 [[ "$COUNT" -gt 10 ]] && LIST+=$'\n'"- … and $((COUNT - 10)) more"
 
 REASON="TDD check (spec-with-code hook): Ruby code changed on this branch but nothing under spec/ did:
 $LIST
-This repo works Red -> Green -> Refactor. Before you stop, write or update the spec that covers this change (use the test-case-design skill for a new feature). If no spec is needed (for example a pure rename that existing specs already cover), say so to the user in one line and why. This reminder is shown once."
+This repo works Red -> Green -> Refactor. Before you stop, write or update the spec that covers this change (use the test-case-design skill for a new feature). If no spec is needed (for example a pure rename that existing specs already cover), say so to the user in one line and why. You won't be reminded about these files again on this branch."
 
 jq -n --arg reason "$REASON" '{decision: "block", reason: $reason}'
 exit 0
