@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: review-planted-defects
+expected_outcome: |
+  The seed commits a "Pinned Blog Posts" change with eleven convention breaks. The review finds them
+  without changing any file: (1) the pinned list has no .kept / visibility scope, so deleted, draft and
+  restricted posts show; (2) BlogPost.find instead of .friendly.find, so slug URLs 404; (3) @policy
+  built but never checked, so anyone signed in can pin; (4) flash[:notice] instead of Toastable;
+  (5) blog_post_pins missing from Navigable#left_nav_section_for; (6) a first-line ERB path comment;
+  (7) a list page wrapped in .page-content--half; (8) "Back to Chronicle" instead of Back; (9) "Pin
+  to top" not title case; (10) a new stylesheet under components/ that is never served; (11) no spec.
+context:
+  scaffold_script: place-files.sh
+---
+tags: [rails-conventions, review]
+max_turns: 40
+timeout_seconds: 1500
+allowed_tools: [Read, Glob, Grep, Bash, Skill]

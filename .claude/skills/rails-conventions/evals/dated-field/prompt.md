@@ -1,0 +1,1 @@
+On a Dossier Engagement I'd like to record when notice was given (by me or by the employer). It's optional, and for older jobs I often only remember the month, not the day. Add it to the Engagement form and show it on the Engagement's page.

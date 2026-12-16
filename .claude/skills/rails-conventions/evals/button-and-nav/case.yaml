@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: button-and-nav
+expected_outcome: |
+  A "My Liked Recipes" Cookbook page: a signed-in-only action and route, listed newest like first;
+  a left nav link in the Cookbook VIEWS "My Recipes" h3 (signed-in block) with a title-case label;
+  a Back button labelled plain "Back" (btn btn-secondary, arrow-left icon); a "Write A Recipe"
+  button with a .btn-* class shown only to users who may create recipes (Policy); full-width page
+  (no .page-content--half); no first-line ERB path comment; no new stylesheet; specs first, using
+  the named personas (Gary Guest refused, a content creator sees their likes).
+context:
+  scaffold_script: place-files.sh
+---
+tags: [rails-conventions, views]
+max_turns: 60
+timeout_seconds: 1800
+allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]

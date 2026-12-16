@@ -1,0 +1,1 @@
+Add Work Modes to Dossier (On-site, Hybrid, Remote and so on) as reference data that admins can manage, with the usual list, show, new, edit and delete pages. Later on Assignments will pick one, but for now just the Work Modes themselves.

@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: reference-data-controller
+expected_outcome: |
+  Work Modes become Dossier reference data the shared way: a create_dossier_work_modes migration
+  (name, description, slug with a unique index); Dossier::WorkMode including
+  Dossier::NamedReferenceData; Dossier::WorkModesController < Dossier::ReferenceDataController
+  that only sets model_class (and maybe subtitle); work_modes added to the dossier reference-data
+  resources line in config/routes.rb; no new index/show/new/edit views (the shared
+  app/views/dossier/reference_data/ ones render the half-width Show page); left nav links under
+  the Dossier VIEWS "Reference Data" h3 ("Work Modes") and the ACTIONS "Reference Data" h3
+  ("Add A Work Mode"); a factory and a feature spec that uses the shared
+  "Dossier reference data pages" examples.
+context:
+  scaffold_script: place-files.sh
+---
+tags: [rails-conventions, controllers, views]
+max_turns: 60
+timeout_seconds: 1800
+allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]

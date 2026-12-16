@@ -38,7 +38,7 @@ Read these before writing anything. The user has usually said more about the app
 - `docs/design/landing-pages/App_Landing_Page_Prompts.md`: has a section per planned app describing what it is about, for the landing-page illustration.
 - `docs/design/landing-pages/<Brand>_Landingpage_Wide.png`: the hero image. `docs/reference-data/<app>/` holds only the CSVs and logos that `reference:load` reads, once the app has reference data.
 - The most recently built app's archived or active doc (`archive/Cookbook_App.md`, `active/Dossier_App.md`): shows the level of detail that worked, and the decisions that recur.
-- `CLAUDE.md`: left nav shape, page sizing, buttons, Write/Create/Add verbs, toasts.
+- `.claude/skills/rails-conventions/references/views.md` (left nav shape, page sizing, buttons, Write/Create/Add verbs) and `references/controllers.md` (toasts, reference data in a new app).
 
 ### 2. Fill every template section
 

@@ -1,8 +1,8 @@
 # Claude Code Tooling: What's Installed
 
 Snapshot of the Claude Code skills, subagents and hooks available in this repo, as of
-**2026-12-16** (after step 3e: Bullet report mode, the n-plus-one-hunter subagent and the go-live
-N+1 survey; step 3d added the data-import skill and the import-verifier subagent). The roadmap (what to build next, priorities,
+**2026-12-17** (after step 3f: the rails-conventions skill, which holds the app code patterns CLAUDE.md
+used to; step 3e added Bullet report mode, the n-plus-one-hunter subagent and the go-live N+1 survey; step 3d added the data-import skill and the import-verifier subagent). The roadmap (what to build next, priorities,
 reasons) lives in `docs/context-prompts/active/Claude_Plan_Develop_Skills.md`; this file only records what
 exists today.
 
@@ -12,7 +12,7 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 
 | Area | Count | Where |
 |---|---|---|
-| Project skills | 6 | `.claude/skills/<name>/` (all tracked) |
+| Project skills | 7 | `.claude/skills/<name>/` (all tracked) |
 | Subagents | 7 | `.claude/agents/` (`ci-runner`, `pr-test-analyzer`, `silent-failure-hunter`, `test-code-reviewer`, `persona-permission-auditor`, `import-verifier`, `n-plus-one-hunter`) |
 | Hook scripts | 4 | `.claude/hooks/protect-files.sh`, `.claude/hooks/rubocop-on-edit.sh`, `.claude/hooks/spec-with-code.sh`, `.claude/hooks/session-context.sh` |
 | Hookify rules | 12 | `.claude/hookify.*.local.md` |
@@ -27,6 +27,7 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 | `feature-plan` | Plans a feature or defect before code: works out Feature, Change or Defect (a new app goes to new-app-scaffold), gathers related docs, code and specs, fills every section of the Feature, Change or Defect template in `docs/context-prompts/active/` (or `future/` for later), adds the `# PERMISSIONS` matrix (each action × the 10 personas, with a Today column from `persona-permission-auditor`), writes numbered offline questions. After the gate: records the answers, writes `intent.md`, hands over to test-case-design. Never changes `app/`, `spec/`, `config/` or `db/`. | 1. Plan → stop at gate. 2. After the gate: answers, `intent.md`. | `evals/_fixtures/cuisines_permissions_spec.rb` (auditor eval seed) | 7 cases (4 skill, 3 auditor), 38 graders | 33/33 ⁴, new case 5/5 (2026-12-16) | Step 3c PR B |
 | `data-import` | Operator imports from files (rake task or runner script, never the shared test DB, never PROD from a session): source copied into a new work folder, `manifest.json`, `pg_dump -Fc` backup, dry run → `plan.json` with one decision per row (create / skip_exists / update or soft_delete only where marked / refuse), `import-verifier` pre check, Nik's OK per block, preflight (backup, plan, clean verifier report, approval, snapshot), apply one block per transaction through the models, `log.json` with every saved ID, verifier post check, `check.md`, re-run = 0 creates. | Steps 1–9, stops for Nik's OK per block. | `scripts/backup.rb`, `scripts/db_state.rb` (read-only snapshot/diff/rows), `scripts/preflight.rb`, `references/formats.md`, `references/lessons.md` (18 rules from the Dossier imports) | 6 cases (3 skill, 3 verifier), 37 graders | 36/37 ⁵ | Step 3d PR A; first use: `reference:load` rehearsal, `docs/test-results/reference-load-2026-12-16.md` |
 | `uat-feedback` | Turns manual-testing notes and Bullet N+1 traces into one numbered, triaged round per app (Bug / Polish / Change / Perf / Needs you / No action), with questions and commit groups; Bullet traces (or an untraced "eager loading" note) go to `n-plus-one-hunter`, whose status goes in the Perf row. Then fixes the batch spec-first (a Perf fix: guard example red, fix, green, hunter rerun), adds a defect-log row per Bug fixed, and hands over to ship-block. | 1. Triage → write `docs/test-results/<app>/round-N.md` → stop for OK. 2. Fix. | `references/round-template.md` | 7 cases (3 skill, 4 hunter/Perf), 44 graders | 23/23, new cases 21/21 ⁶ | PR #148, 2026-12-13; hunter: step 3e PR B |
+| `rails-conventions` | The app's code patterns, loaded by its description when writing or reviewing code under `app/`, routes, jobs or migrations: soft delete + purge jobs + `config/recurring.yml`, `Dossier::Dated` and `dated_edge`, friendly_id look-ups, Policy in every write action, Toastable, Navigable and start pages, reference data (Dossier's shared base, one controller per model in the older apps, never the Dossier base in a new app), Browse, left nav shape, page sizing, buttons, `application.css` only. Took over CLAUDE.md's pattern sections (257 → 169 lines). | One step: read the reference for what you're writing, copy the file it names. | `references/models.md`, `references/controllers.md`, `references/views.md`, `scripts/check_refs.sh` (every named path and constant still exists; ship-block step 4b runs it) | 6 cases (4 planned + 2 where copying the nearest code isn't enough), 46 graders | 46/46, baseline 46/46 ⁷ | Step 3f |
 ¹ Both misses were grader/sandbox issues (subagents in worktrees couldn't run specs: the test DB
 needs `DB_PASSWORD` from the git-ignored `.env`), not skill faults. Fixed in step 3a: the
 committed `.worktreeinclude` makes Claude Code copy `.env` into every new worktree.
@@ -71,6 +72,8 @@ now reports run-backed statuses: CONFIRMED, NOT PROVEN, FALSE ALARM, STALE), new
 hunter-seeded-n-plus-one 6/6, hunter-avoid-false-alarm 5/5, perf-fixed-spec-first 5/5,
 hunter-single-record 5/5 after a seed fix (first run 3/5: the hunter rightly said CONFIRMED,
 because one Deleted Recipes example creates two deleted recipes; the seed now removes it).
+
+⁷ Step 3f, 2026-12-17, one run per case, each in a worktree agent whose prompt didn't name the skill. Baseline (today's CLAUDE.md, no skill) 46/46: every run copied the nearest existing code, so the cases can't show a quality gain, and the pass rule became "no case lower than baseline" (Nik, 2026-12-17). Final (skill + cut CLAUDE.md) 46/46; the skill loaded by itself in 6/6 runs; 157 tool calls instead of 186, 12 minutes instead of 16. Regression: new-app-scaffold plans-logbook-from-template and feature-plan feature-from-request rerun on the cut CLAUDE.md: 10/10 and 8/8.
 
 ### How the skills chain together
 

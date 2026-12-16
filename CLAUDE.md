@@ -76,106 +76,18 @@ PR — see Commit conventions below.
   It layers in `AppPermission`, a per-user-per-app override (`app_name` enum:
   `event_tracker`/`blog_posts`/`recipes`/`dossier`/`photo_albums`) that lets an individual user's
   create/update/delete rights be granted or revoked independently of their global role —
-  this is how a `content_creator` could be restricted to one sub-app. Controllers instantiate
-  `Policy.new(current_user, resource_or_app_symbol)` (a bare app symbol like `:event_tracker`
-  is used for `new`/`create` before an instance exists) and redirect on a failed check rather
-  than raising.
+  this is how a `content_creator` could be restricted to one sub-app. Controllers check it in every
+  write action and redirect on failure (details in rails-conventions).
 - `system_admin` role additionally gates the `SystemAdmin::` namespace
   (`SystemAdmin::BaseController#require_system_admin!`), used for approving/suspending/rejecting
   user registrations and changing roles — separate from the `Policy`/`AppPermission` system.
 
-**Domain model**: `Person` and `Event` are joined many-to-many through `EventPerson`;
-destroying the last `EventPerson` for an `Event` destroys the `Event` itself (see
-`EventPerson#destroy_event_if_no_people_remain` — an event with no people is not a valid
-state). `Event` belongs to `EventType` (icon-based categorization using Lucide icon names,
-validated against `LucideRails::IconProvider`). Both `Person` and `Event` use `friendly_id`
-(`:slugged, :history`) — look up records with `.friendly.find`, not `.find`.
-
-`Person#full_name` is a virtual attribute (`first_name middle_name last_name` joined), not a
-column, and uniqueness is checked case-insensitively across it in Ruby
-(`full_name_must_be_unique`) rather than in SQL — be aware of the O(n) scan (`Person.all.find`)
-this implies at scale. The A–Z browse feature buckets people by `last_name` (falling back to
-`first_name`), including three extra Swedish letters (Å, Ä, Ö) beyond A–Z
-(`Person::BUCKET_LETTERS`); person name sorting/collation uses a Swedish collation added via
-migration (`db/migrate/*_add_swedish_collation_to_people_names.rb`) rather than app-level
-Ruby sorting.
-
-**Browse drill-down** (shared, any app): `BrowseTree` (`app/services/browse_tree.rb`) +
-`Browsable` concern + `app/views/shared/browse/` partials. An app describes its levels (first
-= a reference-data association listing every record incl. zero counts; later = optional
-string columns), passes an already-visibility-scoped relation, and supplies its own card
-partial — see `BlogPostsController#index`/`#browse_levels` (Category › Subject › Topic) for
-the reference usage. Every selected level shows a newest-first preview panel; the leaf shows
-a breadcrumb instead of the tree.
-
-**Import/export**: `ExportService`/`ImportService`/`ImportTemplateService`
-(`app/services/`) round-trip people+events through a fixed CSV column layout
-(`ExportService::HEADERS`). Export scope is classification-based (`scopes` array of symbols
-like `:unrestricted, :contacts`); import always creates records as `restricted` and matches
-existing people/events/event-types by case-insensitive name to avoid duplicates.
-
-**View conventions**: Ruby files use a `# path/to/file.rb` comment on their first line
-(matches this repo's existing style throughout `app/models/`, `app/controllers/`, etc.) —
-keep doing that. `.html.erb` files should **not** get the equivalent `<%# path/to/file.html.erb %>`
-comment on their first line — it breaks ERB syntax highlighting in VS Code. Existing view
-files that already have this comment don't need to be retrofitted, but don't add it to new
-ones.
-
-**Stylesheets**: `app/assets/stylesheets/application.css` is the *only* stylesheet actually
-served (Propshaft doesn't process `@import`, and `app/views/layouts/application.html.erb`
-links only `application`) — its own header comment says as much. The `base/`, `layouts/`,
-`components/` subdirectories and `people.css` are dead/unused leftovers with their own
-(sometimes divergent) copies of the same rules — e.g. `base/variables.css` defines an unused
-`--color-accent: #4f46e5` that is shadowed by `application.css`'s own `--color-accent:
-#b07d56`. Don't edit those files expecting it to change anything; all layout/nav/button CSS
-work happens directly in `application.css`.
-
-**Buttons**: every `.btn-*` class (`.btn-primary`, `.btn-secondary`, `.btn-danger`,
-`.btn-primary-action`) resolves to the same blue (`--color-primary`/`--color-primary-dark` in
-`application.css`) — there is no more color-coding by intent (e.g. red for destructive
-actions). The class names are kept only as semantic hooks for future per-class styling, not
-because they currently look different. Button label text is always title case (every word
-capitalised, no exceptions for minor words like "and"/"by"). A button that navigates back to
-an index/parent page is labelled plain `Back` (not `Back to X`) — see `.btn-secondary` links
-across `app/views/*/show.html.erb`.
-
-**Left nav structure** (`app/views/layouts/_left_nav.html.erb`): every app section follows the
-same two-level header shape — `.left-nav-h2` (top-level, "H1" in the design doc's own
-shorthand) wraps one or more `.left-nav-h3` groups ("H2" in that shorthand):
-
-```
-VIEWS (h2)
-  [App Name] (h3)         → link to the app's own landing page
-  [App-specific group(s)] (h3)  → e.g. Occasions: "Events", "People"; Chronicle: "Blog Posts"
-  My [Items] (h3)         → "My Published X" / "My Draft X" links, signed-in users only — omit if N/A
-  Reference Data (h3)     → shared header name across apps; link text is app-specific
-ACTIONS (h2, content-creator-and-above only)
-  New (h3)                → the app's Create/Write/Add links — Write for long-form content
-                             (Blog Post, Recipe), Create for entities (Person, Event), Add for
-                             reference data (Event Type)
-  Import & Export (h3)    → nested here, not a standalone top-level section; omit if the app
-                             has nothing to import/export yet; Cookbook shows Download Recipes only; Chronicle
-                             has this today (Download Blog Posts — export only, import pending)
-DOCUMENTATION (h2)
-  How To (h3)
-    User Guide             → stub link until written
-```
-
-**Page sizing** (New/Show/Edit): every resource is either "normal" data (Person, Event, Blog
-Post) or "reference" data (Event Type, Social Media Platform, Blog Category, Cuisine, Food
-Type, Language — the same set grouped under a left nav's "Reference Data" header, above).
-Normal-data pages render full width; reference-data pages render at a narrower, centered
-width, consistently across their New, Show, and Edit pages:
-- New/Edit forms: `.resource-form` alone is the narrow (1120px, centered) default, used by
-  reference-data resources. Add `.resource-form--wide` for normal-data resources (`class:
-  "resource-form resource-form--wide"` on the `form_with` call) to go full width.
-- Show pages: full width is the default (no wrapper needed) — normal-data Show pages render
-  their `.show-panel`s unwrapped. Reference-data Show pages wrap their `.show-panel`s in a
-  `.page-content--half` div to match the same resource's form width.
-
-A link that doesn't fit any bucket (e.g. Chronicle's admin-only "Deleted Posts") stays loose
-directly under its `.left-nav-h2`, ungrouped, rather than being forced into "New" or another
-ill-fitting `.left-nav-h3`.
+**App code conventions**: before writing or changing code under `app/`, `config/routes.rb`,
+`config/recurring.yml` or `db/migrate/`, load the `rails-conventions` skill
+(`.claude/skills/rails-conventions/`). It holds the patterns to copy: soft delete and purge
+jobs, `Dossier::Dated` dates, `friendly_id` look-ups, Policy checks, reference-data
+controllers, Browse, import/export, the Occasions domain details, view file headers,
+stylesheets (`application.css` only), buttons, the left nav shape and page sizing.
 
 **Testing**: RSpec + FactoryBot + Capybara (system specs use real Chrome, see CI's
 `google-chrome-stable` install) + shoulda-matchers + database_cleaner (transactional by

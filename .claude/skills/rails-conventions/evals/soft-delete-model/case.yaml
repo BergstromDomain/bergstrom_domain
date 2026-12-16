@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: soft-delete-model
+expected_outcome: |
+  CV Variants get the repo's hand-rolled soft delete, model layer only: a migration adding
+  deleted_at (datetime, indexed) to dossier_cv_variants; kept/discarded scopes,
+  DELETION_RETENTION_PERIOD = 30.days, soft_delete!/restore! via update_columns and purge_at on
+  Dossier::CvVariant, like Dossier::Contribution; a PurgeDeletedDossierCvVariantsJob that destroys
+  discarded rows older than the retention period; its entry in config/recurring.yml (production,
+  every day at 3am); model and job specs in the four sections, written before the code. No discard
+  gem, no default_scope, no paranoia-style override of destroy.
+context:
+  scaffold_script: place-files.sh
+---
+tags: [rails-conventions, models]
+max_turns: 60
+timeout_seconds: 1800
+allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
