@@ -26,8 +26,9 @@ Copy this into `docs/test-results/<app>/round-N.md` and fill it in. Keep the use
 |---|---|---|---|---|---|---|---|---|---|
 | CHR-R3-01 | Show Blog Post | Gary Guest | "Page Header - Change to left aligned" | Polish | | `.page-header` in `app/views/blog_posts/show.html.erb` is centred; use the left-aligned header from Dossier | 1 | Open | |
 | CHR-R3-02 | Filter Blog Posts | Uno User | "Unknown field 'summary'…" | Bug | Minor | `Jql::Schema` has no `summary` field; … | 2 | Open | |
+| CHR-R3-09 | Browse Blog Posts | Adam Admin | Bullet: USE BlogPost => [:likes] | Perf | | **CONFIRMED** (n-plus-one-hunter): query `app/controllers/blog_posts_controller.rb:<line>`; add `:likes` to its `includes`; guard: Happy Path › "Loads Browse Blog Posts without N+1 queries" | 3 | Open | |
 
-Status: Open → Fixed / Deferred / Won't fix / Needs you / Passed / Blocked.
+Status: Open → Fixed / Deferred / Won't fix / Needs you / Passed / Blocked. A Perf row also carries the hunter's status (CONFIRMED, STALE, FALSE ALARM, NOT REPRODUCED, NOT PROVEN) in its Finding column.
 
 ## Questions
 

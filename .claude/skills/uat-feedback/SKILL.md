@@ -60,7 +60,7 @@ The round number is one more than the highest `round-N.md` in that folder. One n
 | **Bug** | Something is broken or wrong compared with what was built: overlap, wrong order, an error message, a link to the wrong place, scroll jump, PDF layout broken. Give a severity: Blocker, Major, Minor or Cosmetic. | Regression spec first, then the fix. Blocker and Major also get a Defect doc. |
 | **Polish** | Wording, labels, alignment, ordering or styling the user has specified exactly. | Fixed in this round. Specs updated where they assert the text. |
 | **Change** | New behaviour or a design decision: new pages, new columns, filters, pagination, rewrites of logic. | Fixed in this round only if it is small and fully specified; otherwise written up as a ToDo entry for the app's planning doc. Say which. |
-| **Perf** | Bullet "USE/AVOID eager loading detected" traces. | Grouped by call site, fixed together, and checked with a request spec or `Bullet` in the test env where possible. |
+| **Perf** | Bullet "USE/AVOID eager loading detected" traces. | Handed to the `n-plus-one-hunter` subagent (step 5). Only CONFIRMED call sites are fixed, each with a guard example that fails first; NOT PROVEN ones get the guard example only. |
 | **Needs you** | Something only the user can supply or do: images, personal text (About page, home page copy), registering an email address, content decisions. | Listed for the user; not fixed. |
 | **No action** | PASS, BLOCKED (say what blocks it), or a remark with nothing to change. | Recorded only. |
 
@@ -70,12 +70,13 @@ REWORK lines are usually **Needs you** (content) or **Change** (design); FAILED 
 
 For every Bug, Polish, Change and Perf finding, find the code: `grep` the label text, the route, the view, the CSS class. Put the file(s) in the row. For a Bug, say the likely cause in one line. Check that it isn't already fixed on `origin/main`.
 
-For **Bullet traces**:
-- `AVOID` means an `.includes` loads an association that isn't used there: remove it from that query, or the unused part of it.
-- `USE` means an N+1: add the `.includes` named in the trace to the query that feeds the call stack's first app frame.
-- Pasted traces are often from an older checkout, so the line numbers may not match. Find the frame by its method or template name and the code it describes, not the line number. A trace whose method or query no longer exists, or whose suggested `.includes` is already there, is stale: record it as No action and say why.
-- Several traces with the same call site are one finding, even when they come from different pages or apps (a shared partial such as `shared/_comments_panel.html.erb`). Point at the query, not only the view line in the stack, and say which apps the fix covers.
-- An AVOID on a query that feeds several views or callers can be a false alarm. Check every use before removing anything. Bullet also reports AVOID when the result set is empty (no rows ever touch the association, for example after a filter matched nothing or a query failed to parse); the fix there is to preload after filtering, not to drop an association the page renders.
+For **Bullet traces**, don't judge them by reading alone: hand them to the **`n-plus-one-hunter`** subagent with scope `traces`, pasting every trace verbatim (title, `Model => [...]` line, suggestion and call stack) with the finding ID you gave it. It reproduces each one in `BULLET_REPORT` mode and returns one block per call site with a status. Its rules, in short: `USE` is an N+1 and the fix goes on the query, not the view; `AVOID` is never fixed by removing an `includes` until every caller of the query has been checked; old line numbers are matched by method or template; traces with the same call site are one finding, even across apps; one record can't show an N+1. Copy into each Perf row:
+- the hunter's **status** (CONFIRMED / STALE / FALSE ALARM / NOT REPRODUCED / NOT PROVEN) and the query's file:line;
+- for CONFIRMED, its proposal and guard example: this becomes the Perf commit group;
+- for NOT PROVEN, its guard example: the Perf group writes it first (Phase 2 step 3);
+- STALE, FALSE ALARM and NOT REPRODUCED become **No action**, with the hunter's reason (the other caller for a false alarm).
+
+Keep the merge note on the row when several pasted traces became one call site, and name the other apps a shared fix covers. The hunter runs specs on the shared test DB, so don't run any spec yourself while it works. If the agent type isn't registered in this session, give a general-purpose agent `.claude/agents/n-plus-one-hunter.md` as its instructions and say so in the reply.
 
 A change that is site-wide by intent (a colour or style token in `application.css`, the top nav, the footer, layout) goes in the `Main` round, even when it was noticed in one app: "change the terracotta font across the site" is Main. A fix in a shared component (a `shared/` partial, a concern) for a problem found in one app belongs to that app's round, and its commit message names the other apps it also changes. Keep findings that only touch another app (for example a Cookbook note in Chronicle notes) in that app's own round.
 
@@ -121,6 +122,7 @@ End with: "Reply OK (or with answers) and I'll fix the batch." Then stop. Don't 
 2. **Branch per app**, from `origin/main`: `fix/<app>-uat-round-<N>` (e.g. `fix/chronicle-uat-round-3`). Use a worktree if the user's checkout is busy (see Ground rules). Commit the round file first: `<App>: docs: triage UAT round <N>`.
 3. **For each commit group, in order:**
    - Write or adjust the specs first and see them fail (Red). Follow the repo's four-section spec layout and the named personas. Every Bug gets a regression spec that fails before the fix.
+   - **Perf group:** for each CONFIRMED call site, add the hunter's guard example to `spec/requests/eager_loading_spec.rb` (two or more records, `without_n_plus_one_queries`) and see it fail with `Bullet::Notification::UnoptimizedQueryError`; then make the proposed query change and see it pass. For each NOT PROVEN call site, write the guard example first: if it fails, the call site is confirmed, so fix it the same way; if it passes, keep it as a guard and change no query. Never remove an `includes` on an AVOID alone. After the group, run the hunter again with scope `traces` on the same call sites and record its status in the round file: every fixed one should come back STALE (fix already there) or NOT REPRODUCED.
    - Fix (Green), then tidy (Refactor).
    - Run the specs for the touched files and `bin/rubocop` on them. Run the full checks before the last commit; ship-block runs them again.
    - Stage files by name and commit with the drafted message.
