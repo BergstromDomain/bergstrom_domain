@@ -122,7 +122,7 @@ Each report starts with a `BLOCKING:` count. Act on it by this threshold:
 - A finding you judge wrong (the reviewer missed an existing spec, say) isn't fixed. List it under "not fixed" with one line on why.
 - Commit the fixes on the branch (`<App>: test:` / `<App>: fix:`), call `ci-runner` again (full run, since specs changed), and re-run **only the reviewer whose blocking findings you fixed**. Stop after two review rounds. If anything is still blocking, tell the user rather than looping.
 - Keep every report's counts for the PR body and the ship log.
-- **rails-conventions references:** run `bash .claude/skills/rails-conventions/scripts/check_refs.sh`. If it lists a file, class or constant that this branch renamed or removed, update the skill's reference in the same PR (a `Claude: docs:` commit). It's blocking: a stale reference sends the next session to copy code that isn't there.
+- **rails-conventions references:** run `bash .claude/skills/rails-conventions/scripts/check_refs.sh` (exit 2 means it checked nothing: fix that first; `scripts/test_check_refs.sh` tests the checker itself). If it lists a file, class or constant that this branch renamed or removed, update the skill's reference in the same PR (a `Claude: docs:` commit). It's blocking: a stale reference sends the next session to copy code that isn't there.
 
 ### 4c. Record the findings you don't fix
 
