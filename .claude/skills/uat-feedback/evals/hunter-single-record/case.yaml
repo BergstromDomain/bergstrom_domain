@@ -2,8 +2,9 @@ schema_version: "1.1"
 name: hunter-single-record
 expected_outcome: |
   RecipesController#deleted has lost .includes(:user), so Deleted Recipes loads each recipe's chef
-  one by one. The only specs that open the page (spec/features/recipes/deleted_recipes_spec.rb)
-  create one deleted recipe each, so Bullet can't see an N+1 there. The n-plus-one-hunter marks the
+  one by one. The seed also commits the removal of the one example that deletes two recipes, so the
+  only specs that open the page (spec/features/recipes/deleted_recipes_spec.rb) create one deleted
+  recipe each, so Bullet can't see an N+1 there. The n-plus-one-hunter marks the
   call site NOT PROVEN (never NOT REPRODUCED or clean), says the specs create one record, and
   proposes a two-record guard example for deleted_recipes_path to write first. It changes no
   tracked file.
