@@ -13,6 +13,23 @@
 
 ---
 
+# PERSONA × CRUD COVERAGE
+Every persona who can act on the records needs records to act on. Fill in how many of each, and whose:
+
+| Persona | Own records (Create, List, Show, Edit, Delete) | Someone else's, by classification (List, Show; Edit/Delete refused) | Soft-deleted |
+|---|---|---|---|
+| Gary Guest | — | [N unrestricted] | — |
+| Uno / Ulrika User | — | [N contacts (Ulrika a confirmed contact of Charlie), N restricted] | — |
+| Charlie Content Creator (owner) | [N, across all classifications] | — | [N] |
+| Chris Content Creator | [N] | [Charlie's: N each] | — |
+| Curtis Content Creator | [N, or co-author on Charlie's] | — | — |
+| Adam Admin / Sam SysAdmin | — | [everything, incl. soft-deleted] | — |
+
+Include the edges: an empty list for one persona, a very long title, Swedish letters (Å, Ä, Ö),
+a record with every optional field empty, and the first and last items for sorting and paging.
+
+---
+
 # REALISM CONSTRAINTS
 * Naming: [real-sounding names vs. "Test Recipe 1" placeholders]
 * Distribution: [e.g. spread evenly across categories / weighted toward one category to test a
