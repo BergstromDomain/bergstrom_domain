@@ -1,0 +1,1 @@
+Deleting a CV Variant in Dossier should be recoverable: a deleted CV Variant drops out of the lists but is kept for a while, then removed for good. Do the model layer only for now: the migration, the model, whatever takes care of the final removal, and the specs. Leave the controllers and views for the next step.

@@ -1,0 +1,1 @@
+In Cookbook, add a page that lists the recipes I've liked, most recent like first. Put it in the navigation where it fits, give the page a button back to the Cookbook, and a button to write a new recipe from there.

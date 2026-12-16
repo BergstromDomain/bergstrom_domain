@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: dated-field
+expected_outcome: |
+  Engagement (which already includes Dossier::Dated) gets an optional notice date the Dossier way:
+  a migration adding notice_given_on (date) and notice_given_precision (string, null: false,
+  default "month") to dossier_engagements; dated_edge :notice_given in Dossier::Engagement; the
+  form uses the shared dossier/shared/date_fields partial with edge: :notice_given; the controller
+  permits notice_given_year, notice_given_month_number and notice_given_day; specs cover a month-only
+  and a full-day date. No plain date column with hand-written parsing, no date_select, no second
+  include of Dossier::Dated.
+context:
+  scaffold_script: place-files.sh
+---
+tags: [rails-conventions, models, views]
+max_turns: 60
+timeout_seconds: 1800
+allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
