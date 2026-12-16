@@ -20,14 +20,14 @@ technical name).
 
 ## 2. Apps not yet started
 
-None of these has code yet. "Plan doc" shows how far each `docs/context-prompts/active/<Name>_App.md`
+None of these has code yet. "Plan doc" shows how far each `docs/context-prompts/future/<Name>_App.md`
 has got.
 
 | App | What it's supposed to do | Plan doc |
 |---|---|---|
 | **Docket** | Personal ToDo and task management: one or more ToDo lists with shared owners, items with status and due dates, categories set by Admins (like Event Types), filtering by owner, category and date. | Overview and the "Create a ToDo list" block drafted |
-| **Gallery** | A personal database for photographs and videos: uploads from camera and phone, albums, places, people and activities. Likely the largest personal app. | Draft (2026-12-16): description, permissions, data model and blocks sketched, 7 open questions |
-| **Snag** | Defect reports from the site's users, triaged by admins and linked to the PR that fixes them; later also manual-testing and review findings. | Draft (2026-12-16), 6 open questions |
+| **Gallery** | A personal database for photographs and videos: uploads from camera and phone, albums, places, people and activities. Likely the largest personal app. | `future/`: draft (2026-12-16): description, permissions, data model and blocks sketched, 7 open questions |
+| **Snag** | Defect reports from the site's users, triaged by admins and linked to the PR that fixes them; later also manual-testing and review findings. | `future/`: draft (2026-12-16), 6 open questions |
 | **Logbook** | Sport and activity tracking: a personal log of climbing, hiking, running, cycling, skiing, snowboarding and other activities. | None yet (new-app-scaffold makes it from the template) |
 | **Meeple** | Board games: the games you own, have played and rated. | None yet (new-app-scaffold makes it from the template) |
 | **Relay** | A social media aggregator that collects posts from several platforms into one organised stream. | None yet (new-app-scaffold makes it from the template) |

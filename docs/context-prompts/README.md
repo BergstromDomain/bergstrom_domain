@@ -4,11 +4,12 @@ Plans for the site, from the first idea to "done".
 
 ## Folders
 * `templates/`: one template per kind of document (below).
-* `active/`: plans being worked on. Flat, no subfolders.
+* `future/`: plans for apps and features not started yet. Same names as `active/`.
+* `active/`: plans being worked on now. Flat, no subfolders.
 * `archive/`: finished plans, kept for the reasons behind decisions and for the blog. **Historical:**
   the code is the truth, and Claude reads the archive only when asked to.
 
-## Names in `active/`
+## Names in `future/` and `active/`
 `<Scope>_<Kind>_<Name>.md`, e.g. `Occasions_Feature_Family.md`, `Claude_Plan_Develop_Skills.md`.
 * **Scope:** `BergstromDomain` (site-wide), `Claude` (tooling), or the app's brand: `Occasions`,
   `Chronicle`, `Cookbook`, `Dossier`, `Docket`, `Gallery`, `Snag`, …
@@ -16,6 +17,8 @@ Plans for the site, from the first idea to "done".
 * An app's main plan is `<Brand>_App.md`. Kept as they are: `intent.md` (hook 6 reads it).
 
 ## Lifecycle
+`future/` → `active/` when work starts (new-app-scaffold moves an app's doc at Block 0) → `archive/` when done.
+
 | Kind | When it's done |
 |---|---|
 | App, Feature, Change, Plan | Add `**Done YYYY-MM-DD (PR #N).**` and move it to `archive/` |

@@ -11,7 +11,7 @@ in `private/` (git-ignored), never anywhere else.
 | `defect-log.md` | One row per defect, once fixed | yes |
 | `UAT_Results.md` | Nik's manual-testing notes (input to uat-feedback) | no |
 | `blog/` | The blog series posts; `blog/prompts/` has the prompt each post was written from | yes |
-| `context-prompts/` | Plans: `templates/`, `active/`, `archive/` (see its README) | yes |
+| `context-prompts/` | Plans: `templates/`, `future/`, `active/`, `archive/` (see its README) | yes |
 | `design/landing-pages/` | Each app's landing image and the prompts that made them | yes |
 | `design/personas/` | The test personas' portraits and their prompts | yes |
 | `private/` | CV and career material, Dossier's organisation logos | **no** (ignored) |

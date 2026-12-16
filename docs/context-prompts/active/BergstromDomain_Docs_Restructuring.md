@@ -295,3 +295,8 @@ Not done in this PR, on purpose:
   rows instead of `docs/test-results/<app>/defects/`.
 * Stale `docs/context-prompts/active/...` paths in older code comments that point at files moved
   long ago (e.g. `New_Feature_Toasts.md`); only paths moved in this PR were updated.
+
+**Added before the PR was opened (Nik, 2026-12-16):** `context-prompts/future/` for apps and features
+not started yet: `Docket_App.md`, `Gallery_App.md`, `Snag_App.md`, `Occasions_Feature_Family.md` and
+`BergstromDomain_Feature_DORA_Metrics.md`. new-app-scaffold plans in `future/` and moves the doc to
+`active/` at Block 0; feature-plan looks in both, and creates in `future/` when a plan is for later.
