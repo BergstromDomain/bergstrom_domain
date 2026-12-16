@@ -39,14 +39,15 @@ on the index page too"), treat it as a Feature and say so.
 
 ### 2. Find or start the doc
 
-- Look for an existing doc first: `ls docs/context-prompts/active/` and grep it for the feature's
-  key words. The user often drafts docs offline, sometimes still as the raw template (for
+- Look for an existing doc first: `ls docs/context-prompts/active/ docs/context-prompts/future/` and grep
+  them for the feature's key words (`future/` holds plans not started yet; move one to `active/` when
+  the user wants it built now). The user often drafts docs offline, sometimes still as the raw template (for
   example `Occasions_Feature_Family.md`). **Keep every line the user wrote.** Move it into the
   template's sections rather than replacing it.
 - Otherwise create `docs/context-prompts/active/<Brand>_Feature_<Short_Name>.md` or
   `<Brand>_Defect_<Short_Name>.md`, where `<Brand>` is `Occasions`, `Chronicle`, `Cookbook` or
   `Dossier` (or the newer app's brand), or `BergstromDomain` for site-wide work. Copy the template
-  in full, then fill it.
+  in full, then fill it. If the user says it's for later, not now, create it in `future/` instead.
 - `docs/` often has the user's uncommitted reorganisation on `main`. Don't stage or commit
   anything, and don't move other docs around.
 
