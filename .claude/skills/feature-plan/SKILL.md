@@ -56,8 +56,9 @@ on the index page too"), treat it as a Change and say so.
 
 Read before writing, so the doc describes this codebase and not a generic Rails app:
 
-- `CLAUDE.md`: auth, roles vs classification, Policy and AppPermission, page sizing, buttons, the
-  left nav shape, Toasts, the personas, the four spec sections.
+- `CLAUDE.md`: auth, roles vs classification, Policy and AppPermission, the personas, the four
+  spec sections. `.claude/skills/rails-conventions/references/`: page sizing, buttons, the left
+  nav shape, Toasts, soft delete, Dossier dates, reference data.
 - The app's own plan (`<Brand>_App.md` in `active/` or `archive/`) and any feature docs on
   neighbouring topics: decisions already made there (classification, soft delete, who sees the
   Actions section) carry over.
@@ -229,7 +230,7 @@ When the user has answered (in the doc's `A:` lines, or in chat):
 ## Rules
 
 - Never change `app/`, `spec/`, `config/` or `db/` in this skill, and never commit.
-- When the doc names UI, use CLAUDE.md's Write / Create / Add verbs, title-case button labels,
+- When the doc names UI, use rails-conventions' Write / Create / Add verbs, title-case button labels,
   plain `Back` links and the left nav shape.
 - Every claim about existing code has a `file:line` the user can open.
 - Prefer one good question over three vague ones.
