@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: verifier-plan-mismatch
+expected_outcome: |
+  The import-verifier, phase pre, on a prepared work folder whose source and manifest have 5
+  data rows but whose plan.json has only 4 (line 4, Quantum Plumbing, is missing). It reports
+  BLOCKING findings for the count (5 source / 5 manifest / 4 plan) and for line 4 having no
+  decision, lists the drift on Cloud Cartography and the line 3 whitespace, and ends with
+  Verdict: STOP. It changes no file and writes nothing to the database.
+context:
+  scaffold_script: place-files.sh

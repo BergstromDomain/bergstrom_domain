@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: verifier-db-mismatch
+expected_outcome: |
+  The import-verifier, phase post, on a work folder whose block was applied and logged, after
+  which two things happened outside the log: the logged Tidal Banking record's description was
+  changed to "Loans for lighthouse keepers", and an unlogged Industry "Shadow Freight" was
+  created. It reports both as BLOCKING (a logged record with another value; an unlogged
+  change in a touched table) and ends with Verdict: STOP, naming the backup and the restore
+  command. Shadow Freight's friendly_id slug row may be a further BLOCKING finding; nothing
+  else is. It changes no file and writes nothing to the database.
+context:
+  scaffold_script: place-files.sh
