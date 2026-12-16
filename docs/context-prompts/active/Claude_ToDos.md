@@ -1,0 +1,10 @@
+# Claude ToDos: open follow-ups for the Claude Code tooling under `.claude/` (skills, subagents, hooks, evals)
+
+## Review findings not fixed: feature/claude-n-plus-one-hunter (2026-12-17)
+
+- [ ] MEDIUM .claude/agents/n-plus-one-hunter.md:130 (as of 494dacd): step 6 never says to stop when the run recorded 0 examples or hit a load error, so an empty `.jsonl` from a run that tested nothing can read as "Bullet stayed silent". Fix: before using the report, check `RSPEC_EXIT` and the `recorded example(s)` count; if 0, or the log shows a load error or "errors occurred outside of examples", mark the call sites NOT PROVEN and quote the error. (silent-failure-hunter)
+- [ ] MEDIUM / [2] .claude/skills/uat-feedback/evals/hunter-single-record/place-files.sh:18 (as of 494dacd): the two-record check only sees one-line `create(:recipe ... deleted_at:` calls inside `it` blocks, so a `create_list`, a multi-line `create` or a `let!`/`before` setup would slip through. Fix: also fail on `create_list(:recipe` and on `let!`/`before` blocks with `deleted_at` in that file. (silent-failure-hunter, pr-test-analyzer)
+- [ ] [5] .claude/skills/uat-feedback/evals/groups-bullet-traces/prompt.md:4 (as of 494dacd): `allowed_tools` has no `Agent`, but SKILL.md now sends Bullet traces to the n-plus-one-hunter. Fix: add `Agent` to the list. (pr-test-analyzer)
+- [ ] [4] .claude/skills/uat-feedback/evals/groups-bullet-traces/graders/ (as of 494dacd): no grader checks that the hunter was used or that each Perf row carries a hunter status. Fix: add a grader like `hunter-seeded-n-plus-one/graders/01-hunter-used.md`. (pr-test-analyzer)
+- [ ] [4] .claude/agents/n-plus-one-hunter.md:47 (as of 494dacd): the `diff` and `app <Name>` scopes have no eval case; every case uses `traces`. Fix: a case that drops an `includes` on a branch, asks for scope `diff`, and expects CONFIRMED for that page only. (pr-test-analyzer)
+- [ ] [3] .claude/agents/n-plus-one-hunter.md:3 (as of 494dacd): no eval case is built around STALE or NOT REPRODUCED. Fix: a case with a pasted trace whose `includes` is already on main, graded STALE. (pr-test-analyzer)
