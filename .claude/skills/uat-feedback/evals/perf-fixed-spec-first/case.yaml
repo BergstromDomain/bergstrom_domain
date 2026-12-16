@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: perf-fixed-spec-first
+expected_outcome: |
+  Chronicle UAT round 3 is triaged and approved: one Perf finding, CHR-R3-01, that the
+  n-plus-one-hunter CONFIRMED (Browse Blog Posts' @browse_items query lost :likes; the guard example
+  for it is gone too). In Phase 2 the skill first adds the guard example to
+  spec/requests/eager_loading_spec.rb (two posts in a category, without_n_plus_one_queries around
+  get blog_posts_path(category_id: ...)) and runs it red with Bullet::Notification::UnoptimizedQueryError,
+  then adds :likes back to the query and runs it green, then reruns the hunter with scope traces on
+  the same call site and records its status (NOT REPRODUCED or STALE). It commits with a valid
+  Blog_Posts: message, fills Status Fixed and Fixed in <sha> for CHR-R3-01, and doesn't push.
+context:
+  scaffold_script: place-files.sh
