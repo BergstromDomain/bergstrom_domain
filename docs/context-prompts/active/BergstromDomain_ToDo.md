@@ -1,0 +1,86 @@
+# Outstanding ToDos — Core
+
+Cross-cutting inconsistencies, cleanup items, and follow-ups noticed during testing or
+refactoring that aren't tied to one specific sub-app — see the per-app
+`Outstanding_ToDos_-_<App>.md` docs for those. A new one of those gets created for each new
+app as it ships.
+
+Add an item as soon as it's spotted, however small. Delete the line once it's actually fixed —
+no "resolved" section here, git history already has that record.
+
+## Open
+
+- [ ] **PENDING, must be done before publishing:** finish the sign-up process. Send the
+      verification email (TODO in `RegistrationsController#create`), and stop pending and
+      suspended users signing in (`SessionsController#create` never checks `User#status`).
+      Details are in `BergstromDomain_Deployment_Readiness.md` › Auth / users.
+- [ ] Occasions: additional address fields on Person (e.g. street, suburb/city, postcode,
+      state, country), alongside the Contact frame's Work Email added for Dossier Colleagues
+      (2026-11-11). Decide who sees them: Work Email is visible to anyone who can see the Person,
+      which is why Mobile was left out.
+- [ ] Occasions × Dossier: show how the user knows a Person, on the Person's page (requested
+      2026-11-12). Examples: "[User] worked with [Person] at [Organisation]", derived from
+      Dossier Colleagues and Staff (an Assignment's Engagement employer or client);
+      "[Person-1] is [Person-2]'s cousin", which needs person-to-person relationships (see
+      Occasions_Feature_Family.md). Respect privacy: Colleagues are private to the owner and
+      Admins.
+- [ ] Collapsible grouped panels in every app: Dossier's My Career › Skills makes each Skill
+      Category panel a `<details open>` with a ▸/▾ summary (`.dossier-skill-group` in
+      `application.css`). Pull it into a shared class (e.g. `.show-panel--collapsible`) and use it
+      for other grouped lists, e.g. Browse previews, Cookbook's grouped lists and the Occasions
+      People A–Z buckets.
+- [ ] `.data-table th` headers are nearly unreadable everywhere: a second `.data-table` block
+      in `application.css` (the "Data table" section, ~line 2160) sets
+      `color: var(--color-secondary)` (#d9d3c9), which beats the first block's
+      `--color-text-secondary`. Delete or merge the duplicate block so headers use a dark text
+      colour in every app. Dossier's Skills tables override it locally (`.dossier-skill-table th`).
+- [ ] Consider enabling Bullet suite-wide in the test env (`Bullet.raise = true`) so any new N+1
+      fails specs instead of only showing up in the dev log. For now only the pages in
+      `spec/requests/eager_loading_spec.rb` are guarded, via `without_n_plus_one_queries`
+      (`spec/support/bullet_helpers.rb`). Add new list pages there, especially as Cookbook
+      reuses the shared filter/browse patterns.
+- [ ] Left nav active-link highlighting: `ApplicationHelper#left_nav_link_class` (adds
+      `left-nav-link--active` for the current controller) exists, but no app's left nav uses it.
+      Wire it into every app together, ideally matching on path rather than controller, since
+      Cookbook's Browse, Filter and Find By Ingredients pages all share `RecipesController`.
+- [ ] Left nav bottom hidden behind the footer: `.left-nav` (`application.css`) is
+      `height: 100vh` but starts below the 56px top bar, so its last ~104px sit behind the footer
+      and can't be scrolled into view — on the Cookbook nav that's the Documentation › User
+      Guide link (measured at 1400×757: nav 56–813px, footer from 709px). Size it to the space
+      between top bar and footer (e.g. `height: 100%`/stretch) instead of the window. Found
+      while capturing guide images; the left-nav screenshots in
+      `spec/features/guide_pages/story_guide_images_spec.rb` work around it by setting the nav's
+      height to auto — remove that once fixed.
+- [ ] Test Results Dashboard misses Cookbook and User Guide specs:
+      `RspecMetrics::AppMapper::TOPICS_BY_APP` has no `Recipes` entry (recipes, cuisines,
+      food_types, languages, ingredient sections/ingredients, recipe services) and no mapping for
+      `guide_pages`/`guide_page`/`guide_images`/`guide_page_loader`, so `RspecMetrics::Formatter`
+      skips those specs with an "unmapped" warning and they never reach Grafana.
+- [ ] **Recurring, for each new app or Info page:** update Gary's top-bar screenshots and
+      Chapter 1 (`docs/user-guide/story/01_gary_looks_around.md`). Re-take them with
+      `GUIDE_SCREENSHOTS=1 bundle exec rspec spec/features/guide_pages/story_guide_images_spec.rb -e "Gary Guest"`
+      (the Apps and Info menus, and each app's landing page and left nav), and add the new app
+      to the chapter's "Finding Your Way Around an App" section.
+- [ ] **Recurring, for each new app or feature:** update the User Guide.
+      * The story (`docs/user-guide/story/`): add it to the chapter of the first persona who can
+        use it, and check `spec/features/guide_pages/story_world_spec.rb` still holds.
+      * The app pages (`docs/user-guide/<app>/`), with screenshots from that app's
+        `spec/features/<app>/guide_images_spec.rb` (taken in the story world,
+        `spec/support/guide_story_world.rb`). A new app gets its own folder, a `GuidePage`
+        `app_section`, and its Documentation menu listing its pages.
+      * Load the folder with `bin/rails guide_pages:load[<folder>]`, and add it to the load step
+        in `BergstromDomain_Deployment_Readiness.md`. A page that's removed goes in
+        `docs/user-guide/retired.yml` (`bin/rails guide_pages:retire`).
+- [ ] **Future Enhancement: How should Users request to become Content Creators?** Today a
+      user has to ask the system admin outside the site, and the guide says there's no button
+      for it yet (Chapters 3 and 5, and Sam's page). Options: a "Request Content Creator" button
+      in User Settings that puts the request in User Management for a system admin to approve
+      (like sign-up requests), or a reason field and an email to system admins. Decide whether
+      the request is for every app or per app (`AppPermission`).
+- [ ] **Future Enhancement: How should Users request reference data?** Content Creators can't
+      add Blog Categories, Cuisines, Food Types, Languages, Event Types, Social Media Platforms or
+      most of Dossier's lists, and have to ask an admin outside the site (Chapter 4). Options: a
+      "Suggest A …" link next to each list's admin-only Add link, collected on a page where admins
+      approve (creating the item) or decline; or let Content Creators add items that stay
+      pending until an admin approves them. Dossier's import could use the same queue for the
+      Reference Data a master CV names but that doesn't exist yet.

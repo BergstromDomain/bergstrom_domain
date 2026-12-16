@@ -72,6 +72,14 @@
   approval workflow (`SystemAdmin::` namespace) is the intended gate for real public sign-ups,
   and that whoever holds the real admin/system_admin account in PROD is committed to actually
   reviewing that queue.
+* **PENDING, must be done before publishing (2026-11-07):** finish the sign-up process.
+  - **No verification email is sent.** `RegistrationsController#create` has a TODO where the
+    mailer call should be, although the Sign Up page promises one.
+  - **Pending and suspended users can sign in.** `SessionsController#create` and
+    `start_new_session_for` never check `User#status`, so both get full app_user rights. The Sign
+    Up page says pending users continue as guests.
+  - Afterwards, update the User Guide's Chapter 2 (`docs/user-guide/story/02_gary_signs_up.md`)
+    and re-take its screenshots.
 
 ## Monitoring / ops
 * No error tracking (Sentry/Honeybadger/etc.), uptime monitoring, or log aggregation configured
@@ -96,6 +104,12 @@ deploy itself or the dev seed data.)*
   `BlogCategory`/`EventType` have no creator/author column at all, so "authored by the System
   Admin" is a procedural convention for whoever runs this step, not something the schema
   enforces or stores.
+* **Load the User Guide pages:** run `bin/rails guide_pages:load[<folder>]` for every folder
+  under `docs/user-guide/`: `story`, `chronicle`, `cookbook`, `occasions`, `dossier`, `system_admin`, and any app's folder as it gets one. Then run
+  `bin/rails guide_pages:retire`, which deletes the pages listed in
+  `docs/user-guide/retired.yml` (e.g. the old app Overview pages). Both are safe to re-run: pages
+  match on title, so loading updates rather than duplicates, and retiring skips pages that are
+  already gone.
 
 ---
 
