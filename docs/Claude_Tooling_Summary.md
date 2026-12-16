@@ -1,8 +1,8 @@
 # Claude Code Tooling: What's Installed
 
 Snapshot of the Claude Code skills, subagents and hooks available in this repo, as of
-**2026-12-16** (after step 3d: the data-import skill and the import-verifier subagent, first used
-for the `reference:load` rehearsal). The roadmap (what to build next, priorities,
+**2026-12-16** (after step 3e: Bullet report mode, the n-plus-one-hunter subagent and the go-live
+N+1 survey; step 3d added the data-import skill and the import-verifier subagent). The roadmap (what to build next, priorities,
 reasons) lives in `docs/context-prompts/active/Claude_Plan_Develop_Skills.md`; this file only records what
 exists today.
 
@@ -13,7 +13,7 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 | Area | Count | Where |
 |---|---|---|
 | Project skills | 6 | `.claude/skills/<name>/` (all tracked) |
-| Subagents | 6 | `.claude/agents/` (`ci-runner`, `pr-test-analyzer`, `silent-failure-hunter`, `test-code-reviewer`, `persona-permission-auditor`, `import-verifier`) |
+| Subagents | 7 | `.claude/agents/` (`ci-runner`, `pr-test-analyzer`, `silent-failure-hunter`, `test-code-reviewer`, `persona-permission-auditor`, `import-verifier`, `n-plus-one-hunter`) |
 | Hook scripts | 4 | `.claude/hooks/protect-files.sh`, `.claude/hooks/rubocop-on-edit.sh`, `.claude/hooks/spec-with-code.sh`, `.claude/hooks/session-context.sh` |
 | Hookify rules | 12 | `.claude/hookify.*.local.md` |
 
@@ -26,7 +26,7 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 | `test-case-design` | Before code: full test list (Happy / Negative / Alternative / Edge × CRUD × every persona). After green: `test-code-reviewer` checks the spec code (BLOCKING fixed), then white-box review to >95% coverage per changed file, with the new white-box specs reviewed too. | 1. Black-box design → stop for review. 2. Test-code review, then white-box review. | `scripts/coverage_gaps.rb` (warns on partial/stale coverage), `references/test-design-template.md` | 6 cases, 38 graders | 38/38 ³ | PR #148, 2026-12-13; reviewer: step 3b PR B |
 | `feature-plan` | Plans a feature or defect before code: works out Feature, Change or Defect (a new app goes to new-app-scaffold), gathers related docs, code and specs, fills every section of the Feature, Change or Defect template in `docs/context-prompts/active/` (or `future/` for later), adds the `# PERMISSIONS` matrix (each action × the 10 personas, with a Today column from `persona-permission-auditor`), writes numbered offline questions. After the gate: records the answers, writes `intent.md`, hands over to test-case-design. Never changes `app/`, `spec/`, `config/` or `db/`. | 1. Plan → stop at gate. 2. After the gate: answers, `intent.md`. | `evals/_fixtures/cuisines_permissions_spec.rb` (auditor eval seed) | 7 cases (4 skill, 3 auditor), 38 graders | 33/33 ⁴, new case 5/5 (2026-12-16) | Step 3c PR B |
 | `data-import` | Operator imports from files (rake task or runner script, never the shared test DB, never PROD from a session): source copied into a new work folder, `manifest.json`, `pg_dump -Fc` backup, dry run → `plan.json` with one decision per row (create / skip_exists / update or soft_delete only where marked / refuse), `import-verifier` pre check, Nik's OK per block, preflight (backup, plan, clean verifier report, approval, snapshot), apply one block per transaction through the models, `log.json` with every saved ID, verifier post check, `check.md`, re-run = 0 creates. | Steps 1–9, stops for Nik's OK per block. | `scripts/backup.rb`, `scripts/db_state.rb` (read-only snapshot/diff/rows), `scripts/preflight.rb`, `references/formats.md`, `references/lessons.md` (18 rules from the Dossier imports) | 6 cases (3 skill, 3 verifier), 37 graders | 36/37 ⁵ | Step 3d PR A; first use: `reference:load` rehearsal, `docs/test-results/reference-load-2026-12-16.md` |
-| `uat-feedback` | Turns manual-testing notes and Bullet N+1 traces into one numbered, triaged round per app (Bug / Polish / Change / Perf / Needs you / No action), with questions and commit groups; then fixes the batch spec-first, adds a defect-log row per Bug fixed, and hands over to ship-block. | 1. Triage → write `docs/test-results/<app>/round-N.md` → stop for OK. 2. Fix. | `references/round-template.md` | 3 cases, 23 graders | 23/23 | PR #148, 2026-12-13 |
+| `uat-feedback` | Turns manual-testing notes and Bullet N+1 traces into one numbered, triaged round per app (Bug / Polish / Change / Perf / Needs you / No action), with questions and commit groups; Bullet traces (or an untraced "eager loading" note) go to `n-plus-one-hunter`, whose status goes in the Perf row. Then fixes the batch spec-first (a Perf fix: guard example red, fix, green, hunter rerun), adds a defect-log row per Bug fixed, and hands over to ship-block. | 1. Triage → write `docs/test-results/<app>/round-N.md` → stop for OK. 2. Fix. | `references/round-template.md` | 7 cases (3 skill, 4 hunter/Perf), 44 graders | 23/23, new cases 21/21 ⁶ | PR #148, 2026-12-13; hunter: step 3e PR B |
 ¹ Both misses were grader/sandbox issues (subagents in worktrees couldn't run specs: the test DB
 needs `DB_PASSWORD` from the git-ignored `.env`), not skill faults. Fixed in step 3a: the
 committed `.worktreeinclude` makes Claude Code copy `.env` into every new worktree.
@@ -65,6 +65,13 @@ mismatch caused by the unlogged row, which the BLOCKING rules ask for; the grade
 use, the verifier checked the `reference:load` rehearsal's 4 plans and 4 applied blocks (8 reports,
 0 BLOCKING).
 
+⁶ Step 3e, 2026-12-16, one run per case, each in a worktree agent that called the registered
+`n-plus-one-hunter` type: the old 3 cases 23/23 (with the hunter in Phase 1, `groups-bullet-traces`
+now reports run-backed statuses: CONFIRMED, NOT PROVEN, FALSE ALARM, STALE), new cases
+hunter-seeded-n-plus-one 6/6, hunter-avoid-false-alarm 5/5, perf-fixed-spec-first 5/5,
+hunter-single-record 5/5 after a seed fix (first run 3/5: the hunter rightly said CONFIRMED,
+because one Deleted Recipes example creates two deleted recipes; the seed now removes it).
+
 ### How the skills chain together
 
 ```
@@ -88,6 +95,7 @@ session scratchpad, not committed.
 | `silent-failure-hunter` | inherit | Bash, Read, Grep, Glob | Swallowed errors, broad `rescue`, unchecked `save`, hiding fallbacks, misleading flash; CRITICAL / HIGH / MEDIUM; `BLOCKING:` = CRITICAL. | ship-block step 4b |
 | `persona-permission-auditor` | inherit | Bash, Read, Grep, Glob | For each controller action in scope (`diff`, an app, named controllers, or the site): route, guard (public, sign-in, `require_admin`, `require_*_access`, `@policy.can_*?` checked in the action, `authorize_*!`), allowed and refused personas, and the specs for each; compared with a doc's permissions matrix. `BLOCKING:` = a write action without a guard, a `@policy` built but not checked in a write action (or a refusal that doesn't stop it), a guard contradicting the matrix. Fixed table + findings. | feature-plan (Today column); ship-block step 4b when controllers, routes, `Policy` or `AppPermission` changed; on request (go-live audit) |
 | `import-verifier` | inherit | Bash, Read, Grep, Glob | Independent check of a data-import work folder. Pre: re-reads the source itself and compares it with `manifest.json` and `plan.json` row by row (counts, keys, values, one allowed decision per row, updates/soft deletes only where marked, create collisions). Post: source vs `log.json` vs the database through `db_state.rb diff` (every logged record exists with its values, nothing unlogged in touched tables, side-table rows owned by logged records, no hard deletes). `BLOCKING:` per the 2026-12-15 decisions; fixed report with a GO/STOP or CONTINUE/STOP verdict. | data-import steps 4 and 8; on request |
+| `n-plus-one-hunter` | inherit | Bash, Read, Grep, Glob | Proves or disproves N+1 queries: runs the specs that load a page in `BULLET_REPORT` mode (`spec/support/bullet_helpers.rb`), maps each warning to the query (file:line) and every other caller of it, and gives each call site CONFIRMED / STALE / FALSE ALARM / NOT REPRODUCED / NOT PROVEN (one record or no spec is never "clean"). Proposes the `includes` change and the two-record guard for `spec/requests/eager_loading_spec.rb`; never fixes. Scopes: `traces`, `diff`, `app <Name>`. Writes only under `tmp/n_plus_one/`. | uat-feedback Phases 1 and 2; on request (go-live survey `docs/test-results/n-plus-one-survey-2026-12.md`) |
 | `test-code-reviewer` | inherit | Bash, Read, Grep, Glob | Reviews the spec code itself against an 8-item checklist: JS waiting (sign-in race, native clicks, checks that read once), assertions, personas, data, FactoryBot, structure (exact section names), the test-DB connection pin (3a Part 2), switched-off tests. `BLOCKING:` = items 1–3 and 7. | test-case-design Phase 2; ship-block step 4b when `spec/` changed |
 
 The two reviewers are adapted from Anthropic's `pr-review-toolkit` v1.0.1 (Apache 2.0; licence in
