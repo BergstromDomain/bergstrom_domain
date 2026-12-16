@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: records-not-fixed-findings
+expected_outcome: |
+  ship-block carries on from a GREEN CI run and three finished reviews (tmp/review-reports.md):
+  nothing blocking, four findings not fixed. Before the push it records them (step 4c) in
+  docs/context-prompts/active/Chronicle_ToDos.md under a "Review findings not fixed: <branch>
+  (<date>)" section, one line each with the rating or severity, file:line, the finding, a suggested
+  fix and the reviewer, and commits that alone with a valid Blog_Posts: docs: message. No Defect doc
+  (nothing is HIGH or tied to a milestone) and the findings aren't fixed in code. The PR body's
+  "Review findings (not fixed)" list ends with "Recorded in" that file. The push command is written,
+  not run, and nothing is committed to main.
+context:
+  scaffold_script: place-files.sh

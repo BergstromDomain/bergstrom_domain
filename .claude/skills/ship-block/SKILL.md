@@ -1,6 +1,6 @@
 ---
 name: ship-block
-description: Ships a finished block, feature or fix on bergstromdomain.com, and records it after the merge. Before the push it puts the work on a feature branch (never main), commits it with a valid <App>: <type>: <description> message, catches up with origin/main, has the ci-runner subagent run exactly what GitHub CI runs (brakeman, bundler-audit, importmap-audit, rubocop, rspec split like CI, commit-lint) with scripts/ci_local.sh, then has the pr-test-analyzer and silent-failure-hunter subagents (plus test-code-reviewer when spec/ changed, and persona-permission-auditor when controllers, routes, Policy or AppPermission changed) review the diff in parallel and fixes their blocking findings, handles Brakeman's exit 5 and new advisories as separate Main: build commits, writes a per-persona manual test checklist, pushes, and gives the user a PR title and body to paste. After the user says a PR is merged, it confirms the merge on origin/main, marks the block Done in its planning doc, updates memory, and cleans up the branch. Use this whenever the user says a block/feature/fix is done, "ship it", "push it", "open a PR", "ready for review", "wrap up the block", "run CI locally", pastes a failing CI check, or says "merged" / "PR N merged", even if they don't name this skill. Not for building the feature itself (use test-case-design / new-app-scaffold for that).
+description: Ships a finished block, feature or fix on bergstromdomain.com, and records it after the merge. Before the push it puts the work on a feature branch (never main), commits it with a valid <App>: <type>: <description> message, catches up with origin/main, has the ci-runner subagent run exactly what GitHub CI runs (brakeman, bundler-audit, importmap-audit, rubocop, rspec split like CI, commit-lint) with scripts/ci_local.sh, then has the pr-test-analyzer and silent-failure-hunter subagents (plus test-code-reviewer when spec/ changed, and persona-permission-auditor when controllers, routes, Policy or AppPermission changed) review the diff in parallel and fixes their blocking findings, records the ones it doesn't fix in the app's ToDos file, handles Brakeman's exit 5 and new advisories as separate Main: build commits, writes a per-persona manual test checklist, pushes, and gives the user a PR title and body to paste. After the user says a PR is merged, it confirms the merge on origin/main, marks the block Done in its planning doc, updates memory, and cleans up the branch. Use this whenever the user says a block/feature/fix is done, "ship it", "push it", "open a PR", "ready for review", "wrap up the block", "run CI locally", pastes a failing CI check, or says "merged" / "PR N merged", even if they don't name this skill. Not for building the feature itself (use test-case-design / new-app-scaffold for that).
 ---
 
 # Ship Block
@@ -15,7 +15,7 @@ Most blocks on this site end the same way: commit, check, push, PR, manual test,
 
 This skill runs the end of a block as one routine, in two phases:
 
-1. **Ship:** branch → commit → catch up with `main` → CI checks (`ci-runner`) → review (`pr-test-analyzer` + `silent-failure-hunter`, + `test-code-reviewer` if `spec/` changed) → manual checklist → push → PR text. Stop and wait for the merge.
+1. **Ship:** branch → commit → catch up with `main` → CI checks (`ci-runner`) → review (`pr-test-analyzer` + `silent-failure-hunter`, + `test-code-reviewer` if `spec/` changed) → record the findings not fixed → manual checklist → push → PR text. Stop and wait for the merge.
 2. **After the merge:** confirm the merge → record it in the plan doc and memory → clean up.
 
 Work out the phase from the message. "Done, ship it" or a pasted CI failure is Phase 1; "merged" or "PR 143 merged" is Phase 2.
@@ -117,11 +117,24 @@ Each report starts with a `BLOCKING:` count. Act on it by this threshold:
 | Silent failure **CRITICAL** | Fix before push, spec-first where the failure is testable. |
 | Test-code finding marked **BLOCKING** (waiting, assertions, personas, test-DB connection) | Fix before push, in the spec, with the fix it names. If a stronger assertion then fails, fix the code. |
 | Permission finding marked **BLOCKING** (write action without a guard, `@policy` built but not checked, guard contradicting the plan's matrix) | Fix before push, spec-first: a request spec signing in as the refused persona (Gary: no sign-in) that expects the refusal, then the guard. If the code is right and the matrix is wrong, don't change either: ask the user which one is meant. |
-| Gap 1–7, silent failure HIGH / MEDIUM, test-code finding not blocking, permission finding LISTED | Don't fix now. List under **Review findings (not fixed)** in the PR body, so the user decides. |
+| Gap 1–7, silent failure HIGH / MEDIUM, test-code finding not blocking, permission finding LISTED | Don't fix now. Record it (step 4c) and list it under **Review findings (not fixed)** in the PR body, so the user decides. |
 
 - A finding you judge wrong (the reviewer missed an existing spec, say) isn't fixed. List it under "not fixed" with one line on why.
 - Commit the fixes on the branch (`<App>: test:` / `<App>: fix:`), call `ci-runner` again (full run, since specs changed), and re-run **only the reviewer whose blocking findings you fixed**. Stop after two review rounds. If anything is still blocking, tell the user rather than looping.
 - Keep every report's counts for the PR body and the ship log.
+
+### 4c. Record the findings you don't fix
+
+A PR body is forgotten once the PR is merged. Before the push, write every finding you didn't fix into a tracked to-do **on this branch**, so it lands with the PR and is there when the next block starts. Leave out findings you judged wrong (they stay in the PR body, with the reason).
+
+- **Where:** the ToDos file of the app the finding is in, under `docs/context-prompts/active/`: `<Brand>_ToDos.md` (`Chronicle_ToDos.md`, `Occasions_ToDos.md`, `Cookbook_ToDos.md`, `Dossier_ToDos.md`, …), `BergstromDomain_ToDo.md` for `Main`, `Claude_ToDos.md` for `.claude/`. Create the file if it doesn't exist yet, with a one-line header saying what it holds. If the block has its own tracked write-up that already lists the findings (a rehearsal in `docs/test-results/`), add one line pointing to it instead of copying them.
+- **Format:** a section `## Review findings not fixed: <branch> (<YYYY-MM-DD>)`, then one line per finding:
+  `- [ ] <severity or rating> <file>:<line> (as of <short SHA>): <the finding, one line>. Fix: <suggested fix>. (<reviewer>)`
+- **Defect doc as well**, when a finding must be fixed before a known milestone (a PROD run, go-live) or is a HIGH silent failure: copy `docs/context-prompts/templates/Defect_-_TEMPLATE.md` to `active/<Brand>_Defect_<Name>.md` with `Source: Review: <subagent>`, fill its "Review finding" block, and link it from the ToDos line.
+- **Commit** it on its own: `<App>: docs: review findings not fixed on <branch> recorded in <file>`.
+- The PR body's "Review findings (not fixed)" list ends with `Recorded in <file>`.
+
+When a later PR fixes one of these lines, it deletes the line and adds a row to `docs/defect-log.md` (Phase 2, step 2).
 
 ### 5. Manual test checklist
 
@@ -169,6 +182,8 @@ Then give the user, ready to paste:
 - HIGH <silent failure, file:line, one line>
 - <finding judged wrong: why>
 
+Recorded in `docs/context-prompts/active/<Brand>_ToDos.md`.
+
 **Not done / follow-ups:** <anything deferred, or "None">
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
@@ -193,6 +208,7 @@ If it isn't on `origin/main` yet, say so and stop; the user may have merged a di
 - **Plan doc** (`docs/context-prompts/active/<App>_App.md` or the feature doc): under the block's heading, add `**Done YYYY-MM-DD (PR #N).**` plus a short list of decisions made during the build that differ from the plan. Don't rewrite the user's text.
 - **CLAUDE.md "What this is":** update the app's line if the set of built blocks changed ("Blocks 0–8 and 12 are built" → "0–9 and 12"). That's a tracked file, so the change goes in the next branch, or in a small `Main: docs:` PR if nothing else is coming. Ask which.
 - **Memory:** update the app's or feature's memory file with the PR number and date, and its line in `MEMORY.md`. Create one only if none exists.
+- **Defect log** (`docs/defect-log.md`): one row for each defect this PR fixed: a uat-feedback round's Bugs (uat-feedback may have added them already), a recorded review finding (delete its ToDos line), or a Defect doc (delete the doc: git keeps it). Source `Manual`, `Review: <subagent>`, `CI` or `User`. Tracked, so like the ship log it goes in with the next branch's commits.
 - **Ship log** (`docs/ship-log.md`): add one row: date, PR, minutes from Phase 1 step 1 to the push, CI runs that failed on GitHub after the push (ask the user, or count the CI fixes pushed after the first push), each reviewer's findings as `blocking fixed / not fixed` (test-code-reviewer `—` if no spec changed, persona-permission-auditor `—` if no controller, route or Policy change), and how many times the spec-with-code Stop hook sent you back during the block and whether a spec was then written (e.g. `1 (yes)`). It's tracked, so the row goes in with the next branch's commits, like the CLAUDE.md update.
 - **Every block is a gate:** say what the next block is, according to the plan doc, and wait for the go-ahead.
 
