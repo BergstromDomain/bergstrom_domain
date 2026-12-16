@@ -18,7 +18,8 @@
 #    `bullet_report: false` to leave it out. Without the variable nothing
 #    changes.
 
-# The one reviewed false positive, shared with config/environments/development.rb.
+# The one reviewed false positive. config/environments/development.rb repeats it
+# (config can't load spec/support), so change both together.
 BULLET_SAFELIST = [
   { type: :unused_eager_loading, class_name: "ActiveStorage::Attachment", association: :blob }
 ].freeze
@@ -31,10 +32,19 @@ module BulletReport
   }.freeze
 
   class << self
-    attr_accessor :current_url
+    attr_accessor :current_url, :recorded_examples
 
     def path = @path
     def recording? = !@path.nil?
+
+    # Which examples report mode records: request specs and non-JS feature
+    # specs (rack_test runs the app in the example's thread), unless the
+    # group is tagged `bullet_report: false`.
+    def record?(metadata)
+      return false if metadata[:bullet_report] == false
+
+      metadata[:type] == :request || (metadata[:type] == :feature && !metadata[:js])
+    end
 
     # A report file must live under the app's tmp/ (the hunter never writes
     # anywhere else).
@@ -52,6 +62,7 @@ module BulletReport
     # Restores Bullet's previous on/off state afterwards.
     def recording_to(file)
       was_enabled = Bullet.enable?
+      was_raising = UniformNotifier::Raise.active?.present?
       @path = Pathname.new(file)
       Bullet.enable = true
       Bullet.raise  = false
@@ -59,6 +70,7 @@ module BulletReport
       yield
     ensure
       @path = nil
+      Bullet.raise  = was_raising
       Bullet.enable = was_enabled
     end
 
@@ -92,8 +104,11 @@ module BulletReport
 
   # Prepended to Bullet's singleton: capture before the warnings are cleared.
   module EndRequestHook
+    # A failed report write still raises, but never leaves Bullet's request
+    # state behind for the next example.
     def end_request
       BulletReport.capture!
+    ensure
       BulletReport.current_url = nil
       super
     end
@@ -131,9 +146,12 @@ module BulletHelpers
     yield
     Bullet.perform_out_of_channel_notifications if Bullet.notification?
   ensure
-    Bullet.end_request
-    Bullet.raise  = false
-    Bullet.enable = was_enabled
+    begin
+      Bullet.end_request
+    ensure
+      Bullet.raise  = false
+      Bullet.enable = was_enabled
+    end
   end
 end
 
@@ -149,15 +167,20 @@ RSpec.configure do |config|
     end
 
     config.around(:each) do |example|
-      in_process = example.metadata[:type] == :request ||
-                   (example.metadata[:type] == :feature && !example.metadata[:js])
-      record = in_process && example.metadata[:bullet_report] != false
-      record ? BulletReport.recording_to(report) { example.run } : example.run
+      if BulletReport.record?(example.metadata)
+        BulletReport.recorded_examples = BulletReport.recorded_examples.to_i + 1
+        BulletReport.recording_to(report) { example.run }
+      else
+        example.run
+      end
     end
 
     config.after(:suite) do
       count = File.foreach(report).count
-      puts "\nBullet report: #{count} warning(s) written to #{report.relative_path_from(Rails.root)}"
+      recorded = BulletReport.recorded_examples.to_i
+      puts "\nBullet report: #{count} warning(s) from #{recorded} recorded example(s) " \
+           "written to #{report.relative_path_from(Rails.root)}"
+      puts "Bullet report: no example was recorded (only request and non-JS feature specs are)" if recorded.zero?
     end
   end
 end
