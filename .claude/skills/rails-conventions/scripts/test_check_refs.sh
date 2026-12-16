@@ -25,18 +25,25 @@ expect() {   # expect <name> <exit code> <output pattern> -- <command...>
 }
 
 cd "$SKILL" || exit 2
-expect "real skill passes" 0 '^OK: [1-9][0-9]* paths, [1-9][0-9]* names$' -- bash "$CHECK"
+expect "real skill passes" 0 '^OK: [1-9][0-9]* paths, [1-9][0-9]* names, [0-9]+ skipped$' -- env -u RC_SKILL_DIR bash "$CHECK"
 
 mkdir -p "$tmp/stale"
 cp -r "$SKILL/SKILL.md" "$SKILL/references" "$tmp/stale/"
-echo 'Stale: `app/models/nope.rb`, `Dossier::Nope`, `Policy#nope?`, `Recipe::NOPE_X`, `NOPE_TOP_LEVEL`, `Policy#can_read`.' >> "$tmp/stale/SKILL.md"
-expect "planted stale references fail" 1 '^6 stale reference' -- env RC_SKILL_DIR="$tmp/stale" bash "$CHECK"
+echo 'Stale: `app/models/nope.rb`, `Dossier::Nope`, `Policy#nope?`, `Recipe::NOPE_X`, `NOPE_TOP_LEVEL`, `Policy#can_read`, `Policy#full_name`, `Person.nope`, `Nope::`.' >> "$tmp/stale/SKILL.md"
+expect "planted stale references fail" 1 '^9 stale reference' -- env RC_SKILL_DIR="$tmp/stale" bash "$CHECK"
 expect "a missing path is named" 1 'MISSING PATH: app/models/nope.rb' -- env RC_SKILL_DIR="$tmp/stale" bash "$CHECK"
 expect "a bare UPPER_SNAKE constant is checked" 1 'MISSING NAME: NOPE_TOP_LEVEL' -- env RC_SKILL_DIR="$tmp/stale" bash "$CHECK"
+expect "a method on another class doesn't count (Person#full_name)" 1 'MISSING METHOD: Policy#full_name$' -- env RC_SKILL_DIR="$tmp/stale" bash "$CHECK"
+expect "a class method is checked" 1 'MISSING METHOD: Person.nope$' -- env RC_SKILL_DIR="$tmp/stale" bash "$CHECK"
+expect "a namespace is checked" 1 'MISSING NAME: Nope$' -- env RC_SKILL_DIR="$tmp/stale" bash "$CHECK"
 expect "a method prefix doesn't count (can_read vs can_read?)" 1 'MISSING METHOD: Policy#can_read$' -- env RC_SKILL_DIR="$tmp/stale" bash "$CHECK"
 
 mkdir -p "$tmp/empty"
 expect "no SKILL.md is an error" 2 '^ERROR: .*SKILL.md not found' -- env RC_SKILL_DIR="$tmp/empty" bash "$CHECK"
+
+mkdir -p "$tmp/unreadable/references"
+echo "Has a \`app/models/policy.rb\` reference." > "$tmp/unreadable/SKILL.md"
+expect "a references folder without .md files is an error" 2 "^ERROR: can't read the skill docs" -- env RC_SKILL_DIR="$tmp/unreadable" bash "$CHECK"
 
 mkdir -p "$tmp/norefs/references"
 echo "No references here." > "$tmp/norefs/SKILL.md"
