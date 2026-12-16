@@ -44,7 +44,7 @@ The examples use **Docket**: prefix `Docket`, key `docket`, route `docket`, bran
 ## Landing page
 
 14. `app/views/pages/docket.html.erb`: a page header (`page-header--centered`, `h1.page-title`, `.page-header__subtitle`), then `render "shared/app_landing"` with `app_name:`, `hero_image: "docket-hero.png"` and three `about:` cards. No `<%# path %>` comment on line 1.
-15. `app/assets/images/docket-hero.png`: copy of `docs/reference-data/docket/Docket_Landingpage_Wide.png`. *(Checked for existence. If the source image is missing, tell the user. Don't substitute another app's hero.)*
+15. `app/assets/images/docket-hero.png`: copy of `docs/design/landing-pages/Docket_Landingpage_Wide.png`. *(Checked for existence. If the source image is missing, tell the user. Don't substitute another app's hero.)*
 
 ## Specs (written first: Red)
 

@@ -1,6 +1,6 @@
 ---
 name: new-app-scaffold
-description: Starts a brand-new sub-app on bergstromdomain.com in two phases. Phase 1 fills the app's planning doc (docs/context-prompts/active/<Name>_App.md, from App_-_TEMPLATE.md) with a concrete description, permissions matrix, data model, development blocks and numbered open questions, then stops at the confirmation gate. Phase 2 builds Block 0, the scaffold every app needs before its first model, and verifies it with a checker script. Block 0 wires the commit prefix, AppPermission/UserAppSetting/GuidePage enums, Policy, the route, the landing page with its hero image, TopNav Apps entry (alphabetical), Navigable, a left nav skeleton, specs and CLAUDE.md. Use this whenever the user wants to plan, start, stub, scaffold or "do Block 0" of a new app such as Docket, Gallery, Logbook, Meeple, Relay, Songbook, Tasting, Verse or Voyage, or asks to "fill out" or "flesh out" a *_App.md doc, add an app to the Apps menu, or reserve a new app name, even if they don't name this skill. Not for features inside an existing app (use the Feature template), and not for Block 1+ work on an app that already has its landing page.
+description: Starts a brand-new sub-app on bergstromdomain.com in two phases. Phase 1 fills the app's planning doc (docs/context-prompts/future/<Name>_App.md, from App_-_TEMPLATE.md) with a concrete description, permissions matrix, data model, development blocks and numbered open questions, then stops at the confirmation gate. Phase 2 builds Block 0, the scaffold every app needs before its first model, and verifies it with a checker script. Block 0 wires the commit prefix, AppPermission/UserAppSetting/GuidePage enums, Policy, the route, the landing page with its hero image, TopNav Apps entry (alphabetical), Navigable, a left nav skeleton, specs and CLAUDE.md. Use this whenever the user wants to plan, start, stub, scaffold or "do Block 0" of a new app such as Docket, Gallery, Logbook, Meeple, Relay, Songbook, Tasting, Verse or Voyage, or asks to "fill out" or "flesh out" a *_App.md doc, add an app to the Apps menu, or reserve a new app name, even if they don't name this skill. Not for features inside an existing app (use the Feature template), and not for Block 1+ work on an app that already has its landing page.
 ---
 
 # New App Scaffold
@@ -33,10 +33,10 @@ The older apps have technical names that differ from their brands. The newest on
 
 Read these before writing anything. The user has usually said more about the app than the request does.
 
-- `docs/context-prompts/active/<Name>_App.md`: often still the untouched 202-line template. Sometimes it already holds the user's own notes in an older free-form layout (see `Docket_App.md` and `Gallery_App.md`). **Keep every line the user wrote.** Move it into the template's sections rather than replacing it, and don't silently drop their ideas.
+- `docs/context-prompts/future/<Name>_App.md` (apps not yet started live in `future/`; look in `active/` too, for an older doc): may not exist yet (copy `App_-_TEMPLATE.md` to `future/<Name>_App.md`), or may still be the untouched 202-line template. Sometimes it already holds the user's own notes in an older free-form layout (see `Docket_App.md` and `Gallery_App.md`). **Keep every line the user wrote.** Move it into the template's sections rather than replacing it, and don't silently drop their ideas.
 - `docs/context-prompts/templates/App_-_TEMPLATE.md`: the structure to follow.
-- `docs/context-prompts/active/Reference_App_Illustration_Prompts.md`: has a section per planned app describing what it is about, for the landing-page illustration.
-- `docs/reference-data/<app>/`: the hero image `<Brand>_Landingpage_Wide.png`, plus any CSVs or logos for reference data.
+- `docs/design/landing-pages/App_Landing_Page_Prompts.md`: has a section per planned app describing what it is about, for the landing-page illustration.
+- `docs/design/landing-pages/<Brand>_Landingpage_Wide.png`: the hero image. `docs/reference-data/<app>/` holds only the CSVs and logos that `reference:load` reads, once the app has reference data.
 - The most recently built app's archived or active doc (`archive/Cookbook_App.md`, `active/Dossier_App.md`): shows the level of detail that worked, and the decisions that recur.
 - `CLAUDE.md`: left nav shape, page sizing, buttons, Write/Create/Add verbs, toasts.
 
@@ -90,6 +90,7 @@ Don't touch application code in this phase, and don't commit. The user's `docs/`
 - Run `check_scaffold.rb --icons <icon>` on the chosen icon. If it's already used elsewhere, say where in your restatement and carry on; the user chose it.
 - If another app's Block 0 is in flight on another branch, warn the user: both touch the same lines (APPS regexes, the enum lists, the Apps menu, `CLAUDE.md`), so the second PR to merge will need a rebase. Check with `git branch -a --list '*scaffold*' '*block-0*'`.
 - Check `git status`, then create a feature branch (`feature/<route>-app-scaffold`) **before** the first commit. Never commit to `main`.
+- Move the plan doc from `docs/context-prompts/future/` to `active/` (`git mv`) in the first commit: building has started. If it was never committed, move it and add it.
 - Leave unrelated changes in the working tree out of your commits. Stage files by name, never `git add -A` or `git add .`.
 
 ### 2. Commit-tooling first (its own commit)
@@ -114,7 +115,7 @@ If the `test-case-design` skill is available, use its Phase 1 for the persona ma
 Work through the checklist. Points that are easy to get wrong:
 
 - **Alphabetical Apps menu:** insert the new entry in brand order, and update the "Lists the apps alphabetically" spec to the full new list.
-- **Hero image:** copy `docs/reference-data/<app>/<Brand>_Landingpage_Wide.png` to `app/assets/images/<route>-hero.png` (straight copy, 1983×793). Specs may only depend on committed files, and the `docs/reference-data` copy may be untracked, so the asset under `app/assets/images` is the one that counts.
+- **Hero image:** copy `docs/design/landing-pages/<Brand>_Landingpage_Wide.png` to `app/assets/images/<route>-hero.png` (straight copy, 1983×793). Specs may only depend on committed files, and the app reads the asset, so the copy under `app/assets/images` is the one that counts.
 - **Landing copy:** three About cards (title-case titles, 2–3 sentence bodies) drawn from the plan's description. Tell the user it's a first draft for them to edit.
 - **Left nav:** only Views (the app's own `.left-nav-h3` + link with the app icon) and Documentation. Copy Documentation from the **current** Dossier branch in `_left_nav.html.erb`, not from an old commit: How To lists the app's own guide pages with `guide_pages_for_section(:<key>)` and only falls back to the plain User Guide link when there are none. Add an ACTIONS section or Reference Data links only once their pages exist. Dead links are worse than missing ones.
 - **`UserAppSetting::LIVE_APPS` and the Start Page:** leave the app out until it has a setting of its own. When it is added later, `Authentication#preferred_start_page_url` needs a branch too. Say so in a comment, as Dossier did, and cover it with a spec ("leaves out <Brand> until it has a user setting of its own").

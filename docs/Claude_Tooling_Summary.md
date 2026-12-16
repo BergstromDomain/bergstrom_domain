@@ -3,7 +3,7 @@
 Snapshot of the Claude Code skills, subagents and hooks available in this repo, as of
 **2026-12-16** (after step 3d: the data-import skill and the import-verifier subagent, first used
 for the `reference:load` rehearsal). The roadmap (what to build next, priorities,
-reasons) lives in `docs/context-prompts/active/Develop_Skills.md`; this file only records what
+reasons) lives in `docs/context-prompts/active/Claude_Plan_Develop_Skills.md`; this file only records what
 exists today.
 
 Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `test` for skill evals.

@@ -52,3 +52,6 @@
 
 # Evidence storyboards (spec/support/evidence.rb) — local only
 /docs/test-results/*/evidence/
+
+# Private career/CV notes — never ship
+/docs/private/

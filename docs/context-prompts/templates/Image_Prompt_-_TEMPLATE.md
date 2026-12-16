@@ -3,6 +3,14 @@
 
 ---
 
+# KIND
+* Kind: [Landing page | Persona portrait | Placeholder | Other]
+* Source file and prompt: save the generated image **and this prompt** in `docs/design/`:
+  `landing-pages/<Brand>_Landingpage_Wide.png` with its section in `App_Landing_Page_Prompts.md`, or
+  `personas/Test_User_<Name>.png` with its section in `Persona_Portrait_Prompts.md`.
+
+---
+
 # PLACEMENT
 * Where it's used: [landing page hero | app thumbnail in TopNav >> Apps | item placeholder
   (no user-uploaded image) | avatar placeholder | other]

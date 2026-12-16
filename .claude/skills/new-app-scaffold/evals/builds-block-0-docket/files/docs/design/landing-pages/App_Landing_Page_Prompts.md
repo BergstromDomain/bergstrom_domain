@@ -8,7 +8,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## 1. Occasions — Events, Birthdays & Milestones
-@docs/reference-data/occasions/Occasions_Landingpage_Wide.png
+@docs/design/landing-pages/Occasions_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Occasions, a personal event tracker for birthdays, anniversaries, milestones and meaningful life events**.
 >
 > The central visual should suggest a personal calendar or collection of memorable occasions, surrounded by objects representing **birthdays, anniversaries, celebrations, milestones and important dates**.
@@ -29,7 +29,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## 2. Chronicle — Blog & Personal Knowledge Collection
-@docs/reference-data/chronicle/Chronicle_Landingpage_Wide.png
+@docs/design/landing-pages/Chronicle_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Chronicle, a personal blog and knowledge collection**.
 >
 > The central visual should be an open notebook or journal representing a growing written collection. Around it, integrate three connected groups of objects representing **technical notes and development tips, travel stories and experiences, and climbing, hiking and outdoor skills**.
@@ -50,7 +50,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## 3. Cookbook — Personal Recipe Collection
-@docs/reference-data/cookbook/Cookbook_Landingpage_Wide.png
+@docs/design/landing-pages/Cookbook_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Cookbook, a personal collection of recipes and home cooking knowledge**.
 >
 > The central visual should be an open recipe book surrounded by ingredients, cooking utensils and objects associated with preparing and sharing food at home.
@@ -76,7 +76,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Docket — Personal ToDo & Task Management
-@docs/reference-data/docket/Docket_Landingpage_Wide.png
+@docs/design/landing-pages/Docket_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Docket, a calm personal task and ToDo management application**.
 >
 > The central visual should be a neatly organised personal task list or notebook, surrounded by a small collection of everyday objects representing things that need to be remembered, planned and completed.
@@ -97,7 +97,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Gallery — Personal Photos & Videos
-@docs/reference-data/gallery/Gallery_Landingpage_Wide.png
+@docs/design/landing-pages/Gallery_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Gallery, a personal database for photographs and videos**.
 >
 > The central visual should be a small collection of colourful photographs or framed images arranged in an elegant gallery-style composition, accompanied by a simple camera and a subtle video-recording cue.
@@ -120,7 +120,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Dossier — Professional Portfolio & CV
-@docs/reference-data/dossier/Dossier_Landingpage_Wide.png
+@docs/design/landing-pages/Dossier_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Dossier, a personal professional portfolio and CV management application**.
 >
 > The central visual should be an elegant professional dossier or collection of documents, representing a comprehensive record of a person's career. Around it, integrate subtle visual elements representing **employment history, professional training, certifications, qualifications, skills and career achievements**.
@@ -139,7 +139,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Verse — Poems & Poetry
-@docs/reference-data/verse/Verse_Landingpage_Wide.png
+@docs/design/landing-pages/Verse_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Verse, a personal collection of poems and poetry**.
 >
 > The central visual should be an open poetry notebook or collection of pages, representing poems collected and preserved over many years. Around it, subtly incorporate imagery suggesting **Christmas rhymes, birthday poems, love poems, family memories and personal writing**.
@@ -160,7 +160,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Songbook — Songs & Lyrics
-@docs/reference-data/songbook/Songbook_Landingpage_Wide.png
+@docs/design/landing-pages/Songbook_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Songbook, a personal collection of songs, lyrics and shared musical traditions**.
 >
 > The central visual should be an open songbook or collection of music pages, surrounded by objects representing the experience of singing and sharing songs. Include subtle musical elements such as a **guitar, microphone, musical notes, a small gathering of people suggested through simplified silhouettes, and pages of song lyrics**.
@@ -181,7 +181,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Logbook — Sport & Activity Tracker
-@docs/reference-data/logbook/Logbook_Landingpage_Wide.png
+@docs/design/landing-pages/Logbook_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Logbook, a personal sports and activity tracking application**.
 >
 > The central visual should be a personal activity log or journal, surrounded by a cohesive collection of outdoor and fitness equipment representing different activities. Include visual cues for **climbing, hiking, running, cycling, skiing, snowboarding and other outdoor activities**, with particular emphasis on an active adventurous lifestyle.
@@ -202,7 +202,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Relay — Social Media Aggregator
-@docs/reference-data/relay/Relay_Landingpage_Wide.png
+@docs/design/landing-pages/Relay_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Relay, a personal application that collects and brings together information from multiple social media platforms**.
 >
 > The central visual should represent a **stream of information being collected and relayed into one organised destination**. Show several distinct but abstract sources feeding into a central collection point, then continuing as a clean unified stream.
@@ -225,7 +225,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Tasting — Tasting & Reviews
-@docs/reference-data/tasting/Tasting_Landingpage_Wide.png
+@docs/design/landing-pages/Tasting_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Tasting, a personal collection of tasting experiences and reviews**.
 >
 > The central visual should be an elegant tasting table or tasting notebook surrounded by a carefully selected variety of tasting subjects. Include **beer, wine, cheese, coffee, chocolate, tea and food** as visually distinct but harmoniously connected elements, reflecting that the application can grow beyond beer into many kinds of tasting experiences.
@@ -246,7 +246,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Meeple — Board Games
-@docs/reference-data/meeple/Meeple_Landingpage_Wide.png
+@docs/design/landing-pages/Meeple_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Meeple, a personal collection and tracking application for board games**.
 >
 > The central visual should be a carefully arranged collection of **board game components**, representing games owned, played and rated. Include a stylised board, colourful meeple pieces, dice, cards, tokens, pawns and a few stacked game boxes or game components.
@@ -267,7 +267,7 @@ Wide-format prompts for the personal applications in the app suite.
 
 
 ## x. Voyage — Trip Planner
-@docs/reference-data/voyage/Voyage_Landingpage_Wide.png
+@docs/design/landing-pages/Voyage_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Voyage, a personal trip planning and travel companion application**.
 >
 > The central visual should be a **travel map and an unfolding journey**, with a route connecting several destinations. Around the route, integrate objects representing the different aspects of planning and experiencing a trip: **suitcase, passport, camera, map, travel documents, packing items, accommodation, transport and memorable experiences**.

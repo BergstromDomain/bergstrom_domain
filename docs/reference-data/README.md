@@ -25,9 +25,9 @@ PROD once BergstromDomain is deployed there.
   `source/`. The logic and its specs are in `ReferenceDataLoader`
   (`app/services/reference_data_loader.rb`); a rehearsal is recorded in
   `docs/test-results/reference-load-<date>.md`.
-* **After that PROD deployment step is done**: this folder (and the note above) can be
-  archived — see `docs/context-prompts/active/Feature_-_User_Guide.md`'s sibling convention in
-  `docs_organization` for how this repo marks planning docs as historical once done.
+* **After that PROD deployment step is done**: this folder stays, since `reference:load` reads it.
+  It holds only reference data: each app's landing image is in `docs/design/landing-pages/`, and
+  Dossier's organisation logos are in the git-ignored `docs/private/Dossier/logos/`.
 
 ## Format: one CSV per reference-data type, grouped by app
 

@@ -1,9 +1,9 @@
 # TASK
 * Placeholder only — capture the idea and open questions now so nothing gets lost, but this is
   explicitly **not** being designed or built yet. Several more features/apps are planned before
-  the first PROD deployment (see `Deployment_-_PROD_Readiness.md`), and DORA metrics are
+  the first PROD deployment (see `BergstromDomain_Deployment_Readiness.md`), and DORA metrics are
   meaningless without real deployments happening — there's nothing to measure yet.
-* Revisit once `Deployment_-_PROD_Readiness.md`'s "No CI/CD deploy step exists yet" gap is
+* Revisit once `BergstromDomain_Deployment_Readiness.md`'s "No CI/CD deploy step exists yet" gap is
   closed (i.e. once `bin/kamal deploy` or equivalent is actually wired into CI/CD) — that's the
   real prerequisite, not a specific calendar date.
 
@@ -39,7 +39,7 @@
   * **Against/complication**: Change Failure Rate and MTTR need something Deployment Frequency
     and Lead Time don't — a way to mark a specific deployment as *failed* and track when an
     incident started/resolved. That likely depends on error tracking / incident monitoring,
-    which `Deployment_-_PROD_Readiness.md` also lists as not set up yet ("No error tracking
+    which `BergstromDomain_Deployment_Readiness.md` also lists as not set up yet ("No error tracking
     (Sentry/Honeybadger/etc.), uptime monitoring, or log aggregation configured yet"). So this
     might end up being two-phase: Deployment Frequency + Lead Time first (only needs CI/CD +
     git data), Change Failure Rate + MTTR later (needs monitoring infra to exist first).

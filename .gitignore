@@ -42,5 +42,8 @@ config/build_info.yml
 # Evidence storyboards (spec/support/evidence.rb) — for manual testing, not kept
 /docs/test-results/*/evidence/
 
+# Private career/CV notes (docs/context-prompts/active/Dossier_App.md Part 1) — never commit
+/docs/private/
+
 # Claude Code worktrees (agent/eval isolation); .env is copied in via .worktreeinclude
 /.claude/worktrees/
