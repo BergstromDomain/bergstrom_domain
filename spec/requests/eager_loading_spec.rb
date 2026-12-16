@@ -684,10 +684,13 @@ RSpec.describe "Eager loading", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Leaves Bullet switched off again after the block" do
+    it "Leaves Bullet as it was before the block (off, or on in BULLET_REPORT mode)" do
+      was_enabled = Bullet.enable?
+
       without_n_plus_one_queries { nil }
 
-      expect(Bullet.enable?).to be(false)
+      expect(Bullet.enable?).to be(was_enabled)
+      expect(Bullet.enable?).to be(false) unless BulletReport.recording?
     end
 
     it "Loads the Timeline and Engagement pages with split cards, career breaks and bench without N+1 or unused eager loading" do

@@ -41,6 +41,8 @@ bundle exec rspec spec/models/event_spec.rb:42               # single example at
 bundle exec rspec --exclude-pattern "spec/features/**/*_spec.rb"  # everything but system tests
 bundle exec rspec spec/features/                             # system tests only (Capybara + Chrome)
 COVERAGE=1 bundle exec rspec                                  # enforce SimpleCov 90% minimum
+BULLET_REPORT=tmp/bullet.jsonl bundle exec rspec spec/requests  # Bullet on (not raising) in request +
+                            # non-JS feature specs; every N+1/unused eager load → one JSON line (spec/support/bullet_helpers.rb)
 
 bin/rubocop                # lint (rubocop-rails-omakase base + .rubocop_todo.yml)
 bin/rubocop -A              # autocorrect
