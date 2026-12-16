@@ -83,6 +83,7 @@ One row per source data row, in source order. Nothing else.
 ```
 
 - `line` is the physical line number in the file (the header is line 1).
+- `table` (optional) is the model's table; `reference:load` writes it on every row.
 - `decision` is one of `create`, `skip_exists`, `update`, `soft_delete`, `refuse`. Never a hard delete.
 - `create` and `update` carry `attrs` as they will be saved (after normalisation). `update` and
   `soft_delete` carry `existing_id`, and `update` carries `old` for every field in `attrs`.

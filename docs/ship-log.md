@@ -9,3 +9,4 @@ blocks, compared with the blocks shipped before 3a (PR #145 onwards, from GitHub
 
 | Date | PR | Block | Minutes to push | CI failures after push | pr-test-analyzer (blocking fixed / not fixed) | silent-failure-hunter (critical fixed / not fixed) | test-code-reviewer (blocking fixed / not fixed) | persona-permission-auditor (blocking fixed / not fixed) | Hook 5 sent back (spec then written?) | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-16 | #163 | Step 3d PR A: data-import skill + import-verifier subagent | 12 (shipped with PR B) | 0 | 0 / 0 | 0 / 4 MEDIUM | — (no spec changes) | — (no controller changes) | — (no app code) | Evals 36/37; not-fixed findings in `docs/test-results/reference-load-2026-12-16.md` (F6–F9) |

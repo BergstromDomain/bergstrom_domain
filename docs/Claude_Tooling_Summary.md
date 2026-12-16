@@ -1,8 +1,8 @@
 # Claude Code Tooling: What's Installed
 
 Snapshot of the Claude Code skills, subagents and hooks available in this repo, as of
-**2026-12-15** (after step 3c: feature-plan, persona-permission-auditor, `intent.md` and the
-SessionStart context hook). The roadmap (what to build next, priorities,
+**2026-12-16** (after step 3d: the data-import skill and the import-verifier subagent, first used
+for the `reference:load` rehearsal). The roadmap (what to build next, priorities,
 reasons) lives in `docs/context-prompts/active/Develop_Skills.md`; this file only records what
 exists today.
 
@@ -12,8 +12,8 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 
 | Area | Count | Where |
 |---|---|---|
-| Project skills | 5 | `.claude/skills/<name>/` (all tracked) |
-| Subagents | 5 | `.claude/agents/` (`ci-runner`, `pr-test-analyzer`, `silent-failure-hunter`, `test-code-reviewer`, `persona-permission-auditor`) |
+| Project skills | 6 | `.claude/skills/<name>/` (all tracked) |
+| Subagents | 6 | `.claude/agents/` (`ci-runner`, `pr-test-analyzer`, `silent-failure-hunter`, `test-code-reviewer`, `persona-permission-auditor`, `import-verifier`) |
 | Hook scripts | 4 | `.claude/hooks/protect-files.sh`, `.claude/hooks/rubocop-on-edit.sh`, `.claude/hooks/spec-with-code.sh`, `.claude/hooks/session-context.sh` |
 | Hookify rules | 12 | `.claude/hookify.*.local.md` |
 
@@ -25,6 +25,7 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 | `ship-block` | Ships finished work: feature branch, valid commit message, merge `origin/main`, `ci-runner` runs exactly what CI runs, `pr-test-analyzer` + `silent-failure-hunter` (+ `test-code-reviewer` when `spec/` changed) review the diff in parallel (gaps 8–10, CRITICAL and test-code BLOCKING fixed before push, the rest in the PR body), per-persona manual test checklist, push, PR title/body. After merge: confirm, mark Done in plan doc, memory, ship log, branch cleanup. | 1. Ship. 2. After the merge. | `scripts/ci_local.sh`, `docs/ship-log.md` | 6 cases, 39 graders | 38/39 ² | PR #148, 2026-12-13; subagents: step 3a PR B |
 | `test-case-design` | Before code: full test list (Happy / Negative / Alternative / Edge × CRUD × every persona). After green: `test-code-reviewer` checks the spec code (BLOCKING fixed), then white-box review to >95% coverage per changed file, with the new white-box specs reviewed too. | 1. Black-box design → stop for review. 2. Test-code review, then white-box review. | `scripts/coverage_gaps.rb` (warns on partial/stale coverage), `references/test-design-template.md` | 6 cases, 38 graders | 38/38 ³ | PR #148, 2026-12-13; reviewer: step 3b PR B |
 | `feature-plan` | Plans a feature or defect before code: works out Feature or Defect (a new app goes to new-app-scaffold), gathers related docs, code and specs, fills every section of the Feature or Defect template in `docs/context-prompts/active/`, adds the `# PERMISSIONS` matrix (each action × the 10 personas, with a Today column from `persona-permission-auditor`), writes numbered offline questions. After the gate: records the answers, writes `intent.md`, hands over to test-case-design. Never changes `app/`, `spec/`, `config/` or `db/`. | 1. Plan → stop at gate. 2. After the gate: answers, `intent.md`. | `evals/_fixtures/cuisines_permissions_spec.rb` (auditor eval seed) | 6 cases (3 skill, 3 auditor), 33 graders | 33/33 ⁴ | Step 3c PR B |
+| `data-import` | Operator imports from files (rake task or runner script, never the shared test DB, never PROD from a session): source copied into a new work folder, `manifest.json`, `pg_dump -Fc` backup, dry run → `plan.json` with one decision per row (create / skip_exists / update or soft_delete only where marked / refuse), `import-verifier` pre check, Nik's OK per block, preflight (backup, plan, clean verifier report, approval, snapshot), apply one block per transaction through the models, `log.json` with every saved ID, verifier post check, `check.md`, re-run = 0 creates. | Steps 1–9, stops for Nik's OK per block. | `scripts/backup.rb`, `scripts/db_state.rb` (read-only snapshot/diff/rows), `scripts/preflight.rb`, `references/formats.md`, `references/lessons.md` (18 rules from the Dossier imports) | 6 cases (3 skill, 3 verifier), 37 graders | 36/37 ⁵ | Step 3d PR A; first use: `reference:load` rehearsal, `docs/test-results/reference-load-2026-12-16.md` |
 | `uat-feedback` | Turns manual-testing notes and Bullet N+1 traces into one numbered, triaged round per app (Bug / Polish / Change / Perf / Needs you / No action), with questions and commit groups; then fixes the batch spec-first and hands over to ship-block. | 1. Triage → write `docs/test-results/<app>/round-N.md` → stop for OK. 2. Fix. | `references/round-template.md` | 3 cases, 23 graders | 23/23 | PR #148, 2026-12-13 |
 ¹ Both misses were grader/sandbox issues (subagents in worktrees couldn't run specs: the test DB
 needs `DB_PASSWORD` from the git-ignored `.env`), not skill faults. Fixed in step 3a: the
@@ -56,6 +57,14 @@ weak-or-wrong-persona 6/6, clean-spec 5/5 (reviewer `BLOCKING: 0`); the original
 file through a general-purpose agent, because a subagent type created mid-session isn't registered
 until later; that doesn't happen in a new session.
 
+⁵ Step 3d, 2026-12-16, one run per case: verifier cases 17/18, skill cases 19/19. The verifier
+cases ran from the main session with the registered `import-verifier` type; the skill cases each
+ran in a worktree agent that called the verifier itself. The one miss (verifier-db-mismatch 04) was a
+grader too narrow: besides the two planted faults, the verifier also raised the created-count
+mismatch caused by the unlogged row, which the BLOCKING rules ask for; the grader now allows it. In
+use, the verifier checked the `reference:load` rehearsal's 4 plans and 4 applied blocks (8 reports,
+0 BLOCKING).
+
 ### How the skills chain together
 
 ```
@@ -78,6 +87,7 @@ session scratchpad, not committed.
 | `pr-test-analyzer` | inherit | Bash, Read, Grep, Glob | Test gaps in `git diff origin/main...HEAD`, rated 1–10, with this repo's four sections, personas and Policy layers; `BLOCKING:` = gaps rated 8–10. | ship-block step 4b |
 | `silent-failure-hunter` | inherit | Bash, Read, Grep, Glob | Swallowed errors, broad `rescue`, unchecked `save`, hiding fallbacks, misleading flash; CRITICAL / HIGH / MEDIUM; `BLOCKING:` = CRITICAL. | ship-block step 4b |
 | `persona-permission-auditor` | inherit | Bash, Read, Grep, Glob | For each controller action in scope (`diff`, an app, named controllers, or the site): route, guard (public, sign-in, `require_admin`, `require_*_access`, `@policy.can_*?` checked in the action, `authorize_*!`), allowed and refused personas, and the specs for each; compared with a doc's permissions matrix. `BLOCKING:` = a write action without a guard, a `@policy` built but not checked in a write action (or a refusal that doesn't stop it), a guard contradicting the matrix. Fixed table + findings. | feature-plan (Today column); ship-block step 4b when controllers, routes, `Policy` or `AppPermission` changed; on request (go-live audit) |
+| `import-verifier` | inherit | Bash, Read, Grep, Glob | Independent check of a data-import work folder. Pre: re-reads the source itself and compares it with `manifest.json` and `plan.json` row by row (counts, keys, values, one allowed decision per row, updates/soft deletes only where marked, create collisions). Post: source vs `log.json` vs the database through `db_state.rb diff` (every logged record exists with its values, nothing unlogged in touched tables, side-table rows owned by logged records, no hard deletes). `BLOCKING:` per the 2026-12-15 decisions; fixed report with a GO/STOP or CONTINUE/STOP verdict. | data-import steps 4 and 8; on request |
 | `test-code-reviewer` | inherit | Bash, Read, Grep, Glob | Reviews the spec code itself against an 8-item checklist: JS waiting (sign-in race, native clicks, checks that read once), assertions, personas, data, FactoryBot, structure (exact section names), the test-DB connection pin (3a Part 2), switched-off tests. `BLOCKING:` = items 1–3 and 7. | test-case-design Phase 2; ship-block step 4b when `spec/` changed |
 
 The two reviewers are adapted from Anthropic's `pr-review-toolkit` v1.0.1 (Apache 2.0; licence in
