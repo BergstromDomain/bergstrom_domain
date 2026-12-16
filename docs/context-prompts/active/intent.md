@@ -1,7 +1,7 @@
 # Intent: Step 3c, planning before code and a permission check
 
 * **Updated:** 2026-12-15
-* **Plan doc:** `docs/context-prompts/active/Step_3c_plan.md` (local, untracked)
+* **Plan doc:** `docs/context-prompts/archive/Claude_Plan_Step_3c.md`
 * **Branch:** `feature/claude-session-context-hook` (PR A), then PR B
 
 ## Goal

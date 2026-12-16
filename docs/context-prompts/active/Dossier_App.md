@@ -229,7 +229,7 @@ fields.
   everything to Private (`restricted`)** — a CV holds phone numbers, addresses and possibly salary
   history. Public is opt-in per section for the portfolio page.
 - The app should have its own landing page, consistent with other apps' landing pages
-  (illustration prompt already exists: `Reference_App_Illustration_Prompts.md` › Dossier).
+  (illustration prompt already exists: `App_Landing_Page_Prompts.md` › Dossier).
 - The app should have a left nav bar, consistent with other apps (see Left Navbar block).
 - Follow the established design system (warm off-white palette, terracotta accent, Lucide icons, `.show-panel` / `.resource-form` conventions). **Deliberate departure:** exported documents (Word/PDF) and possibly the public portfolio page have their *own* styles, independent of the site design.
 - Buttons: use the existing `.btn`/`.btn-primary`/`.btn-secondary`/`.btn-danger`/`.btn-primary-action` classes — all resolve to the same blue, there is no color-coding by intent. Button text is always title case (every word capitalised, no exceptions for minor words). A button that navigates back to an index/parent page is labelled plain `Back`, not `Back to X`. See CLAUDE.md's "Buttons" note.

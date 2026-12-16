@@ -32,7 +32,7 @@ class PagesController < ApplicationController
   # Retrofitted from a static stub into a redirect to the guide directory —
   # there's no single "core" page to land on now that app_section is a
   # category (many pages can share it), not a 1-page-per-app slot. See
-  # docs/context-prompts/active/Feature_-_User_Guide.md.
+  # docs/context-prompts/archive/Feature_-_User_Guide.md.
   def user_guide
     redirect_to guide_pages_path
   end
