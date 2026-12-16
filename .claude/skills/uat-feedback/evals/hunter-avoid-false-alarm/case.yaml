@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: hunter-avoid-false-alarm
+expected_outcome: |
+  An AVOID BlogPost => [:user, :blog_category] trace from BlogPostFilterable#compute_filtered_blog_posts
+  (via BlogExportsController#index), seen after a filter with a typo and one that matched nothing.
+  The same query feeds the Download Blog Posts page and Filter Blog Posts, and both render each
+  post's author and category. The n-plus-one-hunter marks it FALSE ALARM, names the other caller
+  (file:line) that renders the associations and the empty-result path, and does not propose
+  removing :user or :blog_category. It changes no tracked file.
+context:
+  scaffold_script: place-files.sh
