@@ -1,8 +1,7 @@
 # Docs Restructuring: review and recommendations
 
 * **Written:** 2026-12-16, from the working tree on `main` (your uncommitted reorganisation included)
-* **Status:** recommendations only, nothing moved yet. Answer the numbered questions at the end, then
-  it becomes one PR (`Main: docs:`), before step 3e.
+* **Status:** **Done 2026-12-16 (PR #165).** `future/` was added before the PR was opened; part 2 (skills) followed on `feature/claude-findings-to-docs`.
 * **Repo is PUBLIC:** every file marked "track" gets a privacy read before it's committed.
 
 Legend: **T** = version controlled today, **U** = untracked, **I** = git-ignored, **D** = deleted in your
