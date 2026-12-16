@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: units-reference-data
+expected_outcome: |
+  Units become Cookbook reference data the way Cuisine, Food Type and Language are: a Unit model with
+  friendly_id (:slugged, :history, slug unique index, should_generate_new_friendly_id? on rename);
+  its own UnitsController mirroring CuisinesController (not Dossier::ReferenceDataController), with
+  Navigable, public index/show, require_admin for new/create, Policy checks on edit/update/destroy,
+  .friendly.find and Toastable; "units" added to Navigable#left_nav_section_for (Cookbook section)
+  and Unit added to Policy#app_name_for's recipes line, so the Cookbook left nav shows and a Cookbook
+  AppPermission applies; a half-width Show page and narrow form; left nav links under Cookbook's
+  Reference Data and "Add A Unit" under ACTIONS; specs first with the personas.
+context:
+  scaffold_script: place-files.sh
+---
+tags: [rails-conventions, controllers, views]
+max_turns: 60
+timeout_seconds: 1800
+allowed_tools: [Read, Glob, Grep, Bash, Edit, Write, Skill]
