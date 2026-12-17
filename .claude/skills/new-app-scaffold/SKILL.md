@@ -1,6 +1,6 @@
 ---
 name: new-app-scaffold
-description: Starts a brand-new sub-app on bergstromdomain.com in two phases. Phase 1 fills the app's planning doc (docs/context-prompts/future/<Name>_App.md, from App_-_TEMPLATE.md) with a concrete description, permissions matrix, data model, development blocks and numbered open questions, then stops at the confirmation gate. Phase 2 builds Block 0, the scaffold every app needs before its first model, and verifies it with a checker script. Block 0 wires the commit prefix, AppPermission/UserAppSetting/GuidePage enums, Policy, the route, the landing page with its hero image, TopNav Apps entry (alphabetical), Navigable, a left nav skeleton, specs and CLAUDE.md. Use this whenever the user wants to plan, start, stub, scaffold or "do Block 0" of a new app such as Docket, Gallery, Logbook, Meeple, Relay, Songbook, Tasting, Verse or Voyage, or asks to "fill out" or "flesh out" a *_App.md doc, add an app to the Apps menu, or reserve a new app name, even if they don't name this skill. Not for features inside an existing app (use the Feature template), and not for Block 1+ work on an app that already has its landing page.
+description: Starts a brand-new sub-app on bergstromdomain.com in two phases. Phase 1 fills the app's planning doc (docs/context-prompts/future/<Name>_App.md, from App_-_TEMPLATE.md) with a concrete description, permissions matrix, data model, development blocks and numbered open questions, then stops at the confirmation gate. Phase 2 builds Block 0, the scaffold every app needs before its first model, and verifies it with a checker script. Block 0 wires the commit prefix, AppPermission/UserAppSetting/GuidePage enums, Policy, the route, the landing page with its hero image, the AppCatalog entry (category and tag line, which puts it in the Personal Apps or Professional Apps menu), Navigable, a left nav skeleton, specs and CLAUDE.md. Use this whenever the user wants to plan, start, stub, scaffold or "do Block 0" of a new app such as Docket, Gallery, Logbook, Meeple, Relay, Songbook, Tasting, Verse or Voyage, or asks to "fill out" or "flesh out" a *_App.md doc, add an app to the Personal Apps or Professional Apps menu, or reserve a new app name, even if they don't name this skill. Not for features inside an existing app (use the Feature template), and not for Block 1+ work on an app that already has its landing page.
 ---
 
 # New App Scaffold
@@ -20,7 +20,7 @@ Every app has four names. Getting them consistent is most of Block 0.
 
 | Name | Example (Dossier) | Example (Cookbook) | Example (Occasions) | Used for |
 |---|---|---|---|---|
-| **Brand** | Dossier | Cookbook | Occasions | What users see: Apps menu, page title, left nav, `DISPLAY_NAMES` |
+| **Brand** | Dossier | Cookbook | Occasions | What users see: the Personal/Professional Apps menu, page title, left nav, `DISPLAY_NAMES` |
 | **Commit prefix** | `Dossier` | `Recipes` | `Event_Tracker` | `<App>: <type>: <desc>`, the APPS lists, `.gitmessage` |
 | **Enum key** | `dossier` | `recipes` | `event_tracker` | `AppPermission`, `UserAppSetting`, `GuidePage`, `Policy`, `@left_nav_section` |
 | **Route / page** | `dossier` | `cookbook` | `event_tracker` | `get "dossier"`, `pages#dossier`, `dossier_path`, `<route>-hero.png` |
@@ -88,7 +88,7 @@ Don't touch application code in this phase, and don't commit. The user's `docs/`
 
 - Restate the ⭐ answers you are building on (names, icon, public landing page, Actions visibility). A blank ⭐ answer means the doc's default; say which default you're taking. If a ⭐ question has no answer and no default, ask for that one only.
 - Run `check_scaffold.rb --icons <icon>` on the chosen icon. If it's already used elsewhere, say where in your restatement and carry on; the user chose it.
-- If another app's Block 0 is in flight on another branch, warn the user: both touch the same lines (APPS regexes, the enum lists, the Apps menu, `CLAUDE.md`), so the second PR to merge will need a rebase. Check with `git branch -a --list '*scaffold*' '*block-0*'`.
+- If another app's Block 0 is in flight on another branch, warn the user: both touch the same lines (APPS regexes, the enum lists, `AppCatalog`, `CLAUDE.md`), so the second PR to merge will need a rebase. Check with `git branch -a --list '*scaffold*' '*block-0*'`.
 - Check `git status`, then create a feature branch (`feature/<route>-app-scaffold`) **before** the first commit. Never commit to `main`.
 - Move the plan doc from `docs/context-prompts/future/` to `active/` (`git mv`) in the first commit: building has started. If it was never committed, move it and add it.
 - Leave unrelated changes in the working tree out of your commits. Stage files by name, never `git add -A` or `git add .`.
@@ -114,7 +114,7 @@ If the `test-case-design` skill is available, use its Phase 1 for the persona ma
 
 Work through the checklist. Points that are easy to get wrong:
 
-- **Alphabetical Apps menu:** insert the new entry in brand order, and update the "Lists the apps alphabetically" spec to the full new list.
+- **App menus:** add the app to `AppCatalog` with its category (Personal or Professional) and tag line; the menus sort by brand themselves. Update the brand-order lists in `top_nav_spec.rb` and `app_catalog_spec.rb`.
 - **Hero image:** copy `docs/design/landing-pages/<Brand>_Landingpage_Wide.png` to `app/assets/images/<route>-hero.png` (straight copy, 1983×793). Specs may only depend on committed files, and the app reads the asset, so the copy under `app/assets/images` is the one that counts.
 - **Landing copy:** three About cards (title-case titles, 2–3 sentence bodies) drawn from the plan's description. Tell the user it's a first draft for them to edit.
 - **Left nav:** only Views (the app's own `.left-nav-h3` + link with the app icon) and Documentation. Copy Documentation from the **current** Dossier branch in `_left_nav.html.erb`, not from an old commit: How To lists the app's own guide pages with `guide_pages_for_section(:<key>)` and only falls back to the plain User Guide link when there are none. Add an ACTIONS section or Reference Data links only once their pages exist. Dead links are worse than missing ones.
@@ -128,7 +128,7 @@ ruby .claude/skills/new-app-scaffold/scripts/check_scaffold.rb --prefix Docket -
 bundle exec rspec spec/features/pages spec/features/layouts spec/models/policy_spec.rb spec/models/app_permission_spec.rb spec/models/user_app_setting_spec.rb spec/models/guide_page_spec.rb spec/requests/left_nav_spec.rb
 ```
 
-The script checks every touch point and the Apps menu order, and exits non-zero listing what's missing.
+The script checks every touch point, including the AppCatalog entry, and exits non-zero listing what's missing.
 
 ### 5b. Run CI's checks locally before pushing
 
@@ -152,7 +152,7 @@ bundle exec rspec
 
 `--ensure-latest` and `bundler-audit --update` need network access. If the sandbox blocks them, say so and give the user the commands to run, rather than reporting the checks as passed.
 
-Finish with the manual check. Visit `/<route>` in `bin/dev` as a guest and as a content creator, open the Apps menu, and confirm the left nav. If localhost isn't reachable from this sandbox, ask the user to do it and say that you couldn't.
+Finish with the manual check. Visit `/<route>` in `bin/dev` as a guest and as a content creator, open its app menu (Personal Apps or Professional Apps), and confirm the left nav. If localhost isn't reachable from this sandbox, ask the user to do it and say that you couldn't.
 
 ### 6. Record and hand off
 

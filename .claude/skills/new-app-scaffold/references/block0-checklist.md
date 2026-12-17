@@ -33,7 +33,7 @@ The examples use **Docket**: prefix `Docket`, key `docket`, route `docket`, bran
 11. `app/controllers/concerns/navigable.rb`: add `return :docket if controller == "pages" && action == "docket"`.
     - If the app's controllers will live under a namespace (`Docket::`), also add `return :docket if controller_path.start_with?("docket/")`.
     - Otherwise add its controller names to the `case` in the block that creates them.
-12. `app/views/layouts/_top_nav.html.erb`: add `{ label: "Docket", path: docket_path }` to the Apps `items:` list **in alphabetical order of label**.
+12. `app/models/app_catalog.rb`: add `App.new(key: :docket, brand: "Docket", path_helper: :docket_path, category: :personal, tagline: "…")` to `APPS`. The category (`:personal` or `:professional`) and the tag line come from the plan's `Category:` and `Tag line:` lines; ask the user if either is missing. The top nav's Personal Apps / Professional Apps menus are built from this list, sorted by brand, so `_top_nav.html.erb` doesn't change.
 13. `app/views/layouts/_left_nav.html.erb`: add an `<% elsif @left_nav_section == :docket %>` branch. Copy the current `:dossier` branch's shape, minus its Actions and Reference Data:
     - a Views section with a `left-nav-docket-h3` heading and a link to `docket_path` with the app icon;
     - a divider;
@@ -43,7 +43,7 @@ The examples use **Docket**: prefix `Docket`, key `docket`, route `docket`, bran
 
 ## Landing page
 
-14. `app/views/pages/docket.html.erb`: a page header (`page-header--centered`, `h1.page-title`, `.page-header__subtitle`), then `render "shared/app_landing"` with `app_name:`, `hero_image: "docket-hero.png"` and three `about:` cards. No `<%# path %>` comment on line 1.
+14. `app/views/pages/docket.html.erb`: a page header (`page-header--centered`, `h1.page-title`, `.page-header__subtitle` containing `<%= AppCatalog.fetch(:docket).tagline %>`), then `render "shared/app_landing"` with `app_name:`, `hero_image: "docket-hero.png"` and three `about:` cards. No `<%# path %>` comment on line 1.
 15. `app/assets/images/docket-hero.png`: copy of `docs/design/landing-pages/Docket_Landingpage_Wide.png`. *(Checked for existence. If the source image is missing, tell the user. Don't substitute another app's hero.)*
 
 ## Specs (written first: Red)
@@ -51,11 +51,12 @@ The examples use **Docket**: prefix `Docket`, key `docket`, route `docket`, bran
 16. `spec/features/pages/docket_spec.rb`: new file, four sections, modelled on `spec/features/pages/dossier_spec.rb`:
     - **Happy:** heading and subtitle; the hero image renders through `[data-testid='app-landing']` with `alt='Docket preview'`; three About card titles; the left nav has the `left-nav-docket-h3` heading, a link back to `docket_path`, and a User Guide link.
     - **Negative:** the left nav shows no other app's links; Uno User sees no `left-nav-actions-h2`.
-    - **Alternative:** reachable from the Apps menu (`click_button "Apps"`, `click_link "Docket"`); reachable by Charlie.
+    - **Alternative:** reachable from its app menu (`click_button "Personal Apps"`, then `within("[data-testid='top-nav-personal-apps-menu']") { click_link href: docket_path }`; Professional Apps for a professional app); reachable by Charlie.
     - **Edge:** Gary Guest sees it without signing in (a Sign In link is present).
-17. `spec/features/layouts/top_nav_spec.rb`:
-    - add a "Shows 'Docket' link in the 'Apps' dropdown menu" example;
-    - update "Lists the apps alphabetically: …" so both the title and the `%w[…]` list include the new app in order.
+17. `spec/features/layouts/top_nav_spec.rb` and `spec/models/app_catalog_spec.rb`:
+    - add Docket, with its tag line, to the "Shows … in the 'Personal Apps' menu" shared example (or the Professional one);
+    - update every brand-order list that includes its category (`%w[Chronicle Cookbook Docket Occasions]` and the like) in both files, and the "exactly once" count in `app_catalog_spec.rb`;
+    - add its tag line to "Gives each app its landing page subtitle as its tag line".
 18. `spec/models/policy_spec.rb`: a `context "Docket (…)"` under `can_create?`:
     - guest false; app_user false; content_creator, admin and system_admin true;
     - a `docket` AppPermission override grants an app_user and revokes a content_creator;

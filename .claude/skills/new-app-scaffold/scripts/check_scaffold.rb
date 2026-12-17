@@ -109,11 +109,14 @@ check.call("#{route} keeps the left nav (skip_before_action except:)", "app/cont
 check.call("#{route} public (allow_unauthenticated_access) — skip if deliberately private", "app/controllers/pages_controller.rb", pc[/allow_unauthenticated_access only: %i\[([^\]]*)\]/, 1].to_s.split.include?(route))
 check.call("Navigable returns :#{key} for pages##{route}", "app/controllers/concerns/navigable.rb", read("app/controllers/concerns/navigable.rb").to_s.match?(/return :#{Regexp.escape(key)}\s+if controller == "pages" && action == "#{Regexp.escape(route)}"/))
 
-top = read("app/views/layouts/_top_nav.html.erb").to_s
-apps_block = top[/label: "Apps".*?items:(.*?)\]/m, 1].to_s
-labels = apps_block.scan(/label:\s*"([^"]+)"/).flatten
-check.call("Apps menu has #{brand} -> #{route}_path", "app/views/layouts/_top_nav.html.erb", apps_block.match?(/label:\s*"#{Regexp.escape(brand)}",\s*path:\s*#{Regexp.escape(route)}_path/))
-check.call("Apps menu alphabetical (#{labels.join(', ')})", "app/views/layouts/_top_nav.html.erb", !labels.empty? && labels == labels.sort_by(&:downcase))
+# The top nav's Personal Apps and Professional Apps menus are built from
+# AppCatalog (sorted by brand there), so the app needs an entry with its
+# category and tag line, and its landing page reads the tag line back.
+catalog = read("app/models/app_catalog.rb").to_s
+entry = catalog[/App\.new\(key: :#{Regexp.escape(key)}\b.*?\)/m].to_s
+check.call("AppCatalog entry :#{key} (brand #{brand}, #{route}_path)", "app/models/app_catalog.rb", entry.include?(%(brand: "#{brand}")) && entry.include?("path_helper: :#{route}_path"))
+check.call("AppCatalog :#{key} has a category (:personal or :professional)", "app/models/app_catalog.rb", entry.match?(/category: :(personal|professional)\b/))
+check.call("AppCatalog :#{key} has a tag line", "app/models/app_catalog.rb", entry.match?(/tagline: "[^"]+"/))
 left = read("app/views/layouts/_left_nav.html.erb").to_s
 check.call("left nav branch :#{key}", "app/views/layouts/_left_nav.html.erb", left.match?(/@left_nav_section == :#{Regexp.escape(key)}\b/))
 check.call("left nav h3 testid left-nav-#{route}-h3", "app/views/layouts/_left_nav.html.erb", left.include?("left-nav-#{route}-h3"))
@@ -122,6 +125,7 @@ check.call("left nav How To lists guide_pages_for_section(:#{key})", "app/views/
 view = read("app/views/pages/#{route}.html.erb")
 check.call("landing view exists", "app/views/pages/#{route}.html.erb", !view.nil?)
 check.call("landing view uses shared/app_landing with #{route}-hero.png", "app/views/pages/#{route}.html.erb", view.to_s.include?("shared/app_landing") && view.to_s.include?("#{route}-hero.png"))
+check.call("landing view subtitle is AppCatalog.fetch(:#{key}).tagline", "app/views/pages/#{route}.html.erb", view.to_s.include?("AppCatalog.fetch(:#{key}).tagline"))
 check.call("no <%# path %> comment on line 1", "app/views/pages/#{route}.html.erb", !view.nil? && !view.lines.first.to_s.start_with?("<%#"))
 check.call("hero image exists", "app/assets/images/#{route}-hero.png", File.exist?(File.join(ROOT, "app/assets/images/#{route}-hero.png")))
 
