@@ -63,6 +63,24 @@ input, button, textarea, select {
   --color-primary-dark:        #1d4ed8;   /* primary hover                   */
   --color-primary-text:        #ffffff;   /* text on primary backgrounds     */
 
+  /* --- Buttons by role (Back/Edit/Cancel = secondary, Delete = danger) --- */
+  --color-btn-secondary-bg:     var(--color-primary);
+  --color-btn-secondary-hover:  var(--color-primary-dark);
+  --color-btn-secondary-text:   var(--color-primary-text);
+  --color-btn-secondary-border: var(--color-primary);
+  --color-btn-danger-bg:        var(--color-primary);
+  --color-btn-danger-hover:     var(--color-primary-dark);
+  --color-btn-danger-text:      var(--color-primary-text);
+
+  /* --- Left nav (its own tokens: it can be light while the top bar is dark) --- */
+  --color-leftnav-bg:           #2d3a4a;
+  --color-leftnav-text:         #f9fafb;
+  --color-leftnav-heading:      rgba(255, 255, 255, 0.75);
+  --color-leftnav-muted:        rgba(255, 255, 255, 0.5);
+  --color-leftnav-active-bg:    rgba(255, 255, 255, 0.08);
+  --color-leftnav-active-text:  #ffffff;
+  --color-leftnav-divider:      rgba(255, 255, 255, 0.08);
+
   /* --- Content area — warm light palette --- */
   --color-bg:                  #faf8f5;   /* warm off-white page background  */
   --color-surface:             #ffffff;   /* card / input surfaces           */
@@ -156,6 +174,7 @@ input, button, textarea, select {
   --shadow-xs:                 0 1px 2px rgba(44, 40, 37, 0.06);
   --shadow-sm:                 0 2px 6px rgba(44, 40, 37, 0.08);
   --shadow-md:                 0 4px 16px rgba(44, 40, 37, 0.10);
+  --shadow-popover:            0 4px 12px rgb(0 0 0 / 12%);
 }
 
 
@@ -515,7 +534,7 @@ code, pre {
    ========================================================================== */
 
 .left-nav {
-  background-color: var(--color-nav-sidebar-bg);
+  background-color: var(--color-leftnav-bg);
   width: 220px;
   height: 100vh;
   padding: var(--space-md) 0;
@@ -531,7 +550,7 @@ code, pre {
   align-items: center;
   background: none;
   border: none;
-  color: var(--color-nav-text);
+  color: var(--color-leftnav-text);
   cursor: pointer;
 }
 
@@ -551,7 +570,7 @@ code, pre {
 
 .left-nav__restore:hover,
 .left-nav__collapse:hover {
-  color: var(--color-nav-text-active);
+  color: var(--color-leftnav-active-text);
 }
 
 /* .site-shell--nav-collapsed (see application.html.erb/left_nav_controller.js)
@@ -588,7 +607,7 @@ code, pre {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--color-leftnav-heading);
   margin: var(--space-md) 0 0 0;  /* was 0 top — add large top margin */
 }
 
@@ -642,7 +661,7 @@ code, pre {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-nav-muted);
+  color: var(--color-leftnav-muted);
   opacity: 0.7;
   margin: var(--space-xs) 0 0 0;
 }
@@ -659,7 +678,7 @@ code, pre {
   align-items: center;
   gap: 8px;
   padding: var(--space-xs) var(--space-md) var(--space-xs) calc(var(--space-md) + 36px);  /* was +24px */
-  color: var(--color-nav-text);
+  color: var(--color-leftnav-text);
   text-decoration: none;
   font-size: 0.85rem;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -674,8 +693,8 @@ code, pre {
 
 .left-nav-link:hover,
 .left-nav-link:focus {
-  background-color: var(--color-nav-hover);
-  color: var(--color-nav-text-active);
+  background-color: var(--color-leftnav-active-bg);
+  color: var(--color-leftnav-active-text);
 }
 
 .left-nav-link:hover svg,
@@ -686,7 +705,7 @@ code, pre {
 /* Divider between sections */
 .left-nav-divider {
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--color-leftnav-divider);
   margin: var(--space-sm) var(--space-md);
 }
 
@@ -901,28 +920,28 @@ code, pre {
 }
 
 .btn-secondary {
-  background-color: var(--color-primary);
-  color: var(--color-primary-text);
-  border-color: var(--color-primary);
+  background-color: var(--color-btn-secondary-bg);
+  color: var(--color-btn-secondary-text);
+  border-color: var(--color-btn-secondary-border);
   box-shadow: var(--shadow-xs);
 }
 
 .btn-secondary:hover {
-  background-color: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-  color: var(--color-primary-text);
+  background-color: var(--color-btn-secondary-hover);
+  border-color: var(--color-btn-secondary-border);
+  color: var(--color-btn-secondary-text);
 }
 
 .btn-danger {
-  background-color: var(--color-primary);
-  color: var(--color-primary-text);
-  border-color: var(--color-primary);
+  background-color: var(--color-btn-danger-bg);
+  color: var(--color-btn-danger-text);
+  border-color: var(--color-btn-danger-bg);
 }
 
 .btn-danger:hover {
-  background-color: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-  color: var(--color-primary-text);
+  background-color: var(--color-btn-danger-hover);
+  border-color: var(--color-btn-danger-hover);
+  color: var(--color-btn-danger-text);
 }
 
 /* The "|" separator between button groups */
@@ -2089,7 +2108,7 @@ textarea.form-control {
 .show-panel--info {
   display: flex;
   gap: var(--space-sm);
-  background-color: var(--color-info-bg, #eff6ff);
+  background-color: var(--color-info-light);
   border-color: var(--color-primary);
   font-size: 0.9rem;
   line-height: 1.6;
@@ -2148,7 +2167,7 @@ textarea.form-control {
 
 /* ── Email verification icons ─────────────────────────────────────── */
 .email-verified {
-  color: var(--color-success, #16a34a);
+  color: var(--color-success);
   display: inline-flex;
   align-items: center;
   margin-left: var(--space-2xs);
@@ -3592,7 +3611,7 @@ textarea.form-control {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow-popover);
 }
 
 .info-tip:hover .info-tip__text,
