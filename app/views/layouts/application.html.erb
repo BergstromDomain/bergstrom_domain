@@ -12,7 +12,7 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
+  <body data-theme="<%= app_theme %>">
     <div class="site-shell<%= ' site-shell--nav-collapsed' if Current.session && !Current.session.left_nav_visible? %>"
          data-controller="left-nav"
          data-left-nav-toggle-visibility-url-value="<%= toggle_visibility_left_nav_path %>"
