@@ -39,7 +39,10 @@ Each rule says why, and where the repo already does it right. Copy those.
 3. **Backfill before NOT NULL.** On a table that has rows: add the column nullable, fill it in SQL,
    then `change_column_null`. A constant default is the exception: `add_column ..., null: false,
    default: <constant>` is instant and safe in PostgreSQL 11+. Never add NOT NULL to a column the
-   running code doesn't write yet (old code inserting rows would fail): set it in a later deploy.
+   running code doesn't write yet (old code inserting rows would fail): set it in a later deploy,
+   whose migration first re-runs the backfill for rows the old version wrote meanwhile. Until then
+   the model makes it required: it sets a derived value in `before_validation` (not `before_save`,
+   which runs after validation) and validates its presence.
 4. **Foreign keys and indexes.** `add_reference ... foreign_key: true` (indexed by default), and
    choose `on_delete` deliberately. A column you filter or sort by gets an index.
 5. **A unique index behind every uniqueness validation**, with the same scope and the same case
