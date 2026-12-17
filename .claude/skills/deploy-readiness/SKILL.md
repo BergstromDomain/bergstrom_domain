@@ -73,6 +73,10 @@ you looked at in this run**, and the deploy itself stays with Nik.
    - What `bin/docker-entrypoint` runs on every start (`db:prepare` seeds a new database), and what
      `db/seeds.rb` does when `Rails.env.production?`.
    - Placeholders: `example.com`, `192.168.0.1`, `localhost:5555`, `your-user`.
+   - Don't take a path for granted because config mentions it: the health check Kamal's proxy
+     waits for (`/up`) must be routed in `config/routes.rb` (`bin/rails routes | grep up`), and
+     every system tool the app shells out to at runtime (headless Chrome for PDFs, libvips) must be
+     installed by the `Dockerfile`.
 4. **Look beyond the checklist.** Skim `config/environments/production.rb`, `config/deploy.yml`,
    `Dockerfile`, `bin/docker-entrypoint`, `config/recurring.yml` and the ToDos/Defect files under
    `docs/context-prompts/active/` for anything that would break or expose production and has no
