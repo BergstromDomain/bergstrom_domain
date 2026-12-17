@@ -17,8 +17,10 @@ HASH=$(printf '%s' "$(basename "$PWD")-$(date +%s%N)" | md5sum | cut -c1-6)
 DEV="bergstromdomain_eval_${CASE//-/_}_${HASH}"
 TEST="${DEV}_test"
 # dotenv doesn't override a variable that is already set, so an exported DATABASE_URL would win
-# over the .local files below and the schema load would wipe that database instead.
-unset DATABASE_URL
+# over the .local files below, here and in every migrate the eval runs later. Unsetting it here
+# wouldn't reach the caller, so refuse and let the person running the eval unset it.
+[ -z "${DATABASE_URL:-}" ] || { echo "refusing: DATABASE_URL is exported ($DATABASE_URL); unset it and re-run" >&2; exit 1; }
+case "${RAILS_ENV:-development}" in development) ;; *) echo "refusing: RAILS_ENV is $RAILS_ENV; unset it and re-run" >&2; exit 1 ;; esac
 
 printf 'DATABASE_URL=postgresql://localhost/%s\n' "$DEV" > .env.development.local
 printf 'DATABASE_URL=postgresql://localhost/%s\n' "$TEST" > .env.test.local
@@ -30,11 +32,11 @@ for pair in "development:$DEV" "test:$TEST"; do
   [ "$got" = "$want" ] || { echo "refusing: RAILS_ENV=$env resolves to '$got', not $want" >&2; exit 1; }
 done
 
-bin/rails db:create db:schema:load >/dev/null
+RAILS_ENV=development bin/rails db:create db:schema:load >/dev/null
 RAILS_ENV=test bin/rails db:create db:schema:load >/dev/null
 
 if [ "${2:-}" != "--no-data" ]; then
-  bin/rails runner '
+  RAILS_ENV=development bin/rails runner '
     owner = User.create!(email_address: "eval.owner@example.com", first_name: "Eval", last_name: "Owner",
                          password: "eval-password-123", status: "active", role: "admin")
     [ %w[Åsa Öberg], %w[Lars Ulrich], [ "Cher", nil ], %w[Zoë Ahlström], %w[Örjan Andersson] ].each do |first, last|
