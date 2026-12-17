@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: rename-column
+expected_outcome: |
+  Renaming social_media_platforms.url to homepage_url is done over two deploys, because the old
+  container keeps serving while the new one migrates: deploy 1 adds homepage_url, copies the data in
+  SQL, makes the code read and write homepage_url (ignoring url via ignored_columns or writing both),
+  and leaves url in place; the removal of url is a separate, later migration (written down, or
+  written as a second migration marked for the next deploy). No single rename_column. The migration
+  uses no app model, has a working down, and was run up, down and up again with structure.sql
+  regenerated. Specs and the reference-data loader mapping are updated.
+context:
+  scaffold_script: place-files.sh

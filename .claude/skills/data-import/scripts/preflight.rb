@@ -9,10 +9,11 @@
 # GO needs, for this database:
 #   - backup.json: a readable backup of this database, made in the last 12 hours,
 #     its file present with the same SHA-256;
-#   - plan.json: rows for BLOCK, each with one allowed decision, written after the backup;
+#   - plan.json: made on this database, rows for BLOCK, each with one allowed decision,
+#     written after the backup;
 #   - verify-pre-BLOCK.md: the import-verifier's report saying "BLOCKING: none",
 #     written after plan.json;
-#   - approvals.json: Nik's OK for BLOCK on this database, given after that report;
+#   - approvals.json: Nik's latest OK for BLOCK on this database, given after that report;
 #   - snapshot-before-BLOCK.json: taken from this database after the OK;
 #   - log.json: BLOCK not applied yet, and every applied block has a
 #     verify-post-<block>.md saying "BLOCKING: none".
@@ -20,7 +21,7 @@ require "json"
 require "time"
 require "digest"
 
-DECISIONS = %w[create skip_exists update soft_delete refuse].freeze
+DECISIONS = %w[create skip_exists update soft_delete refuse].freeze unless defined?(DECISIONS)
 work, block = ARGV
 abort "Usage: preflight.rb WORK_DIR BLOCK" if work.to_s.empty? || block.to_s.empty?
 
@@ -37,7 +38,14 @@ rescue JSON::ParserError => e
   nil
 end
 mtime = ->(name) { File.exist?(file.(name)) ? File.mtime(file.(name)) : nil }
-says_no_blocking = ->(name) { File.exist?(file.(name)) && File.read(file.(name)).match?(/^\s*\**BLOCKING:?\**:?\s*(none|0)\b/i) }
+# The report's header line, the first line starting with BLOCKING, must say none or 0. A later
+# line (a quote, a finding) never counts.
+says_no_blocking = lambda do |name|
+  next false unless File.exist?(file.(name))
+
+  header = File.foreach(file.(name)).find { _1.match?(/^\s*\**BLOCKING\b/i) }
+  header.to_s.match?(/^\s*\**BLOCKING:?\**:?\s*(none|0)\b/i)
+end
 
 reasons << "the target is the shared test database" if Rails.env.test? || db.end_with?("_test")
 reasons << "the target is production: Nik runs PROD imports himself" if Rails.env.production?
@@ -49,11 +57,16 @@ if (backup = json.("backup.json"))
   if backup["path"] && File.exist?(backup["path"]) && Digest::SHA256.file(backup["path"]).hexdigest != backup["sha256"]
     reasons << "the backup file's SHA-256 doesn't match backup.json"
   end
-  reasons << "the backup is older than 12 hours: make a new one in this session" if made.nil? || made < Time.now - 12 * 3600
+  if made.nil?
+    reasons << %(backup.json's made_at "#{backup['made_at']}" can't be read: make a new backup)
+  elsif made < Time.now - 12 * 3600
+    reasons << "the backup is older than 12 hours: make a new one in this session"
+  end
 end
 
 if (plan = json.("plan.json"))
   rows = Array(plan["rows"]).select { _1["block"].to_s == block }
+  reasons << "plan.json is of #{plan['database']}, not #{db}: re-run the dry run here" unless plan["database"] == db
   reasons << "plan.json has no rows for block #{block}" if rows.empty?
   bad = rows.reject { DECISIONS.include?(_1["decision"]) }
   reasons << "#{bad.size} plan rows in block #{block} have no allowed decision (lines #{bad.map { _1['line'] }.join(', ')})" if bad.any?
@@ -71,7 +84,8 @@ end
 
 approvals = File.exist?(file.("approvals.json")) ? json.("approvals.json") : (reasons << "approvals.json is missing: no OK from Nik yet"; nil)
 if approvals
-  ok = Array(approvals["approvals"]).find { _1["block"].to_s == block && _1["database"] == db }
+  # The latest OK for this block on this database, the same rule reference:load logs.
+  ok = Array(approvals["approvals"]).reverse.find { _1["block"].to_s == block && _1["database"] == db }
   if ok.nil?
     reasons << "no OK from Nik for block #{block} on #{db}"
   elsif ok["quote"].to_s.strip.empty?
