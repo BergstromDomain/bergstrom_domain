@@ -42,10 +42,10 @@ RSpec.describe "Cookbook", type: :feature do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
-    it "Is reachable from the 'Apps' menu" do
+    it "Is reachable from the 'Personal Apps' menu" do
       visit root_path
-      click_button "Apps"
-      click_link "Cookbook"
+      click_button "Personal Apps"
+      within("[data-testid='top-nav-personal-apps-menu']") { click_link href: cookbook_path }
       expect(page).to have_current_path(cookbook_path)
     end
   end

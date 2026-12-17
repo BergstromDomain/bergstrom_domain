@@ -325,7 +325,13 @@ code, pre {
 .top-nav__links {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-lg);  /* was var(--space-sm); doubled for the two app menus */
+}
+
+@media (max-width: 48rem) {
+  .top-nav__links {
+    gap: var(--space-sm);
+  }
 }
 
 .top-nav__link {
@@ -411,6 +417,48 @@ code, pre {
 .dropdown__item--stub {
   color: var(--color-text-muted);
   cursor: default;
+}
+
+/* App menus (Personal Apps / Professional Apps): each item is the app's name
+   in bold with its tag line in italics underneath. The menu takes the
+   width that fits the longest one (up to 32rem, then they wrap). Below 48rem
+   the label drops "Apps" and the tag lines are hidden, leaving only the names. */
+.app-menu {
+  width: max-content;
+  min-width: 18rem;
+  max-width: min(32rem, calc(100vw - 2rem));
+}
+
+.app-menu__item {
+  white-space: normal;
+}
+
+.app-menu__item:hover {
+  text-decoration: none;
+}
+
+.app-menu__name {
+  display: block;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
+}
+
+.app-menu__tagline {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-normal);
+}
+
+@media (max-width: 48rem) {
+  .app-menu {
+    width: auto;
+  }
+
+  .app-menu__label-suffix,
+  .app-menu__tagline {
+    display: none;
+  }
 }
 
 .dropdown__item--stub:hover {

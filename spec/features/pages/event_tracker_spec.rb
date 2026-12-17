@@ -10,6 +10,10 @@ RSpec.describe "Event Tracker", type: :feature do
       expect(page).to have_selector("[data-testid='app-landing']")
     end
 
+    it "Shows the tag line as the subtitle" do
+      expect(page).to have_selector(".page-header__subtitle", text: "Track people, events, and the connections between them.")
+    end
+
     it "Shows the About section with three titled cards" do
       expect(page).to have_selector("[data-testid='app-landing-about-1'] h2", text: "Track Life Events")
       expect(page).to have_selector("[data-testid='app-landing-about-1']", text: "birthdays")
