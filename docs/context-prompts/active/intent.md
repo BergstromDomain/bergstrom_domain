@@ -1,34 +1,42 @@
-# Intent: Step 3e, prove N+1 queries before fixing them
+# Intent: Step 3h, safe migrations and an evidence-based go-live check
 
-* **Updated:** 2026-12-16
-* **Plan doc:** `docs/context-prompts/active/Step_3e_plan.md`
-* **Branch:** `feature/bullet-report-mode` (PR A), then `feature/claude-n-plus-one-hunter` (PR B, stacked on A)
+* **Updated:** 2026-12-17
+* **Plan doc:** `docs/context-prompts/active/Step_3h_plan.md`
+* **Branch:** `feature/production-seeds-safety` (PR A), then `feature/claude-database-changes` (PR B)
+  and `feature/claude-deploy-readiness` (PR C). If time runs short: A, C, B.
 
 ## Goal
-A performance finding is proved, fixed and then guarded: an opt-in Bullet report mode for specs
-(`BULLET_REPORT=tmp/<file>`), a read-only `n-plus-one-hunter` subagent that uat-feedback hands
-its Bullet traces to, and a report-only go-live survey of the four started apps.
+A migration is checked by a second agent before it's pushed; "are we ready to go live?" gets an
+answer with evidence; the known ways to damage production on day one are closed.
 
 ## Why now
-* The site goes public in January; N+1 pages should be known before then.
-* Due 27-Dec, after step 3d (done 2026-12-16).
+* Nothing has run in production yet, and by reading, the first start would seed the test personas
+  (P1). Go-live is planned for January.
+* Due 29-Dec, before Nik's road trip.
 
 ## In scope
-* PR A: report mode in `spec/support/bullet_helpers.rb` and its specs (done: 38ee77c).
-* PR B: the agent, uat-feedback Phase 1/2 changes, 4 new eval cases + the 3 old ones, the survey
-  saved to `docs/test-results/n-plus-one-survey-2026-12.md`, the Bullet to-do count in
-  `BergstromDomain_ToDo.md`, `Claude_Tooling_Summary.md` (subagents 6 → 7), `Claude_Plan_Develop_Skills.md`.
+* PR A: production seeds create only the real admin (P1); `reference:load` F1, F2 (plus F4 and the
+  app half of F5), spec-first.
+* PR B: `database-changes` skill, read-only `migration-reviewer` subagent, ship-block step 4b calls
+  it for `db/migrate/` or `db/structure.sql`; F5–F8 in `preflight.rb`; CLAUDE.md blog sentence;
+  the User Guide line in ship-block.
+* PR C: the readiness document rewritten as a checklist; `deploy-readiness` skill; one report-only
+  run saved to `docs/test-results/deploy-readiness-<date>.md`.
 
 ## Out of scope
-* Fixing app code: the survey only reports; its fixes join each app's Phase 1 in January.
-* Turning on `Bullet.raise` for the whole suite; the hunter in ship-block; JS feature specs in report mode.
+* P2–P5 (Solid databases, database host, SSL/hosts/mail host, uploads backup): January, with the
+  hosting choice. The CI job that starts the production image: January's first CI/CD task.
+* Deploying, or any production command. Hosting, domain, registry, email provider.
+* The sign-in status check and the Occasions leaks (January to-dos).
 
 ## Done when
-* Old evals still 23/23 and the 4 new cases pass (the agent is tested from a new session).
-* The hunter has surveyed Occasions, Chronicle, Cookbook and Dossier, one at a time.
-* Both PRs merged: `Main: test:` for report mode, `Claude: <type>:` for the skill and agent.
+* Evals pass, each with a baseline run; the migration-reviewer tested from a new session.
+* P1, F1 and F2 fixed with specs; the first readiness report saved; all three PRs merged.
 
 ## Constraints
-* **Permissions:** the hunter is read-only (Bash, Read, Grep, Glob); it writes only under `tmp/n_plus_one/`.
-* **Data:** no app code changes in this step. One spec run at a time (shared test DB).
-* **Privacy:** none.
+* **Permissions:** never deploy or run a production command; no guard loosened; `migration-reviewer`
+  is read-only. Production commands go in a runbook for Nik.
+* **Data:** one spec run at a time (shared test DB). No `db:drop`/`db:reset`; no edits to
+  `structure.sql` or a migration that has run.
+* **Privacy:** the repo is public. Before go-live, listing open security gaps is acceptable; after
+  go-live, unfixed security findings stay out of the repo.
