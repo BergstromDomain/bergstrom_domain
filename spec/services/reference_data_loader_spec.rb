@@ -200,6 +200,33 @@ RSpec.describe ReferenceDataLoader do
       expect(row(result, "cookbook/cuisines.csv", 2)).not_to have_key("attrs")
       expect(greek.reload.description).to eq("Food from Greece")
     end
+
+    it "Refuses a work folder whose manifest, backup, approvals or log JSON can't be read, naming the file" do
+      %w[manifest.json backup.json approvals.json log.json].each do |name|
+        write(name, "{ not json")
+        expect { described_class.check_work_folder!(dir.join("log.json")) }
+          .to raise_error(described_class::Error, /#{Regexp.escape(name)}: can't be read/)
+        dir.join(name).delete
+      end
+    end
+
+    it "Refuses a work-folder JSON file that isn't an object, and approvals that aren't a list of objects" do
+      write("backup.json", "[]")
+      expect { described_class.check_work_folder!(dir.join("log.json")) }
+        .to raise_error(described_class::Error, /backup\.json: must be a JSON object/)
+      dir.join("backup.json").delete
+
+      [ [ "OK chronicle" ], "OK chronicle", [ { "block" => "chronicle" } ] ].each do |approvals|
+        write("approvals.json", { "approvals" => approvals }.to_json)
+        expect { described_class.check_work_folder!(dir.join("log.json")) }
+          .to raise_error(described_class::Error, /approvals\.json: "approvals" must be a list of objects, each with a "quote"/)
+      end
+      dir.join("approvals.json").delete
+
+      write("log.json", { "blocks" => [] }.to_json)
+      expect { described_class.check_work_folder!(dir.join("log.json")) }
+        .to raise_error(described_class::Error, /log\.json: "blocks" must be an object/)
+    end
   end
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
@@ -257,7 +284,7 @@ RSpec.describe ReferenceDataLoader do
       source("occasions")
       write("manifest.json", { "import" => "reference-load-2026-12-16" }.to_json)
       write("backup.json", { "path" => "tmp/backups/x.dump", "restore" => "pg_restore -d x tmp/backups/x.dump" }.to_json)
-      write("approvals.json", { "approvals" => [ { "block" => "occasions", "quote" => "OK occasions" } ] }.to_json)
+      write("approvals.json", { "approvals" => [ { "block" => "occasions", "database" => described_class.database, "quote" => "OK occasions" } ] }.to_json)
       write("log.json", { "import" => "reference-load", "blocks" => { "chronicle" => { "records" => [] } } }.to_json)
       result = run("occasions")
       described_class.write(result, dir.join("log.json"))
@@ -277,6 +304,35 @@ RSpec.describe ReferenceDataLoader do
                 "attrs" => { "name" => "logo", "filename" => "example.png" })
       )
       expect(block["records"].count { _1["op"] == "create" }).to eq(3)
+    end
+
+    it "Accepts a work folder with readable JSON files, or none at all" do
+      expect(described_class.check_work_folder!(dir.join("log.json"))).to be_nil
+      write("manifest.json", { "import" => "x" }.to_json)
+      write("approvals.json", { "approvals" => [ { "block" => "chronicle", "quote" => "OK" } ] }.to_json)
+      expect(described_class.check_work_folder!(dir.join("log.json"))).to be_nil
+    end
+
+    it "Takes the latest approval for the block on this database, and ignores one for another or no database" do
+      source("chronicle")
+      database = described_class.database
+      write("approvals.json", { "approvals" => [
+        { "block" => "chronicle", "database" => database, "quote" => "OK first" },
+        { "block" => "chronicle", "database" => database, "quote" => "OK latest" },
+        { "block" => "chronicle", "database" => "bergstromdomain_rehearsal", "quote" => "OK on rehearsal" },
+        { "block" => "chronicle", "quote" => "OK on no database" }
+      ] }.to_json)
+      described_class.write(run("chronicle"), dir.join("log.json"))
+
+      expect(JSON.parse(dir.join("log.json").read)["blocks"]["chronicle"]["approval"]).to eq("OK latest")
+    end
+
+    it "Logs no approval when the only one names no database" do
+      source("chronicle")
+      write("approvals.json", { "approvals" => [ { "block" => "chronicle", "quote" => "OK on no database" } ] }.to_json)
+      described_class.write(run("chronicle"), dir.join("log.json"))
+
+      expect(JSON.parse(dir.join("log.json").read)["blocks"]["chronicle"]["approval"]).to be_nil
     end
 
     it "Logs skipped and refused rows of a re-run, with no records" do
@@ -366,6 +422,60 @@ RSpec.describe ReferenceDataLoader do
       }
       expect(BlogCategory.count).to eq(2)
       expect(Cuisine.count + FoodType.count + Language.count).to eq(0)
+    end
+
+    it "Says a block was saved, and keeps it in the result, when a step after its commit fails" do
+      source
+      allow_any_instance_of(ActiveStorage::Attached::Changes::CreateOne).to receive(:upload).and_raise(RuntimeError, "storage gone")
+
+      expect { run("all") }.to raise_error(described_class::Error) { |error|
+        expect(error.message).to match(/occasions: saved, but a step after the commit failed \(RuntimeError: storage gone\)/)
+        expect(error.message).not_to match(/nothing saved/)
+        expect(error.result.rows.map { _1["block"] }.uniq).to eq(%w[chronicle cookbook dossier occasions])
+        expect(error.result.log_blocks.keys).to include("occasions")
+        expect(error.cause).to be_a(RuntimeError)
+      }
+      expect([ EventType.count, SocialMediaPlatform.count ]).to eq([ 2, 1 ])
+    end
+
+    it "Doesn't log a logo as attached when its upload failed after the commit, and names it" do
+      source("occasions")
+      allow_any_instance_of(ActiveStorage::Attached::Changes::CreateOne).to receive(:upload).and_raise(RuntimeError, "storage gone")
+
+      expect { run("occasions") }.to raise_error(described_class::Error) { |error|
+        expect(error.message).to match(/occasions: saved, but .*; logo not uploaded: occasions\/social_media_platforms\.csv line 2/)
+        block = error.result.log_blocks["occasions"]
+        expect(block["records"].map { _1["op"] }).not_to include("attach")
+        expect(block["warnings"]).to include(/social_media_platforms\.csv line 2: logo not uploaded/)
+      }
+    end
+
+    it "Says nothing was saved when a step after the commit fails and the block created nothing" do
+      source("chronicle")
+      run("chronicle")
+      allow_any_instance_of(described_class).to receive(:load_file).and_wrap_original do |original, *args|
+        ActiveRecord::Base.current_transaction.after_commit { raise "after commit" }
+        original.call(*args)
+      end
+
+      expect { run("chronicle") }.to raise_error(described_class::Error) { |error|
+        expect(error.message).to match(/chronicle: nothing saved \(RuntimeError: after commit\)/)
+        expect(error.result.log_blocks).not_to have_key("chronicle")
+      }
+      expect(BlogCategory.count).to eq(2)
+    end
+
+    it "Says it can't tell whether a block was saved when the check itself fails, naming both errors" do
+      source("occasions")
+      allow_any_instance_of(ActiveStorage::Attached::Changes::CreateOne).to receive(:upload).and_raise(RuntimeError, "storage gone")
+      allow(EventType).to receive(:exists?).and_raise(ActiveRecord::ConnectionNotEstablished, "connection lost")
+
+      expect { run("occasions") }.to raise_error(described_class::Error) { |error|
+        expect(error.message).to match(
+          /occasions: unknown whether saved \(RuntimeError: storage gone; the check failed: ActiveRecord::ConnectionNotEstablished: connection lost\)/
+        )
+        expect(error.result).to be_a(described_class::Result)
+      }
     end
 
     it "Keeps flag emoji and Swedish letters as they are" do

@@ -122,7 +122,7 @@ class ReferenceDataLoader
     backup = read_json(path.dirname.join("backup.json"))
     approvals = read_json(path.dirname.join("approvals.json")).fetch("approvals", [])
     blocks = result.log_blocks.to_h do |block, data|
-      approval = approvals.reverse.find { _1["block"] == block && _1.fetch("database", database) == database }
+      approval = approvals.reverse.find { _1["block"] == block && _1["database"] == database }
       [ block, { "approval" => approval&.fetch("quote") }.merge(data) ]
     end
     log.merge("import" => import, "database" => database,
@@ -131,6 +131,34 @@ class ReferenceDataLoader
   end
 
   def self.read_json(path) = path.exist? ? JSON.parse(path.read) : {}
+
+  WORK_FILES = %w[manifest.json backup.json approvals.json log.json].freeze
+
+  # Run before run!: write reads these after the commit, when a file it can't parse would
+  # leave the saved blocks out of log.json. Returns nil, or raises Error naming the file.
+  def self.check_work_folder!(path)
+    folder = Pathname(path).dirname
+    WORK_FILES.each do |name|
+      data = read_json(folder.join(name))
+      raise Error, "#{name}: must be a JSON object" unless data.is_a?(Hash)
+      check_work_file!(name, data)
+    rescue JSON::ParserError => e
+      raise Error, "#{name}: can't be read (#{e.message.lines.first.strip})"
+    end
+    nil
+  end
+
+  def self.check_work_file!(name, data)
+    case name
+    when "approvals.json"
+      approvals = data.fetch("approvals", [])
+      return if approvals.is_a?(Array) && approvals.all? { _1.is_a?(Hash) && _1["quote"].is_a?(String) }
+
+      raise Error, %(#{name}: "approvals" must be a list of objects, each with a "quote")
+    when "log.json"
+      raise Error, %(#{name}: "blocks" must be an object) unless data.fetch("blocks", {}).is_a?(Hash)
+    end
+  end
 
   def initialize(app:, email:, dir: DEFAULT_DIR, dry_run: false)
     @app = app.to_s
@@ -194,17 +222,62 @@ class ReferenceDataLoader
                  "#{missing.presence || 'nothing'} (expected #{expected.join(', ')})"
   end
 
+  # An error while loading rolls the block back. An error after that (the commit, or an
+  # after_commit step such as a logo upload) may come after the rows were saved, so the
+  # database decides which message is true, and a saved block stays in the result.
   def load_block(block, sources, parsed, result)
     rows = []
     warnings = []
-    ActiveRecord::Base.transaction(requires_new: true) do
-      sources.each { |source| rows.concat(load_file(source, parsed.fetch(source), warnings)) }
-      raise ActiveRecord::Rollback if @dry_run
+    tables = sources.map { _1.model.table_name }
+    begin
+      ActiveRecord::Base.transaction(requires_new: true) do
+        load_files(block, sources, parsed, rows, warnings, result)
+        raise ActiveRecord::Rollback if @dry_run
+      end
+    rescue Error
+      raise
+    rescue StandardError => e
+      after_commit_failed!(block, rows, warnings, tables, result, e)
     end
     rows.each { _1.delete("attached") } if @dry_run
-    result.add(block, rows, warnings: warnings, tables: sources.map { _1.model.table_name })
+    result.add(block, rows, warnings: warnings, tables: tables)
+  end
+
+  def load_files(block, sources, parsed, rows, warnings, result)
+    sources.each { |source| rows.concat(load_file(source, parsed.fetch(source), warnings)) }
   rescue StandardError => e
     raise Error.new("#{block}: nothing saved (#{e.class}: #{e.message})", result)
+  end
+
+  def after_commit_failed!(block, rows, warnings, tables, result, error)
+    cause = "#{error.class}: #{error.message}"
+    saved, missing = check_saved(rows)
+  rescue StandardError => e
+    raise Error.new("#{block}: unknown whether saved (#{cause}; the check failed: #{e.class}: #{e.message})", result)
+  else
+    raise Error.new("#{block}: nothing saved (#{cause})", result) unless saved
+
+    missing.each do |row|
+      row.delete("attached")
+      (row["notes"] ||= []) << "logo not uploaded"
+      warnings << "#{row['file']} line #{row['line']}: logo not uploaded"
+    end
+    result.add(block, rows, warnings: warnings, tables: tables)
+    logos = missing.map { "#{_1['file']} line #{_1['line']}" }
+    raise Error.new("#{block}: saved, but a step after the commit failed (#{cause})" \
+                    "#{"; logo not uploaded: #{logos.join(', ')}" if logos.any?}", result)
+  end
+
+  # [whether any created row is in the database, the rows whose logo file isn't in storage]
+  def check_saved(rows)
+    created = rows.select { _1["id"] && _1["model"].constantize.exists?(_1["id"]) }
+    missing = created.select do |row|
+      next false unless row["attached"]
+
+      blob = row["model"].constantize.find(row["id"]).logo.blob
+      blob.nil? || !blob.service.exist?(blob.key)
+    end
+    [ created.any?, missing ]
   end
 
   def load_file(source, data_rows, warnings)

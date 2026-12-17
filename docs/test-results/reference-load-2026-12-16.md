@@ -49,9 +49,8 @@ decided in deploy-readiness), `DRY_RUN=1 ... reference:load[all,ADMIN_EMAIL]`, t
 then each app with its own OK and post check. Expect 108 creates on an empty PROD database; any skip
 or drift there means data already exists and needs a look before applying.
 
-**Before the PROD run:** fix the two HIGH findings below (F1, F2). They decide whether the log and
-the error message can be trusted when something goes wrong after a commit, which is the case a PROD
-run most needs to report correctly.
+**Before the PROD run:** ~~fix the two HIGH findings below (F1, F2)~~. Fixed 2026-12-17 in step 3h
+PR A (`feature/production-seeds-safety`), with F4 and the app half of F5; see `docs/defect-log.md`.
 
 ## Follow-ups (review findings not fixed)
 
@@ -61,16 +60,12 @@ Line numbers are as of commit 37b7bd0.
 
 | ID | Severity | Where | Finding | Suggested fix |
 |---|---|---|---|---|
-| F1 | HIGH | `app/services/reference_data_loader.rb:206` | `rescue StandardError` also covers the commit and `after_commit` (logo uploads), so an error there says "nothing saved" while rows were committed, and the block is left out of the log | Rescue only inside the transaction; after the commit, re-raise with "saved, but …" and keep the block in the result |
-| F2 | HIGH | `app/services/reference_data_loader.rb:121`, `:133` | A malformed `manifest.json`, `log.json` or `approvals.json` makes `write` raise after the commit, so `log.json` isn't written | Read and parse the work-folder JSON before `run!`, and refuse to start if it doesn't parse |
 | F3 | MEDIUM | `app/services/reference_data_loader.rb:207` | The re-raised `Error` drops the original backtrace | Pass `cause` through (or keep `e.backtrace`) and print it in the rake task |
-| F4 | MEDIUM | `lib/tasks/reference.rake:17` | After a failed dry run, the abort message says blocks were "saved" | Say "planned" when `DRY_RUN` is set |
-| F5 | MEDIUM | `app/services/reference_data_loader.rb:125` | An approval without a database matches any database, and the latest approval is used, while preflight needs the database and takes the first | Use one rule in both: the database must match; pick the latest |
+| F5 | MEDIUM | `.claude/skills/data-import/scripts/preflight.rb:74` | preflight takes the first approval for the block, `reference:load` the latest (its app half, "the database must match", was fixed in step 3h PR A) | Pick the latest in preflight too |
 | F6 | MEDIUM | `.claude/skills/data-import/scripts/preflight.rb:40` | Any line reading "BLOCKING: none" passes, not only the report's header line | Match the first `BLOCKING:` line only |
 | F7 | MEDIUM | `.claude/skills/data-import/scripts/preflight.rb:55` | plan.json's `database` isn't compared with the target database | Refuse when it differs |
 | F8 | MEDIUM | `.claude/skills/data-import/scripts/preflight.rb:46`, `:52` | An unreadable `made_at` is reported as "older than 12 hours" | Report "made_at can't be read" separately |
 | F9 | MEDIUM | `.claude/skills/data-import/scripts/db_state.rb:49`, `:75` | A table that crosses `ROW_LIMIT` (5000) between snapshot and diff shows every row as changed | Compare digests on both sides when either side is digest-only |
-| T1 | 7 | `spec/services/reference_data_loader_spec.rb` | Choosing the approval by database isn't specced (pairs with F5) | Spec two approvals for different databases |
 | T2 | 6 | `reference_data_loader.rb` `log_for` | A second real run of the same block replaces its log entry, and the backup fallback isn't specced (preflight refuses an applied block, so it needs a deliberate override) | Spec it, and decide whether to append instead |
 | T3 | 5 | spec | No case-insensitive match with Swedish letters (Göteborg / GÖTEBORG) against `LOWER()` | Add an Edge Case |
 | T4 | 4 | `reference_data_loader.rb` `decide` | Two rows with a blank name: the second is refused as "Duplicate" instead of "Name can't be blank" | Skip the duplicate check for blank keys |

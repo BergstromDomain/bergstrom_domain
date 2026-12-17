@@ -11,10 +11,12 @@ namespace :reference do
     loader = ReferenceDataLoader.new(app: args[:app], email: args[:email], dir: ENV["DIR"].presence || ReferenceDataLoader::DEFAULT_DIR,
                                      dry_run: dry_run)
     begin
+      ReferenceDataLoader.check_work_folder!(ENV["OUT"]) if ENV["OUT"].present?
       result = loader.run!
     rescue ReferenceDataLoader::Error => e
       ReferenceDataLoader.write(e.result, ENV["OUT"]) if e.result && ENV["OUT"].present?
-      abort "Stopped: #{e.message}#{' (blocks saved before it are in OUT)' if e.result && ENV['OUT'].present?}"
+      in_out = e.result&.log_blocks&.any? && ENV["OUT"].present?
+      abort "Stopped: #{e.message}#{" (#{dry_run ? 'planned' : 'saved'} blocks are in OUT)" if in_out}"
     end
 
     result.rows.group_by { _1["block"] }.each do |block, rows|
