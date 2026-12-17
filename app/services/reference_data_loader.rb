@@ -122,7 +122,7 @@ class ReferenceDataLoader
     backup = read_json(path.dirname.join("backup.json"))
     approvals = read_json(path.dirname.join("approvals.json")).fetch("approvals", [])
     blocks = result.log_blocks.to_h do |block, data|
-      approval = approvals.reverse.find { _1["block"] == block && _1.fetch("database", database) == database }
+      approval = approvals.reverse.find { _1["block"] == block && _1["database"] == database }
       [ block, { "approval" => approval&.fetch("quote") }.merge(data) ]
     end
     log.merge("import" => import, "database" => database,
@@ -131,6 +131,25 @@ class ReferenceDataLoader
   end
 
   def self.read_json(path) = path.exist? ? JSON.parse(path.read) : {}
+
+  WORK_FILES = %w[manifest.json backup.json approvals.json log.json].freeze
+
+  # Run before run!: write reads these after the commit, when a file it can't parse would
+  # leave the saved blocks out of log.json. Returns nil, or raises Error naming the file.
+  def self.check_work_folder!(path)
+    folder = Pathname(path).dirname
+    WORK_FILES.each do |name|
+      data = read_json(folder.join(name))
+      raise Error, "#{name}: must be a JSON object" unless data.is_a?(Hash)
+      next unless name == "approvals.json"
+      next if data.fetch("approvals", []).then { _1.is_a?(Array) && _1.all?(Hash) }
+
+      raise Error, %(#{name}: "approvals" must be a list of objects)
+    rescue JSON::ParserError => e
+      raise Error, "#{name}: can't be read (#{e.message.lines.first.strip})"
+    end
+    nil
+  end
 
   def initialize(app:, email:, dir: DEFAULT_DIR, dry_run: false)
     @app = app.to_s
@@ -194,17 +213,36 @@ class ReferenceDataLoader
                  "#{missing.presence || 'nothing'} (expected #{expected.join(', ')})"
   end
 
+  # An error while loading rolls the block back. An error after that (the commit, or an
+  # after_commit step such as a logo upload) may come after the rows were saved, so the
+  # database decides which message is true, and a saved block stays in the result.
   def load_block(block, sources, parsed, result)
     rows = []
     warnings = []
     ActiveRecord::Base.transaction(requires_new: true) do
-      sources.each { |source| rows.concat(load_file(source, parsed.fetch(source), warnings)) }
+      load_files(block, sources, parsed, rows, warnings, result)
       raise ActiveRecord::Rollback if @dry_run
     end
     rows.each { _1.delete("attached") } if @dry_run
     result.add(block, rows, warnings: warnings, tables: sources.map { _1.model.table_name })
+  rescue Error
+    raise
+  rescue StandardError => e
+    raise Error.new("#{block}: nothing saved (#{e.class}: #{e.message})", result) unless saved?(rows)
+
+    result.add(block, rows, warnings: warnings, tables: sources.map { _1.model.table_name })
+    raise Error.new("#{block}: saved, but a step after the commit failed (#{e.class}: #{e.message}); " \
+                    "check its logos", result)
+  end
+
+  def load_files(block, sources, parsed, rows, warnings, result)
+    sources.each { |source| rows.concat(load_file(source, parsed.fetch(source), warnings)) }
   rescue StandardError => e
     raise Error.new("#{block}: nothing saved (#{e.class}: #{e.message})", result)
+  end
+
+  def saved?(rows)
+    rows.any? { |row| row["id"] && row["model"].constantize.exists?(row["id"]) }
   end
 
   def load_file(source, data_rows, warnings)

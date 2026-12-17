@@ -13,12 +13,14 @@ def attach_seed_image(record, attachment_name, key)
 end
 
 # ── Admin user ──────────────────────────────────────────────────────────────
-user = User.find_or_create_by!(email_address: Rails.application.credentials.admin_email) do |u|
-  u.password = Rails.application.credentials.admin_password
-  u.password_confirmation = Rails.application.credentials.admin_password
-end
+load Rails.root.join("db/seeds/admin.rb")
 
-user.update!(role: "system_admin")
+# ── Production stops here ───────────────────────────────────────────────────
+# db:prepare runs this file by itself on a new database, and bin/docker-entrypoint
+# runs db:prepare on every server start. Everything below is development data:
+# the named test personas (their password is in this public repo) and their
+# content. Production reference data comes from bin/rails reference:load.
+return if Rails.env.production?
 
 # ── Event Types ─────────────────────────────────────────────────────────────
 event_types = {
