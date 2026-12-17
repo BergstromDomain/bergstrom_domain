@@ -68,10 +68,12 @@ RSpec.describe "db/seeds.rb" do
       expect(User.count).to eq(0)
     end
 
-    it "Stops with the same clear error when admin_password is a number in the credentials" do
-      with_credentials(credentials.merge(admin_password: 123_456))
+    it "Stops with a clear error when admin_password is a number in the credentials, short or long" do
+      [ 123_456, 123_456_789_012 ].each do |number|
+        with_credentials(credentials.merge(admin_password: number))
 
-      expect { load_seeds }.to raise_error(RuntimeError, /admin_password must be at least 12 characters/)
+        expect { load_seeds }.to raise_error(RuntimeError, /admin_password must be text \(quote it in the credentials\)/)
+      end
       expect(User.count).to eq(0)
     end
   end

@@ -17,7 +17,10 @@ credentials = Rails.application.credentials
   raise "db/seeds: #{key} is missing from the credentials; add it with bin/rails credentials:edit " \
         "(RAILS_ENV=#{Rails.env}) before seeding"
 end
-if credentials[:admin_password].to_s.length < ADMIN_MIN_PASSWORD_LENGTH
+unless credentials[:admin_password].is_a?(String)
+  raise "db/seeds: admin_password must be text (quote it in the credentials)"
+end
+if credentials[:admin_password].length < ADMIN_MIN_PASSWORD_LENGTH
   raise "db/seeds: admin_password must be at least #{ADMIN_MIN_PASSWORD_LENGTH} characters"
 end
 
