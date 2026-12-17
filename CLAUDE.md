@@ -22,9 +22,8 @@ under one auth/permission system. Each app has a technical name (the `app_name` 
   `Dossier::ReferenceDataController`.
 - **Photo_Album**: reserved enum value only.
 
-Development is documented as a blog series (`docs/blog/`) written in strict Red → Green →
-Refactor TDD style — keep that workflow in mind when asked to add features: write/adjust the
-spec first.
+Development follows strict Red → Green → Refactor TDD: when asked to add a feature or fix a
+defect, write or adjust the spec first.
 
 ## Commands
 
