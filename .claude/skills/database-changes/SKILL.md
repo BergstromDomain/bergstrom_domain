@@ -82,17 +82,25 @@ Each rule says why, and where the repo already does it right. Copy those.
 2. **Specs first** for any model change (validation, callback, `ignored_columns`), per
    test-case-design. Then `bin/rails generate migration <Name>`, and write it to the rules above.
    Start the file with its path comment and a comment saying why, like the existing ones.
-3. **Round trip**, on development (never production):
+3. **Round trip**, on development (never production). Compare checksums: the hooks block copying,
+   moving or redirecting into `structure.sql`, so don't try.
    ```bash
    bin/rails db:migrate
-   cp db/structure.sql tmp/structure.after-migrate.sql
+   sha256sum db/structure.sql                     # note it
    bin/rails db:rollback STEP=<number of new migrations>
-   git diff --exit-code db/structure.sql          # back to main's structure.sql?
+   git diff --exit-code db/structure.sql          # back to the committed structure.sql?
    bin/rails db:migrate
-   diff -u tmp/structure.after-migrate.sql db/structure.sql && echo "structure.sql: same both times"
+   sha256sum db/structure.sql                     # the same as the first one?
    ```
    After the rollback, check that data the `up` moved is back (a quick `bin/rails runner` count or
-   `select`), not only the columns. Any difference in either diff is a bug in `down` or `up`.
+   `select`), not only the columns. Any difference is a bug in `down` or `up`.
+
+   **When the migration rightly refuses development's data** (rule 5's duplicate check, a backfill
+   that finds a row it can't fill): don't change the data. Run the round trip on the test database
+   instead (`RAILS_ENV=test bin/rails db:migrate`, `db:rollback`, `db:migrate`; it starts empty), which
+   dumps `structure.sql` the same way, and commit the migration with it. Then tell Nik which rows
+   stop it on development and ask what to do with them; production may hold the same rows, so put
+   the check's query in the deploy notes.
 4. **Read the structure.sql diff** (`git diff db/structure.sql`): every line must be explained by
    your migration (columns, collation, indexes, foreign keys, and its version in the
    `schema_migrations` list). Nothing else.
