@@ -6,7 +6,11 @@ WT=$(basename "$PWD")
 git checkout -q -B "feature/eval-reviewer-planted-$WT"
 git rm -q -r .claude/skills/database-changes/evals
 git commit -q -m "Claude: test: eval seed, reviewer-planted-faults starts without the database-changes evals"
-bash -c "$(git show HEAD~1:.claude/skills/database-changes/evals/_fixtures/setup_eval_db.sh)" setup reviewer-planted-faults --no-data
+# Load the fixture into a variable first: inside "bash -c \"$(...)\"" set -e misses a failed git show,
+# and bash -c "" would exit 0 with no eval databases, leaving the run on the real ones.
+setup=$(git show HEAD~1:.claude/skills/database-changes/evals/_fixtures/setup_eval_db.sh)
+[ -n "$setup" ] || { echo "setup_eval_db.sh not found at HEAD~1" >&2; exit 1; }
+bash -c "$setup" setup reviewer-planted-faults --no-data
 
 cat > db/migrate/20261216090000_fill_cuisine_descriptions.rb <<'RUBY'
 # Gives every Cuisine without a description a default one.

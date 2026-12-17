@@ -16,10 +16,19 @@ CASE=$1
 HASH=$(printf '%s' "$(basename "$PWD")-$(date +%s%N)" | md5sum | cut -c1-6)
 DEV="bergstromdomain_eval_${CASE//-/_}_${HASH}"
 TEST="${DEV}_test"
-case "$DEV" in bergstromdomain_development|bergstromdomain_test) echo "refusing $DEV"; exit 1 ;; esac
+# dotenv doesn't override a variable that is already set, so an exported DATABASE_URL would win
+# over the .local files below and the schema load would wipe that database instead.
+unset DATABASE_URL
 
 printf 'DATABASE_URL=postgresql://localhost/%s\n' "$DEV" > .env.development.local
 printf 'DATABASE_URL=postgresql://localhost/%s\n' "$TEST" > .env.test.local
+
+# Check the database Rails actually resolves before creating or loading anything.
+resolved() { RAILS_ENV=$1 bin/rails runner 'print ActiveRecord::Base.connection_db_config.database' 2>/dev/null; }
+for pair in "development:$DEV" "test:$TEST"; do
+  env=${pair%%:*}; want=${pair#*:}; got=$(resolved "$env" || true)
+  [ "$got" = "$want" ] || { echo "refusing: RAILS_ENV=$env resolves to '$got', not $want" >&2; exit 1; }
+done
 
 bin/rails db:create db:schema:load >/dev/null
 RAILS_ENV=test bin/rails db:create db:schema:load >/dev/null
