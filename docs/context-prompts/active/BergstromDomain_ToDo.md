@@ -116,3 +116,11 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [ ] **I10 Runtime tools are in the image:** everything the app shells out to (headless Chrome for PDF export, libvips) is installed by the `Dockerfile`.
 - [ ] **D7 Uniqueness holds in the database:** every `uniqueness: { case_sensitive: false }` has a `lower(...)` unique index (the seven above).
 - [ ] **S11 Separate production credentials:** `config/credentials/production.yml.enc` with its own key, not development's file.
+
+## Review findings not fixed: feature/main-personal-professional-apps (2026-12-17)
+- [ ] MEDIUM app/views/layouts/_app_menu.html.erb:17 (as of f5e6806): a category with no apps would show a menu button that opens an empty list. Fix: a spec that every `AppCatalog::CATEGORIES` has at least one app, or skip the menu when `apps` is empty. (silent-failure-hunter)
+- [ ] [3] spec/models/app_catalog_spec.rb:21 (as of f5e6806): "Gives every app a one-sentence tag line" only checks a capital and a full stop (`/\A[A-Z].*\.\z/`), so two sentences pass; the exact wording is checked by the landing page and top nav specs. Fix: `/\A[A-Z][^.]*\.\z/`, or rename the example. (pr-test-analyzer, test-code-reviewer)
+- [ ] [3] spec/features/layouts/top_nav_spec.rb:63 (as of f5e6806): the bold/italic markup is checked on Cookbook's item only (one partial renders every item). Fix: loop over `AppCatalog.all` in both menus. (pr-test-analyzer)
+- [ ] [2] spec/features/pages/chronicle_spec.rb:20 (as of f5e6806): "Shows no other app's left nav links" would still pass if the page fell back to the Occasions section. Fix: assert `left-nav-chronicle-h3` is present and `event_tracker_path` absent. (test-code-reviewer)
+- [ ] [2] spec/features/pages/chronicle_spec.rb:42 (as of f5e6806): the Gary Edge Case repeats the Happy Path visit. Fix: assert the title too, or make it a real edge (a signed-in persona sees the same subtitle). (test-code-reviewer)
+- [ ] [2] spec/models/app_catalog_spec.rb:27 (as of f5e6806): "Builds an app from valid attributes" reads back its own input. Fix: test the string-to-symbol normalisation (`key: "recipes", category: "personal"`). (test-code-reviewer)
