@@ -282,7 +282,7 @@ today. N/A — no controller actions are added or changed.
 Each block starts spec-first. **Block 1 is the first usable version** (the new menus, in today's
 colours).
 
-1. **App catalogue and the two menus** (`Main: feat:`). `AppCatalog` with category and tag line
+1. **App catalogue and the two menus** (`Main: feat:`). **Done 2026-12-17 (PR #175).** Added during the build: top nav spacing doubled, app menus as wide as the longest tag line (up to 32rem), the new-app-scaffold checker moved onto `AppCatalog`. `AppCatalog` with category and tag line
    (the landing pages' subtitles move into it, and the landing pages read it back);
    two menus with two-line items; specs above changed; Gary's guide chapter and screenshot.
 2. **Two themes** (`Main: feat:`). Hex colours outside `:root` → tokens (a pure refactor commit
@@ -452,6 +452,7 @@ A: Option A (Nik, 2026-12-17).
 * Moving `Navigable`, the landing pages and the `AppPermission` enum's display names onto
   `AppCatalog`.
 * App Management in System Admin (Q-D1, Option B).
+* Monospaced dates on Dossier pages (Professional B detail, Q-T3): needs a shared date class first.
 
 ---
 
@@ -544,3 +545,122 @@ shared examples. Ulrika, Chris and Curtis have the same role as Uno or Charlie, 
 * The new-app-scaffold checker (`scripts/check_scaffold.rb:112-129`) parses `label: "Apps"`; it is
   updated in Block 1 to read `AppCatalog` instead (Nik, 2026-12-17), so it never fails between blocks.
   The rest of the skill's wording stays in Block 4.
+
+## Block 2: Two themes
+
+### Scope
+No resources or actions: Block 2 changes how every page looks, not what anyone can do (Create,
+List, Show, Edit, Delete: not applicable). What changes:
+* `app/assets/stylesheets/application.css`: the colours still written as values outside `:root`
+  become tokens (a refactor commit first, no visible change); `:root` gets Personal D's values;
+  a `[data-theme="professional"]` block gets Professional B's; `@media print` uses the Personal
+  values. New tokens: `--font-family-heading`, `--radius-button`, and left-nav tokens separate
+  from the top bar's (`--color-leftnav-*`), because Personal D's left nav is light and the top bar
+  stays dark.
+* `app/views/layouts/application.html.erb:15`: `<body data-theme="<%= app_theme %>">`.
+* New `app/helpers/theme_helper.rb`: `app_theme` returns `"professional"` when
+  `@left_nav_section == :dossier`, otherwise `"personal"` (Q-B3: pages outside an app are Personal;
+  the User Guide, including Dossier's guide pages, is `:guide_pages`, so Personal).
+
+Found while gathering (`application.css`, line numbers as of 15c5a0e):
+* **Every button is the same blue today on purpose** (`.btn-primary`, `-secondary`, `-danger`,
+  `-primary-action` all use `--color-primary`, lines 891-945; rails-conventions views.md "Buttons":
+  "there's no colour by intent"). The mockups show a different secondary and a red Delete. See Q-T1.
+* **The left nav is dark on every page today** (`--color-nav-sidebar-bg #2d3a4a`, line 518), and
+  shares `--color-nav-text` with the top bar. Version D's mockup has a light left nav. See Q-T2.
+* Values left as they are, on purpose: `.organisation-logo` keeps its white background (line 3512)
+  so logos stay readable on dark; the reaction face colours (lines 2806-2818) and the user status
+  badges (2186-2191) aren't on Dossier pages; the two `var(--x, #fallback)` fallbacks (2092, 2151)
+  become plain tokens.
+
+### Questions for Block 2
+> A blank `A:` takes the default.
+
+#### ⭐ Q-T1. Button colours
+* **Option A:** keep one colour for every button, as today's convention says, just in the new
+  palette: dusk blue in Personal, teal in Professional.
+* **Option B:** as in the mockups: primary in the accent colour, Back/Edit/Cancel in a pale
+  secondary, Delete in red. Changes the rails-conventions button rule.
+
+Default: **Option A**: it keeps a rule that was agreed in PR #72 and the block stays a pure recolour;
+Option B can be its own Change.
+
+A: Option B, follow the mockup (Nik, 2026-12-17). Personal: primary dusk blue `#3a5a8c`, secondary pale `#e8edf4`, Delete red; Professional: primary teal `#3fb8af`, secondary graphite `#232830` with a border, Delete red. The rails-conventions button rule changes in this block.
+
+#### ⭐ Q-T2. The left nav in Personal apps
+* **Option A:** light, as in the Version D mockup (pale blue `#eef2f7`, dark text, dusk blue for
+  the current link); the top bar stays dark.
+* **Option B:** stays dark as today (recoloured to D's deep blue-grey), so only the content area is
+  light.
+
+Default: **Option A**: it's what the locked mockup shows.
+
+A: Option A, follow the mockup: light left nav in Personal (Nik, 2026-12-17).
+
+#### Q-T3. Monospaced dates in Dossier (Professional B detail)
+* **Option A:** not now; dates in Dossier are rendered in many partials without a shared class.
+* **Option B:** add a `.date` class to Dossier's dates in this block.
+
+Default: **Option A**, recorded under DEFERRED.
+
+A: Option A, not now (Nik, 2026-12-17); see DEFERRED.
+
+### Persona × action matrix
+Not applicable: nobody gains or loses anything. The theme depends on the page, not the persona:
+every persona, Gary Guest included, sees the same theme on the same page. The specs still visit
+pages as the persona who can reach them (Gary for public pages, Uno for a signed-in page, Sam for
+System Admin).
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Gives Dossier's landing page the Professional theme | Gary | — | GET `/dossier` | `<body data-theme="professional">` | request · spec/requests/theme_spec.rb |
+| H2 | Gives a page inside Dossier the Professional theme | Charlie | an Engagement of Charlie's | GET a `/dossier/...` page | `data-theme="professional"` | request · theme_spec |
+| H3 | Gives Chronicle, Cookbook and Occasions the Personal theme | Gary | — | GET `/chronicle`, `/cookbook`, `/event_tracker`, a recipe | `data-theme="personal"` | request · theme_spec |
+| H4 | Maps each left nav section to its theme | — | — | `app_theme` with `@left_nav_section` = `:dossier` / `:recipes` / `:blog_posts` / `:event_tracker` | `"professional"` / `"personal"` ×3 | helper · spec/helpers/theme_helper_spec.rb |
+| H5 | Gives both themes readable text and buttons | — | — | read each theme's tokens from `application.css`; compute WCAG contrast for text/background, secondary text/background, text/surface, button text/button, link/background, left-nav text/left-nav background | every pair ≥ 4.5:1 in both themes | spec/assets/theme_tokens_spec.rb (plain Ruby, no browser) |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Doesn't give Dossier's User Guide pages the Professional theme | Gary | a published Dossier guide page | GET it | `data-theme="personal"` (Q-B3) | request · theme_spec |
+| N2 | Has no colour written as a value outside the token blocks | — | — | scan `application.css` outside `:root`, `[data-theme="professional"]` and `@media print` | no `#hex`, `rgb(`, `white`/`black` colour values, except an explained allowlist (organisation logo, reaction faces, status badges) | spec/assets/theme_tokens_spec.rb |
+| N3 | Doesn't leave a Personal-only token undefined in Professional | — | — | every colour token set in `:root` is either set in `[data-theme="professional"]` or listed as shared (spacing, radii…) | no colour token missing | theme_tokens_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Gives the same page the same theme whoever is signed in | Gary, Uno, Adam | — | GET `/dossier` as each | `professional` each time | request · theme_spec |
+| A2 | Gives Dossier's reference-data pages the Professional theme | Adam | — | GET a `Dossier::ReferenceDataController` index (e.g. Industries) | `professional` | request · theme_spec |
+| A3 | Prints in the light theme | — | — | `@media print` block | sets the Personal colour values for `[data-theme="professional"]` | theme_tokens_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Gives pages outside any app the Personal theme | Gary, Uno, Sam | — | GET `/`, `/about`, `/session/new`, `/settings` (Uno), `/system_admin/users` (Sam), `/guide_pages` | `personal` each | request · theme_spec |
+| E2 | Falls back to Personal when a page has no left nav section | — | — | `app_theme` with `@left_nav_section` nil, and with an unknown symbol | `"personal"`, no error | helper · theme_helper_spec |
+| E3 | Keeps the Professional theme on Dossier's error-shaped pages | Charlie | — | GET a Dossier record that doesn't exist (redirect target) | the page it lands on has the right theme for its own section | request · theme_spec |
+| E4 | Leaves the CV Word/PDF export unchanged | Charlie | — | export a CV Variant to PDF | existing export specs pass unchanged (the export doesn't use `application.css`) | existing specs, no new one |
+
+### Changed during the build
+* H3: `/recipes` has no index page; a public Cookbook page (Browse By Cuisine) is used instead.
+* E3 dropped: a missing Dossier record redirects, and the page it lands on is already covered by
+  H1-H3.
+* H5 also checks Delete-coloured text (`--color-danger`) on cards, and the two button roles by their
+  own tokens (`--color-btn-secondary-*`, `--color-btn-danger-*`).
+* N3 caught a real bug before it shipped: `--color-info` is an alias of `--color-primary`, and CSS
+  resolves an alias where it is declared, so it had to be repeated in the Professional block.
+* Unused tokens removed (the old `--color-nav-link*`, `--color-nav-h1/h2`, three `--color-accent-*`
+  aliases, `--color-nav-sidebar-bg`, `--color-nav-muted`, `--color-nav-text-active`,
+  `--color-secondary-hover`): nothing referenced them.
+* Professional also sets `color-scheme: dark`, so the browser's own controls (select arrows,
+  scrollbars, date pickers) are dark too.
+
+### Checked by hand
+* Every Dossier page in `bin/dev` (Profile, Engagements, Assignments, Achievements, Skills,
+  Credentials, Timeline, CV Variants, reference data, Browse, the Confirm Dialog, Toasts, Popup, the
+  markdown editor, forms with errors): nothing left light-on-light or dark-on-dark.
+* A Personal page of each app with the new look (rounded headings, pill buttons, light left nav).
+* Print preview of a Dossier page: light.
+* Guide screenshots retaken (`GUIDE_SCREENSHOTS=1`); every one changes colour, since Personal changes
+  too.
