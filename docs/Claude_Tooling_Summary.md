@@ -143,7 +143,7 @@ The two reviewers are adapted from Anthropic's `pr-review-toolkit` v1.0.1 (Apach
 |---|---|---|
 | `block-db-drop-reset` | block | `rails`/`rake db:drop`, `db:reset`, `db:migrate:reset`, `db:purge` |
 | `block-production-env` | block | `RAILS_ENV`/`RACK_ENV=production`, `-e production` |
-| `block-kamal` | block | Any Kamal command (deploy, setup, app exec, config, …) in command position, through the binstub or `bundle exec`; reading the binstub or `deploy.yml` stays allowed. Like the production rule, it also fires on a backtick-quoted Kamal command inside a heredoc: write such text with Write/Edit (step 3h PR C) |
+| `block-kamal` | block | Kamal in command position, and a Kamal subcommand (deploy, setup, rollback, app, config, …) anywhere in a command, so `timeout`, `bash -c '…'`, `then …`, quoted paths and `bundle exec ruby` forms are caught too; reading the binstub, `deploy.yml` or `.kamal/` stays allowed. It also fires on text holding a Kamal command (a heredoc, a commit message): write such text with Write/Edit or `git commit -F`. 39 offline cases: `python3 .claude/hooks/tests/block-kamal.test.py` (step 3h PR C) |
 | `block-force-push-or-push-main` | block | `git push --force` / `-f` / `+ref`, push to `main` |
 | `block-git-reset-hard` | block | `git reset --hard` |
 | `block-rm-rf` | block | `rm -rf` and variants |
