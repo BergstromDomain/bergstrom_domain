@@ -22,7 +22,8 @@ you looked at in this run**, and the deploy itself stays with Nik.
 - **The checklist document holds no statuses.** Don't write READY into it. Statuses go in the report.
 - **One spec run at a time.** If you run a spec as evidence (`spec/db/seeds_spec.rb`, say), make
   sure nothing else is running specs; every checkout shares `bergstromdomain_test`. Scanners
-  (`bin/brakeman --no-pager -i config/brakeman.ignore`, `bundle exec bundler-audit check`,
+  (`bin/brakeman --no-pager -i config/brakeman.ignore`, `bundle exec bundler-audit check --update`
+  (if the update can't run, bundler-audit is NOT CHECKED, not READY),
   `bin/importmap-audit`) are read-only and fine.
 - **The repo is public.** Before go-live (now), the report goes in `docs/test-results/`. Once the
   site is live, unfixed security findings stay out of the repo: save the report to the git-ignored
@@ -74,7 +75,8 @@ you looked at in this run**, and the deploy itself stays with Nik.
      `db/seeds.rb` does when `Rails.env.production?`.
    - Placeholders: `example.com`, `192.168.0.1`, `localhost:5555`, `your-user`.
    - Don't take a path for granted because config mentions it: the health check Kamal's proxy
-     waits for (`/up`) must be routed in `config/routes.rb` (`bin/rails routes | grep up`), and
+     waits for (`/up`) must be routed in `config/routes.rb` (`bin/rails routes -g rails_health_check`: empty output means BLOCKED; a grep for "up" also
+     matches `update` and `signup`, so it proves nothing), and
      every system tool the app shells out to at runtime (headless Chrome for PDFs, libvips) must be
      installed by the `Dockerfile`.
 4. **Look beyond the checklist.** Skim `config/environments/production.rb`, `config/deploy.yml`,
