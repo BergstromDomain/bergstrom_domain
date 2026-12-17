@@ -108,3 +108,11 @@ no "resolved" section here, git history already has that record.
 ## Found by the database-changes evals (2026-12-17)
 
 - [ ] Seven unique indexes are case-sensitive while their model validates `uniqueness: { case_sensitive: false }` (database-changes rule 5): `blog_categories.name`, `cuisines.name`, `event_types.name`, `food_types.name`, `languages.name`, `guide_pages.title`, `social_media_platforms.name`. Two concurrent requests can save "Thai" and "thai". Fix: per table, a migration that checks for case-different duplicates (stop and name them), then replaces the index with one on `lower(<col>)`, like `index_dossier_industries_on_lower_name`. Before go-live, since production starts empty. (database-changes eval unique-without-index)
+
+## Readiness checklist additions proposed by the first deploy-readiness runs (2026-12-17, later)
+
+Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work starts (Nik: "future").
+- [ ] **I9 The health check answers:** `/up` is routed to `rails/health#show` (Kamal's proxy waits for it), with a request spec.
+- [ ] **I10 Runtime tools are in the image:** everything the app shells out to (headless Chrome for PDF export, libvips) is installed by the `Dockerfile`.
+- [ ] **D7 Uniqueness holds in the database:** every `uniqueness: { case_sensitive: false }` has a `lower(...)` unique index (the seven above).
+- [ ] **S11 Separate production credentials:** `config/credentials/production.yml.enc` with its own key, not development's file.
