@@ -104,3 +104,7 @@ no "resolved" section here, git history already has that record.
 - [ ] MEDIUM app/services/reference_data_loader.rb:150 (as of f4faa5a): an approval without `block` or `database` (or with a typo) passes the check and is silently not used, so the block logs `"approval": null`. Fix: require both as Strings, or have the rake warn when a saved block has no approval. (silent-failure-hunter)
 - [ ] MEDIUM lib/tasks/reference.rake:17 (as of f4faa5a): on the error path `write` runs before `abort`; if writing OUT fails, the original message shows only as a backtrace cause. Fix: `warn "Stopped: …"` before writing, or rescue `SystemCallError` and add "log not written" to the message. (silent-failure-hunter)
 - Still open from #164, in `docs/test-results/reference-load-2026-12-16.md`: F3 (cause not printed by the rake task), F9, T2–T6.
+
+## Found by the database-changes evals (2026-12-17)
+
+- [ ] Seven unique indexes are case-sensitive while their model validates `uniqueness: { case_sensitive: false }` (database-changes rule 5): `blog_categories.name`, `cuisines.name`, `event_types.name`, `food_types.name`, `languages.name`, `guide_pages.title`, `social_media_platforms.name`. Two concurrent requests can save "Thai" and "thai". Fix: per table, a migration that checks for case-different duplicates (stop and name them), then replaces the index with one on `lower(<col>)`, like `index_dossier_industries_on_lower_name`. Before go-live, since production starts empty. (database-changes eval unique-without-index)
