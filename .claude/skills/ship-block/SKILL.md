@@ -1,6 +1,6 @@
 ---
 name: ship-block
-description: Ships a finished block, feature or fix on bergstromdomain.com, and records it after the merge. Before the push it puts the work on a feature branch (never main), commits it with a valid <App>: <type>: <description> message, catches up with origin/main, has the ci-runner subagent run exactly what GitHub CI runs (brakeman, bundler-audit, importmap-audit, rubocop, rspec split like CI, commit-lint) with scripts/ci_local.sh, then has the pr-test-analyzer and silent-failure-hunter subagents (plus test-code-reviewer when spec/ changed, and persona-permission-auditor when controllers, routes, Policy or AppPermission changed) review the diff in parallel and fixes their blocking findings, records the ones it doesn't fix in the app's ToDos file, handles Brakeman's exit 5 and new advisories as separate Main: build commits, writes a per-persona manual test checklist, pushes, and gives the user a PR title and body to paste. After the user says a PR is merged, it confirms the merge on origin/main, marks the block Done in its planning doc, updates memory, and cleans up the branch. Use this whenever the user says a block/feature/fix is done, "ship it", "push it", "open a PR", "ready for review", "wrap up the block", "run CI locally", pastes a failing CI check, or says "merged" / "PR N merged", even if they don't name this skill. Not for building the feature itself (use test-case-design / new-app-scaffold for that).
+description: Ships a finished block, feature or fix on bergstromdomain.com, and records it after the merge. Before the push it puts the work on a feature branch (never main), commits it with a valid <App>: <type>: <description> message, catches up with origin/main, has the ci-runner subagent run exactly what GitHub CI runs (brakeman, bundler-audit, importmap-audit, rubocop, rspec split like CI, commit-lint) with scripts/ci_local.sh, then has the pr-test-analyzer and silent-failure-hunter subagents (plus test-code-reviewer when spec/ changed, persona-permission-auditor when controllers, routes, Policy or AppPermission changed, and migration-reviewer when db/migrate/ or db/structure.sql changed) review the diff in parallel and fixes their blocking findings, records the ones it doesn't fix in the app's ToDos file, handles Brakeman's exit 5 and new advisories as separate Main: build commits, writes a per-persona manual test checklist, pushes, and gives the user a PR title and body to paste. After the user says a PR is merged, it confirms the merge on origin/main, marks the block Done in its planning doc, updates memory, and cleans up the branch. Use this whenever the user says a block/feature/fix is done, "ship it", "push it", "open a PR", "ready for review", "wrap up the block", "run CI locally", pastes a failing CI check, or says "merged" / "PR N merged", even if they don't name this skill. Not for building the feature itself (use test-case-design / new-app-scaffold for that).
 ---
 
 # Ship Block
@@ -108,6 +108,7 @@ Once `ci-runner` reports GREEN, launch the reviewers **in one message** (one Age
 - **`silent-failure-hunter`:** swallowed errors, broad `rescue`, unchecked `save`, hiding fallbacks, each CRITICAL / HIGH / MEDIUM.
 - **`test-code-reviewer`**, only when the branch touches `spec/` (`git diff --name-only origin/main...HEAD -- spec` or `git status --short -- spec` lists anything): the spec code itself, against its checklist (waiting, assertions, personas, data, FactoryBot, structure, test-DB connection, switched-off tests). Skip it when test-case-design Phase 2 already ran it on these specs and they haven't changed since.
 - **`persona-permission-auditor`**, only when the branch touches `app/controllers/`, `config/routes.rb`, `app/models/policy.rb` or `app/models/app_permission.rb` (`git diff --name-only origin/main...HEAD -- app/controllers config/routes.rb app/models/policy.rb app/models/app_permission.rb`, plus `git status --short` for the same paths): every affected action's route, guard and persona specs (scope `diff`). Pass the block's plan doc so it can compare with the doc's `# PERMISSIONS` / `# PERMISSIONS MATRIX`.
+- **`migration-reviewer`**, only when the branch touches `db/migrate/` or `db/structure.sql` (`git diff --name-only origin/main...HEAD -- db/migrate db/structure.sql`, plus `git status --short` for the same paths): each new migration against the database-changes rules (app models, a real way back, the version still running mid-deploy, backfill before NOT NULL, keys, indexes, uniqueness, collation) and whether `structure.sql` is exactly what the migrations produce.
 
 Each report starts with a `BLOCKING:` count. Act on it by this threshold:
 
@@ -116,6 +117,7 @@ Each report starts with a `BLOCKING:` count. Act on it by this threshold:
 | Test gap rated **8–10** | Fix before push: write the spec (Red), then fix the code if the spec fails (Green). |
 | Silent failure **CRITICAL** | Fix before push, spec-first where the failure is testable. |
 | Test-code finding marked **BLOCKING** (waiting, assertions, personas, test-DB connection) | Fix before push, in the spec, with the fix it names. If a stronger assertion then fails, fix the code. |
+| Migration finding marked **BLOCKING** (data loss without a reason or backfill, no working way back, breaks the running version, an edited migration that has run, `structure.sql` not matching) | Fix before push, with a new or corrected migration (never edit one that is on `main`) and the database-changes round trip; `structure.sql` only changes by running it. A two-deploy split leaves the second deploy as a recorded follow-up. |
 | Permission finding marked **BLOCKING** (write action without a guard, `@policy` built but not checked, guard contradicting the plan's matrix) | Fix before push, spec-first: a request spec signing in as the refused persona (Gary: no sign-in) that expects the refusal, then the guard. If the code is right and the matrix is wrong, don't change either: ask the user which one is meant. |
 | Gap 1–7, silent failure HIGH / MEDIUM, test-code finding not blocking, permission finding LISTED | Don't fix now. Record it (step 4c) and list it under **Review findings (not fixed)** in the PR body, so the user decides. |
 
@@ -136,6 +138,12 @@ A PR body is forgotten once the PR is merged. Before the push, write every findi
 - The PR body's "Review findings (not fixed)" list ends with `Recorded in <file>`.
 
 When a later PR fixes one of these lines, it deletes the line and adds a row to `docs/defect-log.md` (Phase 2, step 2).
+
+### 4d. User Guide
+
+If the branch changes something a User Guide page describes (`docs/user-guide/<app>/*.md`: a page,
+a button label, a permission, a step), update that page in the same PR, and say in the PR body that
+Nik loads it with `bin/rails guide_pages:load[<app>]`.
 
 ### 5. Manual test checklist
 
@@ -176,7 +184,7 @@ Then give the user, ready to paste:
 
 **Checks run locally:** brakeman <result> · bundler-audit <result> · importmap-audit <result> · rubocop <result> · commit-lint <result>
 
-**Review:** pr-test-analyzer <N blocking, all fixed / none> · silent-failure-hunter <N critical, all fixed / none> · test-code-reviewer <N blocking, all fixed / none / not run (no spec changes)> · persona-permission-auditor <N blocking, all fixed / none / not run (no controller, route or Policy changes)>
+**Review:** pr-test-analyzer <N blocking, all fixed / none> · silent-failure-hunter <N critical, all fixed / none> · test-code-reviewer <N blocking, all fixed / none / not run (no spec changes)> · persona-permission-auditor <N blocking, all fixed / none / not run (no controller, route or Policy changes)> · migration-reviewer <N blocking, all fixed / none / not run (no migrations)>
 
 **Review findings (not fixed)**
 - [6] <test gap, file:line, one line>
@@ -210,7 +218,7 @@ If it isn't on `origin/main` yet, say so and stop; the user may have merged a di
 - **CLAUDE.md "What this is":** update the app's line if the set of built blocks changed ("Blocks 0–8 and 12 are built" → "0–9 and 12"). That's a tracked file, so the change goes in the next branch, or in a small `Main: docs:` PR if nothing else is coming. Ask which.
 - **Memory:** update the app's or feature's memory file with the PR number and date, and its line in `MEMORY.md`. Create one only if none exists.
 - **Defect log** (`docs/defect-log.md`): one row for each defect this PR fixed: a uat-feedback round's Bugs (uat-feedback may have added them already), a recorded review finding (delete its ToDos line), or a Defect doc (delete the doc: git keeps it). Source `Manual`, `Review: <subagent>`, `CI` or `User`. Tracked, so like the ship log it goes in with the next branch's commits.
-- **Ship log** (`docs/ship-log.md`): add one row: date, PR, minutes from Phase 1 step 1 to the push, CI runs that failed on GitHub after the push (ask the user, or count the CI fixes pushed after the first push), each reviewer's findings as `blocking fixed / not fixed` (test-code-reviewer `—` if no spec changed, persona-permission-auditor `—` if no controller, route or Policy change), and how many times the spec-with-code Stop hook sent you back during the block and whether a spec was then written (e.g. `1 (yes)`). It's tracked, so the row goes in with the next branch's commits, like the CLAUDE.md update.
+- **Ship log** (`docs/ship-log.md`): add one row: date, PR, minutes from Phase 1 step 1 to the push, CI runs that failed on GitHub after the push (ask the user, or count the CI fixes pushed after the first push), each reviewer's findings as `blocking fixed / not fixed` (test-code-reviewer `—` if no spec changed, persona-permission-auditor `—` if no controller, route or Policy change, migration-reviewer `—` if no migration), and how many times the spec-with-code Stop hook sent you back during the block and whether a spec was then written (e.g. `1 (yes)`). It's tracked, so the row goes in with the next branch's commits, like the CLAUDE.md update.
 - **Every block is a gate:** say what the next block is, according to the plan doc, and wait for the go-ahead.
 
 ### 3. Clean up

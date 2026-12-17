@@ -62,7 +62,7 @@ skill in the same PR (ship-block step 4b checks this).
 
 ## Out of scope
 
-- Migrations' database details (structure.sql, collations, data migrations, PROD safety): the
-  database-changes skill, when it exists. Until then, copy the nearest existing migration.
+- Migrations' database details (structure.sql, collations, data migrations, two-deploy renames,
+  PROD safety): load the database-changes skill as well.
 - Hotwire/Stimulus beyond the existing controllers in `app/javascript/controllers/`.
 - Test design (test-case-design) and feature planning (feature-plan).
