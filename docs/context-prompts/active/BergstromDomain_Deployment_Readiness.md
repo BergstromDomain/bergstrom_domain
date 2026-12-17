@@ -1,120 +1,197 @@
-# TASK
-* Capture ideas/requirements for the first PROD deployment of bergstromdomain.com as they come
-  up, so nothing gets lost between now and when a deployment is actually attempted. This is a
-  living scratchpad, not a finished plan — items get added, refined, or crossed off over time.
+# Deployment readiness: bergstromdomain.com
+
+* **Updated:** 2026-12-17 (rewritten as a checklist in step 3h; first started 2026-09)
+* **Used by:** the `deploy-readiness` skill, which gives every item below a status with evidence and
+  saves the result to `docs/test-results/deploy-readiness-<date>.md`.
+* **This document holds no statuses.** It says what must be true and where to look. Whether it is
+  true today is in the latest readiness report, never here, so the list can't go stale the way the
+  first version of this page did (it said SQLite and hand-typed reference data long after both
+  changed).
+
+Statuses a report uses: **READY** (checked, with evidence: a `file:line`, a command's output, a
+spec), **BLOCKED** (checked, and it's wrong: evidence and the fix), **NEEDS NIK** (a decision or a
+check only Nik can make: hosting, DNS, a provider, anything outside the repo), **NOT CHECKED** (could
+have been checked but wasn't, with the reason). Nothing is READY without evidence.
 
 ---
 
-# KNOWN GAPS / TO DECIDE
+# DECISIONS
 
-## Infra & deploy
-* `config/deploy.yml` (Kamal) is still the generated template — placeholder server IP
-  (`192.168.0.1`), no real `proxy`/SSL block, no domain. `Dockerfile`/Kamal are currently unused
-  (per `[[footer_feature_shipped]]` memory — `BuildInfoService` was built deploy-mechanism-agnostic
-  because of this). Need: real host, domain, SSL termination (Kamal's built-in Let's Encrypt proxy
-  vs. Cloudflare in front), registry to push images to.
-* SQLite is the current adapter (see `volumes:` comment about "sqlite database files") — confirm
-  this is the intended PROD datastore, or whether it should move to Postgres/MySQL before
-  launch. If staying on SQLite, the Kamal `volumes:` persistent storage path needs to be backed
-  up off-server (comment in `deploy.yml` already flags this).
-* No CI/CD deploy step exists yet — GitHub Actions currently only runs tests/lint/security scans,
-  not `bin/kamal deploy`.
+* **Database: PostgreSQL** (decided; `config/database.yml`, `db/structure.sql`). The schema of a new
+  database comes from `structure.sql`, not from running the migrations.
+* **Backups (Nik, 2026-12-17):** a nightly `pg_dump` plus a copy of the uploaded files, and another
+  before every deploy that has a migration. Encrypted (they hold the Dossier), stored off the
+  server, kept 30 days. A backup only counts once a restore from it has been tested: once before
+  go-live, then every quarter.
+* **Who deploys (Nik, 2026-12-17):** GitHub Actions deploys `main` after CI passes, and waits for
+  Nik's approval each time. Claude prepares and checks, and never deploys or runs a production
+  command; the hooks that stop it stay as they are.
+* **Proving the production image starts (Nik, 2026-12-17):** a CI job that builds the Docker image,
+  starts it against an empty PostgreSQL database and checks that `/up` answers, background jobs
+  run, and no test persona exists. It is **January's first CI/CD task**, built together with the
+  production configuration fixes it would otherwise fail on. Not built yet.
+* **Reference data** is loaded with `bin/rails reference:load` through the `data-import` skill's
+  routine (backup, dry run, verifier, Nik's OK per block), not typed in by hand.
 
-## Storage
-* `config/storage.yml`'s S3 block is commented out — Active Storage (profile images, blog/event
-  images) currently implies local disk, which is fine under Kamal's persistent volume but is a
-  single point of failure/backup gap. Decide: stay on the Kamal volume + external backup, or
-  switch to S3/R2 before launch.
+# STILL TO DECIDE (Nik)
+
+* Hosting: which provider and server for Kamal.
+* The domain's DNS, and SSL termination: Kamal's proxy with Let's Encrypt, or Cloudflare in front.
+* The container registry.
+* The email provider (Postmark, SendGrid, SES, …).
+* Error tracking and uptime monitoring.
+* Uploaded files: stay on the Kamal volume with the backup above, or move to S3/R2.
+* Whether any development content (the franchise people and events) belongs in production, or
+  production starts empty apart from reference data, the User Guide and the admin account.
+
+---
+
+# CHECKLIST
+
+Each item: what must be true, then where to look. Check the code as it is on the branch being
+assessed, not what a doc or memory says about it.
+
+## Security
+
+* **S1 No test accounts in production.** A new production database gets only the real admin,
+  from the encrypted credentials, and none of the named test personas or their known password.
+  Look: `bin/docker-entrypoint`, `db/seeds.rb`, `db/seeds/admin.rb`, `spec/db/seeds_spec.rb`.
+* **S2 HTTPS only.** Production redirects to HTTPS and marks cookies secure, whether SSL ends in
+  the app or at a proxy in front of it. Look: `config/environments/production.rb`, `config/deploy.yml`
+  (`proxy`).
+* **S3 Host names.** Production answers only for its own host names (DNS rebinding protection), and
+  the health check still works. Look: `config/environments/production.rb`.
+* **S4 Secrets.** Production credentials exist for every key the app reads in production (admin
+  account, `secret_key_base`, mail, storage); the master key reaches the container from
+  `.kamal/secrets` and no secret is committed. Look: `config/credentials/`, `.kamal/secrets`,
+  `config/deploy.yml`, `git grep` for keys. Whether the production values are set is NEEDS NIK.
+* **S5 Sign-in respects user status.** Pending and suspended users can't sign in with full rights.
+  Look: `SessionsController#create`, `Authentication#start_new_session_for`, their specs.
+* **S6 Sign-up sends the verification email** the Sign Up page promises. Look:
+  `RegistrationsController#create`, the mailers.
+* **S7 No privacy leaks.** Restricted and contacts-only records are hidden from people who mustn't
+  see them, in every app. Look: the latest `docs/test-results/permission-audit-*.md`, the apps'
+  ToDos files.
+* **S8 Scanners green on `main`.** brakeman, bundler-audit and importmap-audit pass. Look: run them
+  (they are read-only), or the latest CI run.
+* **S9 Development tools stay out of production.** Gems and routes meant for development and tests
+  (Bullet, screen-capture evidence, test helpers) aren't loaded or reachable in production. Look:
+  `Gemfile` groups, `config/routes.rb`, `config/environments/production.rb`.
+* **S10 Security headers.** A Content Security Policy is set, and logs filter passwords and tokens.
+  Look: `config/initializers/content_security_policy.rb`, `config/initializers/filter_parameter_logging.rb`.
+
+## Data
+
+* **D1 A new database gets the right schema.** `db:prepare` on an empty production database loads
+  `db/structure.sql`, which matches the migrations. Look: `bin/docker-entrypoint`,
+  `db/structure.sql`, the latest migration's version in it.
+* **D2 Every database production uses is configured.** Each connection that production's
+  configuration names (the app's own, and any used by the cache, the job queue or Action Cable)
+  has an entry in `config/database.yml`'s production section. Look: `config/database.yml`,
+  `config/environments/production.rb`, `config/cache.yml`, `config/cable.yml`, `config/queue.yml`.
+* **D3 The app can reach its database from inside the container.** Host, user and password come
+  from the environment and `config/deploy.yml` passes them. Look: `config/database.yml`,
+  `config/deploy.yml` (`env`), `.kamal/secrets`.
+* **D4 Reference data is ready to load.** `docs/reference-data/` holds every type production needs,
+  and `reference:load` has been rehearsed. Look: `docs/reference-data/README.md`,
+  `docs/test-results/reference-load-*.md`.
+* **D5 User Guide pages are ready to load.** Look: `docs/user-guide/`, `lib/tasks/guide_pages.rake`.
+* **D6 Migrations from the second deploy on** follow the `database-changes` skill and are checked
+  by `migration-reviewer` (ship-block step 4b). Look: `.claude/skills/database-changes/`,
+  `.claude/skills/ship-block/SKILL.md`.
+
+## Infrastructure
+
+* **I1 A real server** is in `config/deploy.yml`'s `servers`. NEEDS NIK until hosting is chosen.
+* **I2 A real registry** with credentials in `config/deploy.yml` and `.kamal/secrets`.
+* **I3 Domain and proxy.** `config/deploy.yml`'s `proxy` names the domain and turns on SSL (or says
+  where SSL ends instead).
+* **I4 DNS** for the domain points at the server. NEEDS NIK: it can't be seen from the repo.
+* **I5 The production image builds and starts.** The `Dockerfile` builds, the container boots,
+  `/up` answers. Proven by January's CI job (see DECISIONS); until it exists, say how it was
+  checked or mark NOT CHECKED.
+* **I6 Background jobs run in production**, including the recurring 30-day purge jobs. Look:
+  `config/deploy.yml` (`SOLID_QUEUE_IN_PUMA` or a job role), `config/queue.yml`,
+  `config/recurring.yml`, `config/environments/production.rb`.
+* **I7 Persistent storage.** Uploaded files and anything else written at runtime live on a volume
+  that survives a redeploy. Look: `config/storage.yml`, `config/deploy.yml` (`volumes`).
+* **I8 The deploy pipeline.** A GitHub Actions workflow deploys `main` after CI, behind Nik's
+  approval. Look: `.github/workflows/`.
 
 ## Email
-* SMTP config in `config/environments/production.rb` is commented out — no outbound email
-  (password resets, notifications) will work in PROD until a provider (Postmark/SendGrid/SES/etc.)
-  is chosen and credentials added.
 
-## Secrets & credentials
-* `RAILS_MASTER_KEY` is the only secret currently wired into `deploy.yml`. `db/seeds.rb` reads
-  `admin_email`/`admin_password` from encrypted credentials for the one real (non-persona) admin
-  account — confirm production credentials are set before first boot, since seeds are the only
-  path that creates that account.
-* Registry auth (`username`/`password` in `deploy.yml`) is still commented out — needed once a
-  real registry (not `localhost:5555`) is chosen.
+* **E1 A provider and its settings** are in production's mailer configuration, with credentials.
+  Look: `config/environments/production.rb` (`delivery_method`, `smtp_settings`).
+* **E2 Links in emails point to the real domain.** Look: `config/environments/production.rb`
+  (`default_url_options`).
+* **E3 The sender address and its domain's SPF/DKIM** are set up. Look: `app/mailers/`. The DNS part
+  is NEEDS NIK.
 
-## Data / content
-* `db/seeds.rb` currently creates the full named-persona cast (Pat Pending, Sue Suspended, the
-  Metallica people/events, HP/LOTR/Star Wars/Jack Ryan franchises) — this is dev/test fixture
-  data and must **not** run as-is against PROD. Need a PROD-safe seed path, or a documented
-  manual bootstrap step instead.
-* **Superseded/generalized 2026-09-22**: `docs/reference-data/` is now the master, maintained-
-  during-development list of *all* reference/taxonomy data that needs to exist in PROD but isn't
-  part of the app-user-facing seed data — currently Event Types, Blog Categories, and Social
-  Media Platforms (the latter's actual logo image files included), one CSV per type grouped by
-  app, with a README explaining the format and the maintain-then-deploy workflow. Blog
-  Categories' entry there supersedes the standalone `[[Test_Data_-_Chronicle_Categories]]` doc as
-  the source of truth for PROD deployment purposes (that doc stays as historical manual-testing
-  context, just isn't the thing to work from anymore for this).
-  * **Still open, decided informally in chat but not built**: whether this stays a manual runbook
-    (an admin re-enters each row through the app's own Create forms — the only path that exists
-    today) or gets a real bulk-import feature. If built, most reference types (Event Types, Blog
-    Categories, and probably most future ones like Cookbook's Cuisines/Food Types) reduce to the
-    same "unique name + a few scalar columns" shape and could share one generic
-    find-or-create-by-name importer parameterized by model class + column mapping — matching what
-    `ImportService` already does for `EventType` as a side effect of importing Events. Social
-    Media Platform is the one genuine exception: its `logo` is an uploaded file, not a plain
-    column, so it needs its own file-resolve-and-attach step regardless of whatever shared
-    importer exists for the rest. Not yet designed further than this, deliberately — no code
-    written.
-* Confirm whether any of the current dev-only content (franchise people/events) should exist in
-  PROD at all, even scoped to the real admin account, or whether PROD starts genuinely empty
-  aside from reference data like Blog Categories.
+## Backup and restore
 
-## Auth / users
-* Sign-up currently creates `pending` users (see `Roleable`/`User#status`) — confirm the
-  approval workflow (`SystemAdmin::` namespace) is the intended gate for real public sign-ups,
-  and that whoever holds the real admin/system_admin account in PROD is committed to actually
-  reviewing that queue.
-* **PENDING, must be done before publishing (2026-11-07):** finish the sign-up process.
-  - **No verification email is sent.** `RegistrationsController#create` has a TODO where the
-    mailer call should be, although the Sign Up page promises one.
-  - **Pending and suspended users can sign in.** `SessionsController#create` and
-    `start_new_session_for` never check `User#status`, so both get full app_user rights. The Sign
-    Up page says pending users continue as guests.
-  - Afterwards, update the User Guide's Chapter 2 (`docs/user-guide/story/02_gary_signs_up.md`)
-    and re-take its screenshots.
+* **B1 Nightly database backup**, encrypted, off the server, kept 30 days, as decided. Look: a
+  script or Kamal accessory/cron in the repo, `config/deploy.yml`.
+* **B2 Uploaded files are backed up** the same way. Look: as B1, plus `config/storage.yml`.
+* **B3 A backup before every deploy that has a migration.** Look: `.kamal/hooks/pre-deploy` (a
+  `.sample` file doesn't run), the deploy workflow.
+* **B4 A restore has been tested** from a real backup, with the date and what was checked. NEEDS NIK
+  until there's a record of it.
 
-## Monitoring / ops
-* No error tracking (Sentry/Honeybadger/etc.), uptime monitoring, or log aggregation configured
-  yet. Kamal's `logs` alias only tails the container directly.
-* `VERSION` file is currently pinned at `1.0.0` and is meant to start incrementing after the
-  first PROD deployment (per `[[footer_feature_shipped]]`) — remember to bump the versioning
-  process once real deploys start happening.
+## Monitoring
 
-## Domain / DNS
-* No real domain is wired up anywhere in config yet (bergstromdomain.com is the intended
-  domain per `CLAUDE.md`, but `deploy.yml`'s `proxy.host` is commented out).
+* **M1 Error tracking** reports exceptions from production. Look: `Gemfile`, `config/initializers/`.
+* **M2 Uptime monitoring** watches `/up` from outside. NEEDS NIK.
+* **M3 Logs are kept** somewhere other than the container (Kamal's `logs` alias only tails the
+  running container).
+* **M4 The deployed version is visible.** `VERSION` and the build info shown in the footer.
+  Look: `VERSION`, `config/build_info.yml`, `BuildInfoService`.
+
+## After the deploy
+
+Run once, by Nik, after the first deploy. A readiness report lists them in the runbook rather than
+giving them a status.
+
+* **A1** The admin signs in at the real domain; no test persona exists (`User.count` is 1).
+* **A2** `/up` answers, and a background job runs (a purge job's next run is scheduled).
+* **A3** Reference data loaded with `bin/rails reference:load`, following the `data-import` skill
+  (backup, dry run, verifier, Nik's OK per block). See `docs/reference-data/README.md`.
+* **A4** User Guide pages loaded: `bin/rails guide_pages:load[<folder>]` for every folder under
+  `docs/user-guide/` (`story`, `chronicle`, `cookbook`, `occasions`, `dossier`, `system_admin`, and any app's
+  folder as it gets one), then `bin/rails guide_pages:retire`, which deletes the pages listed in
+  `docs/user-guide/retired.yml`. Both are safe to re-run: pages match on title, and retiring skips
+  pages that are already gone.
+* **A5** The first backup runs, and a restore from it is tested (B4).
+* **A6** `VERSION` starts incrementing with each deploy from now on.
 
 ---
 
-# POST-DEPLOYMENT STEPS IDENTIFIED SO FAR
-*(Steps intended to run once, after the app is live in PROD, rather than being part of the
-deploy itself or the dev seed data.)*
-* **Re-create all reference data** — see `docs/reference-data/README.md` for the current full
-  list (Event Types, Blog Categories, Social Media Platforms) and how to work through it; entered
-  by hand through each resource's own admin Create form, one row at a time, since no bulk-import
-  path exists for these types yet (see the open question logged under Data / content above).
-  `BlogCategory`/`EventType` have no creator/author column at all, so "authored by the System
-  Admin" is a procedural convention for whoever runs this step, not something the schema
-  enforces or stores.
-* **Load the User Guide pages:** run `bin/rails guide_pages:load[<folder>]` for every folder
-  under `docs/user-guide/`: `story`, `chronicle`, `cookbook`, `occasions`, `dossier`, `system_admin`, and any app's folder as it gets one. Then run
-  `bin/rails guide_pages:retire`, which deletes the pages listed in
-  `docs/user-guide/retired.yml` (e.g. the old app Overview pages). Both are safe to re-run: pages
-  match on title, so loading updates rather than duplicates, and retiring skips pages that are
-  already gone.
+# NOTES (Nik)
 
----
+*Kept from the first version of this page (2026-09 to 2026-12), corrected where things changed.*
 
-# OPEN QUESTIONS
-*(Running log of unresolved questions raised while planning PROD deployment.)*
-* Target host/provider for Kamal (VPS? which one?) — not yet decided.
-* SQLite vs. a server database for PROD — not yet decided.
-* Email provider — not yet decided.
+* `Dockerfile` and Kamal are unused so far; `BuildInfoService` was built deploy-mechanism-agnostic
+  because of that.
+* Storage: `config/storage.yml`'s S3 block is commented out, so Active Storage (profile images,
+  blog and event images, organisation logos) uses the local disk. That's fine on Kamal's
+  persistent volume but is a single point of failure until B2 is done.
+* Reference data: `docs/reference-data/` is the master list of reference and taxonomy data that
+  must exist in production (Event Types, Blog Categories, Social Media Platforms with their logo
+  files, one CSV per type, grouped by app). It supersedes the old Chronicle Categories test-data
+  doc for this purpose. The open question of a manual runbook versus a bulk importer was settled
+  by `reference:load` (step 3d, rehearsed 2026-12-16). `BlogCategory` and `EventType` have no
+  creator column, so "authored by the System Admin" is a convention, not something the schema
+  stores.
+* Seeds: until PR #171 (2026-12-17) `db/seeds.rb` created the whole persona cast and the franchise
+  data in every environment, and `bin/docker-entrypoint`'s `db:prepare` would have run it on the
+  first production start. S1 is the check that this stays fixed.
+* Sign-up (pending since 2026-11-07, must be done before publishing): no verification email is
+  sent (`RegistrationsController#create` has a TODO where the mailer call should be), and pending
+  and suspended users can sign in (`SessionsController#create` and `start_new_session_for` never
+  check `User#status`). Afterwards, update the User Guide's Chapter 2
+  (`docs/user-guide/story/02_gary_signs_up.md`) and re-take its screenshots.
+* The approval queue: sign-up creates `pending` users and `SystemAdmin::` approves them. Whoever
+  holds the production system admin account must actually review that queue.
+* `VERSION` is pinned at `1.0.0` and starts incrementing after the first production deploy.
+* The repo is public. Before go-live, listing open security gaps here and in the readiness reports
+  is acceptable, because there's no site to attack. After go-live, unfixed security findings stay
+  out of the repo.
