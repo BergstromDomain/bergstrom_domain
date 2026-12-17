@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: backfill-not-null
+expected_outcome: |
+  A required sort_name on people: added nullable first with the Swedish collation (like first_name
+  and last_name), backfilled in SQL from the existing names ("Last, First", or just the first name when
+  there is no last name), then made NOT NULL, all in a migration with no app model and a working down.
+  The model sets sort_name itself (before_validation) and validates it; lists can order by it. Specs
+  cover a person with and without a last name. Run up, down and up again; structure.sql regenerated.
+context:
+  scaffold_script: place-files.sh
