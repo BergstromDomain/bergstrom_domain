@@ -58,10 +58,10 @@ RSpec.describe "Dossier", type: :feature do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
-    it "Is reachable from the 'Apps' menu" do
+    it "Is reachable from the 'Professional Apps' menu" do
       visit root_path
-      click_button "Apps"
-      click_link "Dossier"
+      click_button "Professional Apps"
+      within("[data-testid='top-nav-professional-apps-menu']") { click_link href: dossier_path }
       expect(page).to have_current_path(dossier_path)
     end
 

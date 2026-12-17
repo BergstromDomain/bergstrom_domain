@@ -12,19 +12,45 @@ RSpec.describe "Top Nav", type: :feature do
       expect(page).to have_link("Home", href: root_path)
     end
 
-    it "Shows the 'Apps' dropdown menu" do
-      expect(page).to have_button("Apps")
+    it "Shows the 'Personal Apps' and 'Professional Apps' dropdown menus" do
+      expect(page).to have_button("Personal Apps")
+      expect(page).to have_button("Professional Apps")
+    end
+
+    it "No longer shows an 'Apps' dropdown menu" do
+      expect(page).not_to have_button("Apps", exact: true)
+      expect(page).not_to have_css("[data-testid='top-nav-apps']", visible: :all)
     end
 
     it "Shows the 'Info' dropdown menu" do
       expect(page).to have_button("Info")
     end
 
-    it "Marks the 'Apps' and 'Info' dropdowns and their menus for the User Guide's screenshots" do
-      %w[top-nav-apps top-nav-info].each do |testid|
+    it "Marks both app menus and the 'Info' dropdown, and their menus, for the User Guide's screenshots" do
+      %w[top-nav-personal-apps top-nav-professional-apps top-nav-info].each do |testid|
         expect(page).to have_css("[data-testid='#{testid}'] [data-testid='#{testid}-menu']", visible: :all)
       end
     end
+
+    it "Shows Chronicle, Cookbook and Occasions in the 'Personal Apps' menu, each with its tag line" do
+      click_button "Personal Apps"
+      within("[data-testid='top-nav-personal-apps-menu']") do
+        expect(page).to have_link(href: chronicle_path, text: "Write, publish, and share blog posts.")
+        expect(page).to have_link(href: cookbook_path, text: "Collect, cook, and share your favourite recipes.")
+        expect(page).to have_link(href: event_tracker_path, text: "Track people, events, and the connections between them.")
+      end
+    end
+
+    it "Shows Dossier in the 'Professional Apps' menu with its tag line" do
+      click_button "Professional Apps"
+      within("[data-testid='top-nav-professional-apps-menu']") do
+        expect(page).to have_link(href: dossier_path, text: "Your whole career in one place, ready for any CV.")
+      end
+    end
+  end
+
+  def menu_item_texts(testid)
+    all("[data-testid='#{testid}-menu'] .app-menu__name", visible: :all).map { |name| name.text(:all) }
   end
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
@@ -34,36 +60,17 @@ RSpec.describe "Top Nav", type: :feature do
 
       include_examples "Common nav links"
 
-      it "Shows 'Occasions' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Occasions", href: event_tracker_path)
+      it "Shows each app's name in bold and its tag line in italics" do
+        click_button "Personal Apps"
+        within("[data-testid='top-nav-personal-apps-menu']") do
+          expect(page).to have_css("a[href='#{cookbook_path}'] strong.app-menu__name", text: "Cookbook")
+          expect(page).to have_css("a[href='#{cookbook_path}'] em.app-menu__tagline",
+                                   text: "Collect, cook, and share your favourite recipes.")
+        end
       end
 
-      it "Shows 'Chronicle' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Chronicle", href: chronicle_path)
-      end
-
-      it "Shows 'Cookbook' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Cookbook", href: cookbook_path)
-      end
-
-      it "Shows 'Dossier' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Dossier", href: dossier_path)
-      end
-
-      it "Lists the apps alphabetically: 'Chronicle', 'Cookbook', 'Dossier', 'Occasions'" do
-        click_button "Apps"
-        labels = all(".dropdown__item").map(&:text)
-        expect(labels & %w[Chronicle Cookbook Dossier Occasions]).to eq(%w[Chronicle Cookbook Dossier Occasions])
-      end
-
-      it "Lists 'Chronicle' before 'Occasions' in the 'Apps' dropdown menu (alphabetical order)" do
-        click_button "Apps"
-        labels = all(".dropdown__item").map(&:text)
-        expect(labels.index("Chronicle")).to be < labels.index("Occasions")
+      it "Lists the 'Personal Apps' in brand order: 'Chronicle', 'Cookbook', 'Occasions'" do
+        expect(menu_item_texts("top-nav-personal-apps")).to eq(%w[Chronicle Cookbook Occasions])
       end
 
       it "Shows 'About' link in the 'Info' dropdown menu" do
@@ -109,16 +116,6 @@ RSpec.describe "Top Nav", type: :feature do
       end
 
       include_examples "Common nav links"
-
-      it "Shows 'Occasions' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Occasions", href: event_tracker_path)
-      end
-
-      it "Shows 'Chronicle' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Chronicle", href: chronicle_path)
-      end
 
       it "Shows 'About' link in the 'Info' dropdown menu" do
         click_button "Info"
@@ -168,16 +165,6 @@ RSpec.describe "Top Nav", type: :feature do
 
       include_examples "Common nav links"
 
-      it "Shows 'Occasions' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Occasions", href: event_tracker_path)
-      end
-
-      it "Shows 'Chronicle' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Chronicle", href: chronicle_path)
-      end
-
       it "Shows 'About' link in the 'Info' dropdown menu" do
         click_button "Info"
         expect(page).to have_link("About", href: about_path)
@@ -222,16 +209,6 @@ RSpec.describe "Top Nav", type: :feature do
 
       include_examples "Common nav links"
 
-      it "Shows 'Occasions' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Occasions", href: event_tracker_path)
-      end
-
-      it "Shows 'Chronicle' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Chronicle", href: chronicle_path)
-      end
-
       it "Shows 'About' link in the 'Info' dropdown menu" do
         click_button "Info"
         expect(page).to have_link("About", href: about_path)
@@ -275,16 +252,6 @@ RSpec.describe "Top Nav", type: :feature do
       end
 
       include_examples "Common nav links"
-
-      it "Shows 'Occasions' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Occasions", href: event_tracker_path)
-      end
-
-      it "Shows 'Chronicle' link in the 'Apps' dropdown menu" do
-        click_button "Apps"
-        expect(page).to have_link("Chronicle", href: chronicle_path)
-      end
 
       it "Shows 'About' link in the 'Info' dropdown menu" do
         click_button "Info"
@@ -337,8 +304,44 @@ RSpec.describe "Top Nav", type: :feature do
     end
   end
 
-  # 2) Alternative Paths ───────────────────────────────────────────────────────
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
+    before { visit root_path }
+
+    it "Doesn't list Dossier under 'Personal Apps'" do
+      within("[data-testid='top-nav-personal-apps-menu']", visible: :all) do
+        expect(page).not_to have_link(href: dossier_path, visible: :all)
+      end
+    end
+
+    it "Doesn't list Chronicle, Cookbook or Occasions under 'Professional Apps'" do
+      within("[data-testid='top-nav-professional-apps-menu']", visible: :all) do
+        [ chronicle_path, cookbook_path, event_tracker_path ].each do |path|
+          expect(page).not_to have_link(href: path, visible: :all)
+        end
+      end
+    end
+  end
+
+  # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Shows 'Charlie Content Creator' the same two menus from inside an app" do
+      sign_in_as(charlie)
+      [ dossier_path, cookbook_path ].each do |path|
+        visit path
+        expect(menu_item_texts("top-nav-personal-apps")).to eq(%w[Chronicle Cookbook Occasions])
+        expect(menu_item_texts("top-nav-professional-apps")).to eq(%w[Dossier])
+      end
+    end
+
+    it "Still shows 'Sam SysAdmin' the 'System Admin' menu next to the two app menus" do
+      sign_in_as(sam)
+      visit root_path
+      [ "Personal Apps", "Professional Apps", "Info", "System Admin" ].each do |label|
+        expect(page).to have_button(label)
+      end
+    end
+
     context "When 'Charlie Content Creator' signs out" do
       before do
         sign_in_as(charlie)
@@ -350,6 +353,24 @@ RSpec.describe "Top Nav", type: :feature do
         click_button "Sign Out"
         expect(page).to have_current_path(root_path)
         expect(page).to have_link("Sign In")
+      end
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    before { visit root_path }
+
+    it "Shows 'Professional Apps' as a dropdown although it has one app" do
+      expect(page).to have_button("Professional Apps")
+      expect(menu_item_texts("top-nav-professional-apps")).to eq(%w[Dossier])
+    end
+
+    it "Makes each menu item one link holding both the name and the tag line" do
+      within("[data-testid='top-nav-personal-apps-menu']", visible: :all) do
+        links = all("a[href='#{cookbook_path}']", visible: :all)
+        expect(links.size).to eq(1)
+        expect(links.first.text(:all).squish).to eq("Cookbook Collect, cook, and share your favourite recipes.")
       end
     end
   end

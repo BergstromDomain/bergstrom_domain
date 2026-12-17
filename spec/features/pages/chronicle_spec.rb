@@ -1,0 +1,47 @@
+# spec/features/pages/chronicle_spec.rb
+require "rails_helper"
+
+RSpec.describe "Chronicle", type: :feature do
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
+    before { visit chronicle_path }
+
+    it "Shows the 'Chronicle' title" do
+      expect(page).to have_selector("h1.page-title", text: "Chronicle")
+    end
+
+    it "Shows the tag line as the subtitle" do
+      expect(page).to have_selector(".page-header__subtitle", text: "Write, publish, and share blog posts.")
+    end
+  end
+
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
+    it "Shows no other app's left nav links" do
+      visit chronicle_path
+      within("[data-testid='left-nav']") do
+        expect(page).not_to have_link(href: cookbook_path)
+        expect(page).not_to have_link(href: dossier_path)
+      end
+    end
+  end
+
+  # 3) Alternative Paths ───────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Is reachable from the 'Personal Apps' menu" do
+      visit root_path
+      click_button "Personal Apps"
+      within("[data-testid='top-nav-personal-apps-menu']") { click_link href: chronicle_path }
+      expect(page).to have_current_path(chronicle_path)
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    it "Shows 'Gary Guest' the page without signing in" do
+      visit chronicle_path
+      expect(page).to have_current_path(chronicle_path)
+      expect(page).to have_link("Sign In", href: new_session_path)
+    end
+  end
+end

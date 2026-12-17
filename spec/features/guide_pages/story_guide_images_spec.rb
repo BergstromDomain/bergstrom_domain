@@ -29,8 +29,8 @@ RSpec.describe "Story Guide Images", type: :feature, js: true, guide_image: true
       visit root_path
       capture_guide_image("home-grid", as: "story/gary_home")
 
-      open_dropdown("top-nav-apps")
-      capture_guide_image(%w[top-nav top-nav-apps-menu], as: "story/gary_apps_menu")
+      open_dropdown("top-nav-personal-apps")
+      capture_guide_image(%w[top-nav top-nav-personal-apps-menu], as: "story/gary_apps_menu")
       open_dropdown("top-nav-info")
       capture_guide_image(%w[top-nav top-nav-info-menu], as: "story/gary_info_menu")
     end

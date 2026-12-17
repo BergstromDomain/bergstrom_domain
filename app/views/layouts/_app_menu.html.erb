@@ -1,0 +1,27 @@
+<%#
+  A top nav dropdown of apps, built from AppCatalog. Each item is one link:
+  the app's name in bold and its tag line in italics underneath. Below 48rem
+  the label drops its last word and the tag lines are hidden (application.css).
+
+  Locals:
+    label  - String. The button's label, e.g. "Personal Apps".
+    testid - String. Marks the dropdown and (as "<testid>-menu") its menu.
+    apps   - Array of AppCatalog::App.
+%>
+<div class="dropdown" data-controller="dropdown" data-testid="<%= testid %>">
+  <button class="top-nav__link top-nav__dropdown-trigger"
+          data-action="click->dropdown#toggle">
+    <span><%= label.delete_suffix(" Apps") %><span class="app-menu__label-suffix"> Apps</span></span>
+    <%= lucide_icon "chevron-down", class: "dropdown__chevron" %>
+  </button>
+  <ul class="dropdown__menu app-menu" data-dropdown-target="menu" data-testid="<%= testid %>-menu">
+    <% apps.each do |app| %>
+      <li>
+        <%= link_to public_send(app.path_helper), class: "dropdown__item app-menu__item" do %>
+          <strong class="app-menu__name"><%= app.brand %></strong>
+          <em class="app-menu__tagline"><%= app.tagline %></em>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

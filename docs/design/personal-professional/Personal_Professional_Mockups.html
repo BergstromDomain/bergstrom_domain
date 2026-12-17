@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal and Professional apps: two mockups</title>
+<style>
+/* docs/design/personal-professional/Personal_Professional_Mockups.html
+   Mockups for docs/context-prompts/active/Change_-_Personal_andProfessional_apps.md.
+   System fonts only, so what you see is what the site can use without web fonts. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e9e7e3; color: #222; line-height: 1.5; padding: 2rem 1.5rem 4rem; }
+.doc { max-width: 92rem; margin: 0 auto; }
+.doc > h1 { font-size: 1.75rem; margin-bottom: .25rem; }
+.doc > p.lead { color: #555; max-width: 60em; margin-bottom: 2rem; }
+.version { margin-bottom: 3.5rem; }
+.version > h2 { font-size: 1.4rem; margin-bottom: .25rem; }
+.version > p { color: #555; max-width: 62em; margin-bottom: 1rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+@media (max-width: 70rem) { .pair { grid-template-columns: 1fr; } }
+.label { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #555; margin-bottom: .4rem; }
+
+/* ---------- Swatches ---------- */
+.swatches { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
+.sw { display: flex; align-items: center; gap: .35rem; font: 12px/1 ui-monospace, monospace; background: #fff; border: 1px solid #d5d2cc; border-radius: 6px; padding: 3px 6px 3px 3px; }
+.sw i { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(0,0,0,.15); display: inline-block; }
+
+/* ---------- The mock browser pane ---------- */
+.pane {
+  border-radius: 10px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.18);
+  background: var(--bg); color: var(--text); font-family: var(--font-body);
+}
+.pane .topnav {
+  display: flex; align-items: center; gap: 1.1rem; height: 3.5rem; padding: 0 1rem;
+  background: var(--topnav-bg); color: var(--topnav-text); font-size: .9rem; position: relative;
+  border-bottom: 1px solid var(--topnav-border);
+}
+.pane .topnav .logo { font-weight: 700; display: flex; align-items: center; gap: .45rem; }
+.pane .topnav .logo svg { width: 22px; height: 22px; }
+.pane .topnav .dd { display: flex; align-items: center; gap: .25rem; opacity: .85; }
+.pane .topnav .dd.open { opacity: 1; font-weight: 600; }
+.pane .topnav .dd::after { content: "▾"; font-size: .7rem; }
+.pane .topnav .spacer { flex: 1; }
+.pane .topnav .signin { border: 1px solid var(--topnav-text); border-radius: 6px; padding: .2rem .6rem; font-size: .8rem; opacity: .85; }
+
+.menu {
+  position: absolute; top: 3.1rem; z-index: 5; width: 17.5rem; list-style: none;
+  background: var(--menu-bg); color: var(--menu-text); border: 1px solid var(--border);
+  border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.28); padding: .35rem;
+}
+.menu li { padding: .5rem .7rem; border-radius: 6px; }
+.menu li.hover { background: var(--menu-hover); }
+.menu b { display: block; font-size: .95rem; font-family: var(--font-head); }
+.menu em { display: block; font-size: .78rem; color: var(--text-2); line-height: 1.35; }
+.menu li.soon b { color: var(--text-2); }
+.menu li.soon em::after { content: " · Coming soon"; font-style: normal; }
+
+.pane .shell { display: grid; grid-template-columns: 11rem 1fr; min-height: 34rem; }
+.leftnav { background: var(--leftnav-bg); color: var(--leftnav-text); padding: 1rem .75rem; font-size: .85rem; border-right: 1px solid var(--border); }
+.leftnav h4 { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--leftnav-h); margin: .9rem 0 .35rem; font-family: var(--font-body); }
+.leftnav h4:first-child { margin-top: 0; }
+.leftnav a { display: block; padding: .3rem .5rem; border-radius: 5px; color: inherit; text-decoration: none; }
+.leftnav a.active { background: var(--leftnav-active-bg); color: var(--leftnav-active); font-weight: 600; }
+
+.main { padding: 1.25rem 1.4rem 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+.main h1 { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 1.65rem; letter-spacing: var(--head-tracking); color: var(--heading); line-height: 1.15; }
+.main .sub { color: var(--text-2); font-size: .92rem; margin-top: .15rem; }
+.main .sub.italic { font-style: italic; }
+.hero { height: 6.5rem; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.hero svg { width: 100%; height: 100%; display: block; }
+
+.btns { display: flex; flex-wrap: wrap; gap: .5rem; }
+.btn { font: inherit; font-size: .85rem; font-weight: 600; padding: .45rem .9rem; border-radius: var(--btn-radius); border: 1px solid transparent; cursor: default; }
+.btn-primary { background: var(--primary); color: var(--primary-text); }
+.btn-secondary { background: var(--secondary); color: var(--secondary-text); border-color: var(--secondary-border); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-back { background: transparent; color: var(--link); border-color: transparent; padding-left: .2rem; }
+
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--card-radius); padding: .8rem .9rem; box-shadow: var(--card-shadow); }
+.card h3 { font-family: var(--font-head); font-size: 1rem; font-weight: var(--head-weight); color: var(--heading); }
+.card p { font-size: .8rem; color: var(--text-2); margin-top: .2rem; }
+.card .meta { font-family: var(--font-meta); font-size: .72rem; color: var(--text-2); margin-top: .45rem; display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.badge { font-family: var(--font-body); font-size: .68rem; font-weight: 600; padding: .1rem .45rem; border-radius: 999px; background: var(--badge-bg); color: var(--badge-text); }
+.card a { color: var(--link); font-size: .8rem; font-weight: 600; text-decoration: none; }
+
+.form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--card-radius); padding: .8rem .9rem; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.field label { display: block; font-size: .75rem; font-weight: 600; color: var(--text-2); margin-bottom: .2rem; }
+.field .input { background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 6px; padding: .38rem .55rem; font-size: .82rem; color: var(--text); }
+.field .input.focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+.toast { align-self: flex-end; display: flex; gap: .55rem; align-items: center; background: var(--toast-bg); color: var(--toast-text); border-left: 4px solid var(--success); border-radius: 6px; padding: .5rem .8rem; font-size: .8rem; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.pane .footer { background: var(--topnav-bg); color: var(--topnav-text); opacity: .95; font-size: .72rem; padding: .6rem 1rem; text-align: center; border-top: 1px solid var(--topnav-border); }
+
+/* ================= Version A — Nordic: marine and gold ================= */
+.A.personal {
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-meta: var(--font-body);
+  --head-weight: 700; --head-tracking: 0;
+  --bg: #fffbef; --surface: #ffffff; --border: #eadfbf; --text: #1d2b44; --text-2: #55627a; --heading: #0b3160;
+  --link: #194a80; --primary: #0b3160; --primary-text: #ffffff; --secondary: #fecc02; --secondary-text: #0b3160; --secondary-border: #fecc02;
+  --danger: #b3261e; --success: #2e7d52; --focus: #194a80; --btn-radius: 999px; --card-radius: 12px; --card-shadow: 0 2px 6px rgba(11,49,96,.06);
+  --badge-bg: #fff1b8; --badge-text: #0b3160; --input-bg: #ffffff; --input-border: #d9cfae;
+  --leftnav-bg: #fff4cc; --leftnav-text: #1d2b44; --leftnav-h: #7a6a35; --leftnav-active-bg: #0b3160; --leftnav-active: #ffffff;
+  --topnav-bg: #0b3160; --topnav-text: #ffffff; --topnav-border: #0b3160;
+  --menu-bg: #ffffff; --menu-text: #1d2b44; --menu-hover: #fff1b8;
+  --toast-bg: #ffffff; --toast-text: #1d2b44;
+}
+.A.professional {
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-meta: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+  --head-weight: 700; --head-tracking: -0.01em;
+  --bg: #07182f; --surface: #0e2545; --border: #23426e; --text: #e6edf6; --text-2: #9fb3cc; --heading: #ffffff;
+  --link: #fecc02; --primary: #fecc02; --primary-text: #0b3160; --secondary: transparent; --secondary-text: #dce6f2; --secondary-border: #4d6c96;
+  --danger: #c0392b; --success: #3fb27f; --focus: #fecc02; --btn-radius: 6px; --card-radius: 8px; --card-shadow: none;
+  --badge-bg: #163259; --badge-text: #fecc02; --input-bg: #0a1e3a; --input-border: #2e5180;
+  --leftnav-bg: #051226; --leftnav-text: #c4d2e4; --leftnav-h: #6f87a8; --leftnav-active-bg: rgba(254,204,2,.14); --leftnav-active: #fecc02;
+  --topnav-bg: #030c1a; --topnav-text: #e6edf6; --topnav-border: #1a3358;
+  --menu-bg: #0e2545; --menu-text: #e6edf6; --menu-hover: #163259;
+  --toast-bg: #163259; --toast-text: #e6edf6;
+}
+.A.professional .main h1 { text-transform: none; }
+.A.professional .leftnav h4 { color: #fecc02; opacity: .75; }
+
+/* ================= Version B — Paper and graphite ================= */
+.B.personal {
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
+  --font-meta: var(--font-body);
+  --head-weight: 700; --head-tracking: 0;
+  --bg: #faf8f5; --surface: #ffffff; --border: #e2ddd6; --text: #2c2825; --text-2: #6b6460; --heading: #2c2825;
+  --link: #9a5f3a; --primary: #9a5f3a; --primary-text: #ffffff; --secondary: #ebe5dc; --secondary-text: #2c2825; --secondary-border: #ebe5dc;
+  --danger: #c0392b; --success: #2e7d52; --focus: #b07d56; --btn-radius: 8px; --card-radius: 14px; --card-shadow: 0 2px 6px rgba(44,40,37,.08);
+  --badge-bg: #f0e6db; --badge-text: #8f6240; --input-bg: #ffffff; --input-border: #d9d3c9;
+  --leftnav-bg: #f3ede4; --leftnav-text: #2c2825; --leftnav-h: #736860; --leftnav-active-bg: #e7d7c6; --leftnav-active: #6d4024;
+  --topnav-bg: #2d3a4a; --topnav-text: #f9fafb; --topnav-border: #2d3a4a;
+  --menu-bg: #ffffff; --menu-text: #2c2825; --menu-hover: #f3f0eb;
+  --toast-bg: #ffffff; --toast-text: #2c2825;
+}
+.B.professional {
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-head: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-meta: "IBM Plex Mono", ui-monospace, "Cascadia Code", monospace;
+  --head-weight: 600; --head-tracking: -0.015em;
+  --bg: #111418; --surface: #1a1e24; --border: #2e343d; --text: #e7e9ec; --text-2: #9aa3ae; --heading: #ffffff;
+  --link: #6fd3cb; --primary: #3fb8af; --primary-text: #0b1414; --secondary: #232830; --secondary-text: #e7e9ec; --secondary-border: #39404a;
+  --danger: #c0392b; --success: #3fb27f; --focus: #6fd3cb; --btn-radius: 4px; --card-radius: 6px; --card-shadow: none;
+  --badge-bg: rgba(63,184,175,.15); --badge-text: #6fd3cb; --input-bg: #0f1216; --input-border: #39404a;
+  --leftnav-bg: #0b0d10; --leftnav-text: #b9c0c9; --leftnav-h: #6b7480; --leftnav-active-bg: #1a1e24; --leftnav-active: #6fd3cb;
+  --topnav-bg: #0b0d10; --topnav-text: #e7e9ec; --topnav-border: #232830;
+  --menu-bg: #1a1e24; --menu-text: #e7e9ec; --menu-hover: #232830;
+  --toast-bg: #232830; --toast-text: #e7e9ec;
+}
+.B.professional .leftnav a.active { box-shadow: inset 3px 0 0 #3fb8af; border-radius: 0 5px 5px 0; }
+.B.professional .main h1 { font-size: 1.55rem; }
+
+
+/* ================= Version C — Linen and sage (Personal only) ================= */
+.C.personal {
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-meta: var(--font-body);
+  --head-weight: 600; --head-tracking: 0;
+  --bg: #f6f5f1; --surface: #ffffff; --border: #e2e0d8; --text: #262a2e; --text-2: #5c6168; --heading: #23302a;
+  --link: #3d6b55; --primary: #3d6b55; --primary-text: #ffffff; --secondary: #e6eae4; --secondary-text: #262a2e; --secondary-border: #e6eae4;
+  --danger: #b3261e; --success: #2e7d52; --focus: #3d6b55; --btn-radius: 6px; --card-radius: 10px; --card-shadow: 0 1px 3px rgba(38,42,46,.07);
+  --badge-bg: #e3ede6; --badge-text: #2f5644; --input-bg: #ffffff; --input-border: #d6d4cc;
+  --leftnav-bg: #eeeee8; --leftnav-text: #262a2e; --leftnav-h: #63665e; --leftnav-active-bg: #dfe9e2; --leftnav-active: #2f5644;
+  --topnav-bg: #2b2f33; --topnav-text: #f4f4f1; --topnav-border: #2b2f33;
+  --menu-bg: #ffffff; --menu-text: #262a2e; --menu-hover: #f1f2ee;
+  --toast-bg: #ffffff; --toast-text: #262a2e;
+}
+
+/* ================= Version D — Daylight and dusk blue (Personal only) ================= */
+.D.personal {
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
+  --font-meta: var(--font-body);
+  --head-weight: 700; --head-tracking: 0;
+  --bg: #f7f8fa; --surface: #ffffff; --border: #dfe3ea; --text: #1f2733; --text-2: #5a6473; --heading: #1c2a40;
+  --link: #3a5a8c; --primary: #3a5a8c; --primary-text: #ffffff; --secondary: #e8edf4; --secondary-text: #1f2733; --secondary-border: #e8edf4;
+  --danger: #b3261e; --success: #2e7d52; --focus: #3a5a8c; --btn-radius: 999px; --card-radius: 14px; --card-shadow: 0 2px 8px rgba(31,39,51,.06);
+  --badge-bg: #e5ecf7; --badge-text: #2e4a75; --input-bg: #ffffff; --input-border: #d3d9e3;
+  --leftnav-bg: #eef2f7; --leftnav-text: #1f2733; --leftnav-h: #5f6a7c; --leftnav-active-bg: #dbe4f2; --leftnav-active: #2a4670;
+  --topnav-bg: #1f2a3a; --topnav-text: #f7f8fa; --topnav-border: #1f2a3a;
+  --menu-bg: #ffffff; --menu-text: #1f2733; --menu-hover: #eef2f7;
+  --toast-bg: #ffffff; --toast-text: #1f2733;
+}
+.locked { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #1f6f6a; color: #fff; border-radius: 999px; padding: .1rem .55rem; margin-left: .4rem; vertical-align: middle; }
+.dropped { opacity: .55; }
+
+/* ---------- Dossier image styles ---------- */
+.styles { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+@media (max-width: 70rem) { .styles { grid-template-columns: 1fr; } }
+.style { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+.style svg { display: block; width: 100%; height: auto; }
+.style .txt { padding: .9rem 1rem 1.1rem; }
+.style h3 { font-size: 1.05rem; margin-bottom: .25rem; }
+.style p { font-size: .88rem; color: #444; }
+.note { font-size: .85rem; color: #555; margin-top: .75rem; max-width: 62em; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Personal and Professional apps: two mockups</h1>
+  <p class="lead">
+    Each version shows the same page shapes in both modes: Personal (light, here Cookbook) on the left and
+    Professional (dark, here Dossier) on the right. The layout is the same in both; only colours, fonts and
+    small details change. The new menus are shown open: each app's <b>name in bold</b> with its
+    <em>tag line in italics</em> underneath. All fonts are fonts a browser already has (no web fonts to load).
+    <b>Decided 2026-12-17:</b> Professional is Version B (graphite and teal) and the Dossier image is Style 2.
+    Personal is Version D (daylight and dusk blue). Versions A, B (Personal half) and C are kept for reference.
+    Plan: <code>docs/context-prompts/active/Change_-_Personal_andProfessional_apps.md</code>.
+  </p>
+
+  <!-- ===================================================== VERSION A -->
+  <section class="version">
+    <h2 class="dropped">Version A — Nordic: marine and gold <span style="font-size:.8rem;font-weight:600">(not chosen: too colourful)</span></h2>
+    <p>
+      Builds on the colours in the home-page draft (marine <code>#0b3160</code> and yellow <code>#fecc02</code>).
+      Personal is warm cream with a serif heading font, pill-shaped buttons and soft cards: friendly, a bit like a
+      printed book. Professional is deep navy with gold as the one accent colour, a plain sans-serif, square-ish
+      buttons and dates in a monospaced font: a calm "consultant's report" look. The top bar is dark in both (marine, and a darker navy for Professional),
+      so the site still feels like one site.
+    </p>
+    <div class="pair">
+      <div>
+        <div class="label">Personal (light) · Cookbook</div>
+        <div class="pane A personal">
+          <div class="topnav">
+            <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 9 8l4 6 3-4 6 10Z"/></svg>Bergstrom Domain</span>
+            <span class="dd open">Personal Apps</span>
+            <span class="dd">Professional Apps</span>
+            <span class="dd">Info</span>
+            <span class="spacer"></span><span class="signin">Sign In</span>
+            <ul class="menu" style="left: 9.6rem">
+              <li><b>Chronicle</b><em>Write, publish, and share blog posts.</em></li>
+              <li class="hover"><b>Cookbook</b><em>Collect, cook, and share your favourite recipes.</em></li>
+              <li><b>Occasions</b><em>Track people, events, and the connections between them.</em></li>
+            </ul>
+          </div>
+          <div class="shell">
+            <nav class="leftnav">
+              <h4>Cookbook</h4>
+              <a class="active">Recipes</a><a>Browse</a><a>Search</a>
+              <h4>Reference Data</h4>
+              <a>Cuisines</a><a>Food Types</a><a>Languages</a>
+              <h4>Actions</h4>
+              <a>Add Recipe</a><a>Export Recipes</a>
+            </nav>
+            <div class="main">
+              <div><h1>Recipes</h1><p class="sub">Collect, cook, and share your favourite recipes.</p></div>
+              <div class="btns">
+                <button class="btn btn-primary">Add Recipe</button>
+                <button class="btn btn-secondary">Browse</button>
+                <button class="btn btn-danger">Delete</button>
+                <button class="btn btn-back">Back</button>
+              </div>
+              <div class="cards">
+                <div class="card"><h3>Kanelbullar</h3><p>Swedish cinnamon buns, the proper kind.</p>
+                  <div class="meta"><span class="badge">Swedish</span><span>45 min</span><a>Open</a></div></div>
+                <div class="card"><h3>Pad Kra Pao</h3><p>Holy basil stir-fry with a fried egg.</p>
+                  <div class="meta"><span class="badge">Thai</span><span>20 min</span><a>Open</a></div></div>
+              </div>
+              <div class="form">
+                <div class="field"><label>Name</label><div class="input focus">Kanelbullar</div></div>
+                <div class="field"><label>Cuisine</label><div class="input">Swedish ▾</div></div>
+              </div>
+              <div class="toast">✔ Recipe "Kanelbullar" saved.</div>
+            </div>
+          </div>
+          <div class="footer">Created by Charlie Content Creator · Last updated 17 Dec 2026</div>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#fffbef"></i>#fffbef page</span>
+          <span class="sw"><i style="background:#0b3160"></i>#0b3160 primary</span>
+          <span class="sw"><i style="background:#fecc02"></i>#fecc02 secondary</span>
+          <span class="sw"><i style="background:#fff4cc"></i>#fff4cc left nav</span>
+          <span class="sw"><i style="background:#1d2b44"></i>#1d2b44 text</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Professional (dark) · Dossier</div>
+        <div class="pane A professional">
+          <div class="topnav">
+            <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 9 8l4 6 3-4 6 10Z"/></svg>Bergstrom Domain</span>
+            <span class="dd">Personal Apps</span>
+            <span class="dd open">Professional Apps</span>
+            <span class="dd">Info</span>
+            <span class="spacer"></span><span class="signin">Sign In</span>
+            <ul class="menu" style="left: 17.2rem">
+              <li class="hover"><b>Dossier</b><em>Your whole career in one place, ready for any CV.</em></li>
+            </ul>
+          </div>
+          <div class="shell">
+            <nav class="leftnav">
+              <h4>Dossier</h4>
+              <a>Profile</a><a>Engagements</a><a class="active">Assignments</a><a>Skills</a><a>Timeline</a>
+              <h4>CV</h4>
+              <a>CV Variants</a><a>Export</a>
+              <h4>Actions</h4>
+              <a>Add Assignment</a>
+            </nav>
+            <div class="main">
+              <div><h1>Assignments</h1><p class="sub">Your whole career in one place, ready for any CV.</p></div>
+              <div class="hero">
+                <svg viewBox="0 0 500 130" preserveAspectRatio="xMidYMid slice"><rect width="500" height="130" fill="#07182f"/>
+                  <g fill="none" stroke="#3d6596" stroke-width="1"><path d="M0 30h500M0 65h500M0 100h500M60 0v130M160 0v130M260 0v130M360 0v130M460 0v130" opacity=".35"/></g>
+                  <g fill="none" stroke="#dce6f2" stroke-width="1.6"><rect x="190" y="25" width="120" height="85" rx="4"/><path d="M190 40h120M205 55h70M205 68h85M205 81h55"/></g>
+                  <g fill="none" stroke="#fecc02" stroke-width="1.6"><path d="M40 95 120 95 150 70 350 70 380 45 470 45"/><circle cx="120" cy="95" r="4"/><circle cx="350" cy="70" r="4"/><circle cx="470" cy="45" r="4"/></g>
+                </svg>
+              </div>
+              <div class="btns">
+                <button class="btn btn-primary">Add Assignment</button>
+                <button class="btn btn-secondary">Export CV</button>
+                <button class="btn btn-danger">Delete</button>
+                <button class="btn btn-back">Back</button>
+              </div>
+              <div class="cards">
+                <div class="card"><h3>Test Manager</h3><p>National payments platform, end-to-end test strategy.</p>
+                  <div class="meta"><span class="badge">Finance</span><span>2023-03 → 2025-06</span><a>Open</a></div></div>
+                <div class="card"><h3>Test Lead</h3><p>Utility billing migration, 40 000 regression cases.</p>
+                  <div class="meta"><span class="badge">Utilities</span><span>2019-08 → 2023-02</span><a>Open</a></div></div>
+              </div>
+              <div class="form">
+                <div class="field"><label>Role</label><div class="input focus">Test Manager</div></div>
+                <div class="field"><label>Start</label><div class="input">Mar 2023</div></div>
+              </div>
+              <div class="toast">✔ Assignment "Test Manager" saved.</div>
+            </div>
+          </div>
+          <div class="footer">Created by Adam Admin · Last updated 17 Dec 2026</div>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#07182f"></i>#07182f page</span>
+          <span class="sw"><i style="background:#0e2545"></i>#0e2545 cards</span>
+          <span class="sw"><i style="background:#fecc02"></i>#fecc02 primary</span>
+          <span class="sw"><i style="background:#051226"></i>#051226 left nav</span>
+          <span class="sw"><i style="background:#e6edf6"></i>#e6edf6 text</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== VERSION B -->
+  <section class="version">
+    <h2>Version B — Paper and graphite <span class="locked">Professional locked</span></h2>
+    <p>
+      Keeps today's warm off-white Personal look almost as it is (one change: the terracotta button colour is
+      darkened from <code>#b07d56</code> to <code>#9a5f3a</code>, because white text on today's colour is too faint
+      for the accessibility minimum), with rounded headings for a softer, homely feel. Professional is a
+      graphite "developer tool" dark mode with teal as the accent, IBM Plex Sans if the computer has it
+      (system font otherwise), and a left-edge bar on the current left-nav link. Less change for the Personal
+      apps; the two modes look further apart than in Version A.
+    </p>
+    <div class="pair">
+      <div>
+        <div class="label">Personal (light) · Cookbook</div>
+        <div class="pane B personal">
+          <div class="topnav">
+            <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 9 8l4 6 3-4 6 10Z"/></svg>Bergstrom Domain</span>
+            <span class="dd open">Personal Apps</span>
+            <span class="dd">Professional Apps</span>
+            <span class="dd">Info</span>
+            <span class="spacer"></span><span class="signin">Sign In</span>
+            <ul class="menu" style="left: 9.6rem">
+              <li><b>Chronicle</b><em>Write, publish, and share blog posts.</em></li>
+              <li class="hover"><b>Cookbook</b><em>Collect, cook, and share your favourite recipes.</em></li>
+              <li><b>Occasions</b><em>Track people, events, and the connections between them.</em></li>
+            </ul>
+          </div>
+          <div class="shell">
+            <nav class="leftnav">
+              <h4>Cookbook</h4>
+              <a class="active">Recipes</a><a>Browse</a><a>Search</a>
+              <h4>Reference Data</h4>
+              <a>Cuisines</a><a>Food Types</a><a>Languages</a>
+              <h4>Actions</h4>
+              <a>Add Recipe</a><a>Export Recipes</a>
+            </nav>
+            <div class="main">
+              <div><h1>Recipes</h1><p class="sub">Collect, cook, and share your favourite recipes.</p></div>
+              <div class="btns">
+                <button class="btn btn-primary">Add Recipe</button>
+                <button class="btn btn-secondary">Browse</button>
+                <button class="btn btn-danger">Delete</button>
+                <button class="btn btn-back">Back</button>
+              </div>
+              <div class="cards">
+                <div class="card"><h3>Kanelbullar</h3><p>Swedish cinnamon buns, the proper kind.</p>
+                  <div class="meta"><span class="badge">Swedish</span><span>45 min</span><a>Open</a></div></div>
+                <div class="card"><h3>Pad Kra Pao</h3><p>Holy basil stir-fry with a fried egg.</p>
+                  <div class="meta"><span class="badge">Thai</span><span>20 min</span><a>Open</a></div></div>
+              </div>
+              <div class="form">
+                <div class="field"><label>Name</label><div class="input focus">Kanelbullar</div></div>
+                <div class="field"><label>Cuisine</label><div class="input">Swedish ▾</div></div>
+              </div>
+              <div class="toast">✔ Recipe "Kanelbullar" saved.</div>
+            </div>
+          </div>
+          <div class="footer">Created by Charlie Content Creator · Last updated 17 Dec 2026</div>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#faf8f5"></i>#faf8f5 page</span>
+          <span class="sw"><i style="background:#9a5f3a"></i>#9a5f3a primary</span>
+          <span class="sw"><i style="background:#ebe5dc"></i>#ebe5dc secondary</span>
+          <span class="sw"><i style="background:#f3ede4"></i>#f3ede4 left nav</span>
+          <span class="sw"><i style="background:#2c2825"></i>#2c2825 text</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Professional (dark) · Dossier</div>
+        <div class="pane B professional">
+          <div class="topnav">
+            <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 9 8l4 6 3-4 6 10Z"/></svg>Bergstrom Domain</span>
+            <span class="dd">Personal Apps</span>
+            <span class="dd open">Professional Apps</span>
+            <span class="dd">Info</span>
+            <span class="spacer"></span><span class="signin">Sign In</span>
+            <ul class="menu" style="left: 17.2rem">
+              <li class="hover"><b>Dossier</b><em>Your whole career in one place, ready for any CV.</em></li>
+            </ul>
+          </div>
+          <div class="shell">
+            <nav class="leftnav">
+              <h4>Dossier</h4>
+              <a>Profile</a><a>Engagements</a><a class="active">Assignments</a><a>Skills</a><a>Timeline</a>
+              <h4>CV</h4>
+              <a>CV Variants</a><a>Export</a>
+              <h4>Actions</h4>
+              <a>Add Assignment</a>
+            </nav>
+            <div class="main">
+              <div><h1>Assignments</h1><p class="sub">Your whole career in one place, ready for any CV.</p></div>
+              <div class="hero">
+                <svg viewBox="0 0 500 130" preserveAspectRatio="xMidYMid slice">
+                  <defs><radialGradient id="glowB" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#1f3a3a"/><stop offset="1" stop-color="#111418"/></radialGradient></defs>
+                  <rect width="500" height="130" fill="url(#glowB)"/>
+                  <g fill="#1a1e24" stroke="#39404a"><rect x="150" y="35" width="90" height="62" rx="6"/><rect x="215" y="25" width="90" height="62" rx="6" fill="#232830"/><rect x="280" y="40" width="90" height="62" rx="6"/></g>
+                  <g stroke="#6fd3cb" stroke-width="1.5" fill="none"><path d="M60 110h380"/><circle cx="120" cy="110" r="4" fill="#3fb8af"/><circle cx="250" cy="110" r="4" fill="#3fb8af"/><circle cx="380" cy="110" r="4" fill="#3fb8af"/></g>
+                  <g stroke="#6fd3cb" opacity=".6"><path d="M228 40h60M228 52h45M228 64h52"/></g>
+                </svg>
+              </div>
+              <div class="btns">
+                <button class="btn btn-primary">Add Assignment</button>
+                <button class="btn btn-secondary">Export CV</button>
+                <button class="btn btn-danger">Delete</button>
+                <button class="btn btn-back">Back</button>
+              </div>
+              <div class="cards">
+                <div class="card"><h3>Test Manager</h3><p>National payments platform, end-to-end test strategy.</p>
+                  <div class="meta"><span class="badge">Finance</span><span>2023-03 → 2025-06</span><a>Open</a></div></div>
+                <div class="card"><h3>Test Lead</h3><p>Utility billing migration, 40 000 regression cases.</p>
+                  <div class="meta"><span class="badge">Utilities</span><span>2019-08 → 2023-02</span><a>Open</a></div></div>
+              </div>
+              <div class="form">
+                <div class="field"><label>Role</label><div class="input focus">Test Manager</div></div>
+                <div class="field"><label>Start</label><div class="input">Mar 2023</div></div>
+              </div>
+              <div class="toast">✔ Assignment "Test Manager" saved.</div>
+            </div>
+          </div>
+          <div class="footer">Created by Adam Admin · Last updated 17 Dec 2026</div>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#111418"></i>#111418 page</span>
+          <span class="sw"><i style="background:#1a1e24"></i>#1a1e24 cards</span>
+          <span class="sw"><i style="background:#3fb8af"></i>#3fb8af primary</span>
+          <span class="sw"><i style="background:#0b0d10"></i>#0b0d10 left nav</span>
+          <span class="sw"><i style="background:#e7e9ec"></i>#e7e9ec text</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== VERSION C -->
+  <section class="version">
+    <h2 class="dropped">Version C — Linen and sage <span style="font-size:.8rem;font-weight:600">(not chosen)</span></h2>
+    <p>Personal option. A cool linen off-white with muted sage green as the only accent colour and a book-like serif for headings (Iowan Old Style / Palatino, both already on most computers). Calm and natural, no terracotta, and clearly apart from the graphite-and-teal Professional mode: warm paper and serif headings on one side, dark glass and plain sans on the other. Square-ish buttons, soft cards. The top bar is a neutral charcoal.</p>
+    <div class="pair">
+      <div>
+        <div class="label">Personal (light) · Cookbook · Version C</div>
+        <div class="pane C personal">
+          <div class="topnav">
+            <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 9 8l4 6 3-4 6 10Z"/></svg>Bergstrom Domain</span>
+            <span class="dd open">Personal Apps</span>
+            <span class="dd">Professional Apps</span>
+            <span class="dd">Info</span>
+            <span class="spacer"></span><span class="signin">Sign In</span>
+            <ul class="menu" style="left: 9.6rem">
+              <li><b>Chronicle</b><em>Write, publish, and share blog posts.</em></li>
+              <li class="hover"><b>Cookbook</b><em>Collect, cook, and share your favourite recipes.</em></li>
+              <li><b>Occasions</b><em>Track people, events, and the connections between them.</em></li>
+            </ul>
+          </div>
+          <div class="shell">
+            <nav class="leftnav">
+              <h4>Cookbook</h4>
+              <a class="active">Recipes</a><a>Browse</a><a>Search</a>
+              <h4>Reference Data</h4>
+              <a>Cuisines</a><a>Food Types</a><a>Languages</a>
+              <h4>Actions</h4>
+              <a>Add Recipe</a><a>Export Recipes</a>
+            </nav>
+            <div class="main">
+              <div><h1>Recipes</h1><p class="sub">Collect, cook, and share your favourite recipes.</p></div>
+              <div class="btns">
+                <button class="btn btn-primary">Add Recipe</button>
+                <button class="btn btn-secondary">Browse</button>
+                <button class="btn btn-danger">Delete</button>
+                <button class="btn btn-back">Back</button>
+              </div>
+              <div class="cards">
+                <div class="card"><h3>Kanelbullar</h3><p>Swedish cinnamon buns, the proper kind.</p>
+                  <div class="meta"><span class="badge">Swedish</span><span>45 min</span><a>Open</a></div></div>
+                <div class="card"><h3>Pad Kra Pao</h3><p>Holy basil stir-fry with a fried egg.</p>
+                  <div class="meta"><span class="badge">Thai</span><span>20 min</span><a>Open</a></div></div>
+              </div>
+              <div class="form">
+                <div class="field"><label>Name</label><div class="input focus">Kanelbullar</div></div>
+                <div class="field"><label>Cuisine</label><div class="input">Swedish ▾</div></div>
+              </div>
+              <div class="toast">✔ Recipe "Kanelbullar" saved.</div>
+            </div>
+          </div>
+          <div class="footer">Created by Charlie Content Creator · Last updated 17 Dec 2026</div>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#f6f5f1"></i>#f6f5f1 page</span>
+          <span class="sw"><i style="background:#3d6b55"></i>#3d6b55 primary</span>
+          <span class="sw"><i style="background:#e6eae4"></i>#e6eae4 secondary</span>
+          <span class="sw"><i style="background:#eeeee8"></i>#eeeee8 left nav</span>
+          <span class="sw"><i style="background:#262a2e"></i>#262a2e text</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Professional (dark) · Dossier · Version B <span class="locked">Locked</span></div>
+        <div class="pane B professional">
+          <div class="topnav">
+            <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 9 8l4 6 3-4 6 10Z"/></svg>Bergstrom Domain</span>
+            <span class="dd">Personal Apps</span>
+            <span class="dd open">Professional Apps</span>
+            <span class="dd">Info</span>
+            <span class="spacer"></span><span class="signin">Sign In</span>
+            <ul class="menu" style="left: 17.2rem">
+              <li class="hover"><b>Dossier</b><em>Your whole career in one place, ready for any CV.</em></li>
+            </ul>
+          </div>
+          <div class="shell">
+            <nav class="leftnav">
+              <h4>Dossier</h4>
+              <a>Profile</a><a>Engagements</a><a class="active">Assignments</a><a>Skills</a><a>Timeline</a>
+              <h4>CV</h4>
+              <a>CV Variants</a><a>Export</a>
+              <h4>Actions</h4>
+              <a>Add Assignment</a>
+            </nav>
+            <div class="main">
+              <div><h1>Assignments</h1><p class="sub">Your whole career in one place, ready for any CV.</p></div>
+              <div class="hero">
+                <svg viewBox="0 0 500 130" preserveAspectRatio="xMidYMid slice">
+                  <defs><radialGradient id="glowB" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#1f3a3a"/><stop offset="1" stop-color="#111418"/></radialGradient></defs>
+                  <rect width="500" height="130" fill="url(#glowB)"/>
+                  <g fill="#1a1e24" stroke="#39404a"><rect x="150" y="35" width="90" height="62" rx="6"/><rect x="215" y="25" width="90" height="62" rx="6" fill="#232830"/><rect x="280" y="40" width="90" height="62" rx="6"/></g>
+                  <g stroke="#6fd3cb" stroke-width="1.5" fill="none"><path d="M60 110h380"/><circle cx="120" cy="110" r="4" fill="#3fb8af"/><circle cx="250" cy="110" r="4" fill="#3fb8af"/><circle cx="380" cy="110" r="4" fill="#3fb8af"/></g>
+                  <g stroke="#6fd3cb" opacity=".6"><path d="M228 40h60M228 52h45M228 64h52"/></g>
+                </svg>
+              </div>
+              <div class="btns">
+                <button class="btn btn-primary">Add Assignment</button>
+                <button class="btn btn-secondary">Export CV</button>
+                <button class="btn btn-danger">Delete</button>
+                <button class="btn btn-back">Back</button>
+              </div>
+              <div class="cards">
+                <div class="card"><h3>Test Manager</h3><p>National payments platform, end-to-end test strategy.</p>
+                  <div class="meta"><span class="badge">Finance</span><span>2023-03 → 2025-06</span><a>Open</a></div></div>
+                <div class="card"><h3>Test Lead</h3><p>Utility billing migration, 40 000 regression cases.</p>
+                  <div class="meta"><span class="badge">Utilities</span><span>2019-08 → 2023-02</span><a>Open</a></div></div>
+              </div>
+              <div class="form">
+                <div class="field"><label>Role</label><div class="input focus">Test Manager</div></div>
+                <div class="field"><label>Start</label><div class="input">Mar 2023</div></div>
+              </div>
+              <div class="toast">✔ Assignment "Test Manager" saved.</div>
+            </div>
+          </div>
+          <div class="footer">Created by Adam Admin · Last updated 17 Dec 2026</div>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#111418"></i>#111418 page</span>
+          <span class="sw"><i style="background:#1a1e24"></i>#1a1e24 cards</span>
+          <span class="sw"><i style="background:#3fb8af"></i>#3fb8af primary</span>
+          <span class="sw"><i style="background:#0b0d10"></i>#0b0d10 left nav</span>
+          <span class="sw"><i style="background:#e7e9ec"></i>#e7e9ec text</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== VERSION D -->
+  <section class="version">
+    <h2>Version D — Daylight and dusk blue <span class="locked">Personal locked</span></h2>
+    <p>Personal option. A clean, bright off-white with a muted dusk blue as the accent, rounded headings and pill-shaped buttons: friendly and airy, the light-mode counterpart of the Professional look without copying its teal. Cooler than Version C; the difference from Professional comes mostly from light versus dark, rounded versus plain headings and pill versus square buttons. The top bar is a deep blue-grey.</p>
+    <div class="pair">
+      <div>
+        <div class="label">Personal (light) · Cookbook · Version D</div>
+        <div class="pane D personal">
+          <div class="topnav">
+            <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 9 8l4 6 3-4 6 10Z"/></svg>Bergstrom Domain</span>
+            <span class="dd open">Personal Apps</span>
+            <span class="dd">Professional Apps</span>
+            <span class="dd">Info</span>
+            <span class="spacer"></span><span class="signin">Sign In</span>
+            <ul class="menu" style="left: 9.6rem">
+              <li><b>Chronicle</b><em>Write, publish, and share blog posts.</em></li>
+              <li class="hover"><b>Cookbook</b><em>Collect, cook, and share your favourite recipes.</em></li>
+              <li><b>Occasions</b><em>Track people, events, and the connections between them.</em></li>
+            </ul>
+          </div>
+          <div class="shell">
+            <nav class="leftnav">
+              <h4>Cookbook</h4>
+              <a class="active">Recipes</a><a>Browse</a><a>Search</a>
+              <h4>Reference Data</h4>
+              <a>Cuisines</a><a>Food Types</a><a>Languages</a>
+              <h4>Actions</h4>
+              <a>Add Recipe</a><a>Export Recipes</a>
+            </nav>
+            <div class="main">
+              <div><h1>Recipes</h1><p class="sub">Collect, cook, and share your favourite recipes.</p></div>
+              <div class="btns">
+                <button class="btn btn-primary">Add Recipe</button>
+                <button class="btn btn-secondary">Browse</button>
+                <button class="btn btn-danger">Delete</button>
+                <button class="btn btn-back">Back</button>
+              </div>
+              <div class="cards">
+                <div class="card"><h3>Kanelbullar</h3><p>Swedish cinnamon buns, the proper kind.</p>
+                  <div class="meta"><span class="badge">Swedish</span><span>45 min</span><a>Open</a></div></div>
+                <div class="card"><h3>Pad Kra Pao</h3><p>Holy basil stir-fry with a fried egg.</p>
+                  <div class="meta"><span class="badge">Thai</span><span>20 min</span><a>Open</a></div></div>
+              </div>
+              <div class="form">
+                <div class="field"><label>Name</label><div class="input focus">Kanelbullar</div></div>
+                <div class="field"><label>Cuisine</label><div class="input">Swedish ▾</div></div>
+              </div>
+              <div class="toast">✔ Recipe "Kanelbullar" saved.</div>
+            </div>
+          </div>
+          <div class="footer">Created by Charlie Content Creator · Last updated 17 Dec 2026</div>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#f7f8fa"></i>#f7f8fa page</span>
+          <span class="sw"><i style="background:#3a5a8c"></i>#3a5a8c primary</span>
+          <span class="sw"><i style="background:#e8edf4"></i>#e8edf4 secondary</span>
+          <span class="sw"><i style="background:#eef2f7"></i>#eef2f7 left nav</span>
+          <span class="sw"><i style="background:#1f2733"></i>#1f2733 text</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Professional (dark) · Dossier · Version B <span class="locked">Locked</span></div>
+        <div class="pane B professional">
+          <div class="topnav">
+            <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 9 8l4 6 3-4 6 10Z"/></svg>Bergstrom Domain</span>
+            <span class="dd">Personal Apps</span>
+            <span class="dd open">Professional Apps</span>
+            <span class="dd">Info</span>
+            <span class="spacer"></span><span class="signin">Sign In</span>
+            <ul class="menu" style="left: 17.2rem">
+              <li class="hover"><b>Dossier</b><em>Your whole career in one place, ready for any CV.</em></li>
+            </ul>
+          </div>
+          <div class="shell">
+            <nav class="leftnav">
+              <h4>Dossier</h4>
+              <a>Profile</a><a>Engagements</a><a class="active">Assignments</a><a>Skills</a><a>Timeline</a>
+              <h4>CV</h4>
+              <a>CV Variants</a><a>Export</a>
+              <h4>Actions</h4>
+              <a>Add Assignment</a>
+            </nav>
+            <div class="main">
+              <div><h1>Assignments</h1><p class="sub">Your whole career in one place, ready for any CV.</p></div>
+              <div class="hero">
+                <svg viewBox="0 0 500 130" preserveAspectRatio="xMidYMid slice">
+                  <defs><radialGradient id="glowB" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#1f3a3a"/><stop offset="1" stop-color="#111418"/></radialGradient></defs>
+                  <rect width="500" height="130" fill="url(#glowB)"/>
+                  <g fill="#1a1e24" stroke="#39404a"><rect x="150" y="35" width="90" height="62" rx="6"/><rect x="215" y="25" width="90" height="62" rx="6" fill="#232830"/><rect x="280" y="40" width="90" height="62" rx="6"/></g>
+                  <g stroke="#6fd3cb" stroke-width="1.5" fill="none"><path d="M60 110h380"/><circle cx="120" cy="110" r="4" fill="#3fb8af"/><circle cx="250" cy="110" r="4" fill="#3fb8af"/><circle cx="380" cy="110" r="4" fill="#3fb8af"/></g>
+                  <g stroke="#6fd3cb" opacity=".6"><path d="M228 40h60M228 52h45M228 64h52"/></g>
+                </svg>
+              </div>
+              <div class="btns">
+                <button class="btn btn-primary">Add Assignment</button>
+                <button class="btn btn-secondary">Export CV</button>
+                <button class="btn btn-danger">Delete</button>
+                <button class="btn btn-back">Back</button>
+              </div>
+              <div class="cards">
+                <div class="card"><h3>Test Manager</h3><p>National payments platform, end-to-end test strategy.</p>
+                  <div class="meta"><span class="badge">Finance</span><span>2023-03 → 2025-06</span><a>Open</a></div></div>
+                <div class="card"><h3>Test Lead</h3><p>Utility billing migration, 40 000 regression cases.</p>
+                  <div class="meta"><span class="badge">Utilities</span><span>2019-08 → 2023-02</span><a>Open</a></div></div>
+              </div>
+              <div class="form">
+                <div class="field"><label>Role</label><div class="input focus">Test Manager</div></div>
+                <div class="field"><label>Start</label><div class="input">Mar 2023</div></div>
+              </div>
+              <div class="toast">✔ Assignment "Test Manager" saved.</div>
+            </div>
+          </div>
+          <div class="footer">Created by Adam Admin · Last updated 17 Dec 2026</div>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#111418"></i>#111418 page</span>
+          <span class="sw"><i style="background:#1a1e24"></i>#1a1e24 cards</span>
+          <span class="sw"><i style="background:#3fb8af"></i>#3fb8af primary</span>
+          <span class="sw"><i style="background:#0b0d10"></i>#0b0d10 left nav</span>
+          <span class="sw"><i style="background:#e7e9ec"></i>#e7e9ec text</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== DOSSIER IMAGE STYLES -->
+  <section class="version">
+    <h2>Dossier landing page image: two styles</h2>
+    <p>
+      Today's Dossier image (<code>dossier-hero.png</code>) sits on a warm off-white background and would look like a
+      pasted-in sticker on a dark page. Two directions for a new one, sketched below. The full image prompts are in
+      the Change doc (section "Dossier landing page image"). Either style fits either version; Style 1 is drawn in
+      Version A's colours and Style 2 in Version B's.
+    </p>
+    <div class="styles">
+      <div class="style">
+        <svg viewBox="0 0 750 300" preserveAspectRatio="xMidYMid slice">
+          <rect width="750" height="300" fill="#07182f"/>
+          <g stroke="#3d6596" opacity=".35"><path d="M0 50h750M0 100h750M0 150h750M0 200h750M0 250h750M75 0v300M150 0v300M225 0v300M300 0v300M375 0v300M450 0v300M525 0v300M600 0v300M675 0v300"/></g>
+          <g fill="none" stroke="#dce6f2" stroke-width="2">
+            <path d="M285 80h80l12 14h88v130H285Z"/><path d="M300 110h150M300 132h110M300 154h130M300 176h90"/>
+            <rect x="490" y="95" width="80" height="105" rx="3"/><circle cx="530" cy="130" r="16"/><path d="M520 146l-6 26 16-8 16 8-6-26"/>
+            <rect x="170" y="110" width="80" height="100" rx="3"/><path d="M182 128h56M182 144h40M182 160h50M182 176h30"/>
+          </g>
+          <g fill="none" stroke="#fecc02" stroke-width="2.2"><path d="M40 260H180l40-30h300l40-30h150"/><circle cx="180" cy="260" r="6"/><circle cx="520" cy="230" r="6"/><circle cx="710" cy="200" r="6"/></g>
+        </svg>
+        <div class="txt">
+          <h3>Style 1 — Blueprint</h3>
+          <p>Fine line drawing on deep navy, like an architect's plan: a folder, CV pages, a certificate and a
+          career path that steps upwards, drawn in pale blue-white lines with gold for the path and key points.
+          Precise and calm; reads as "engineered", which suits a test manager. Works best with Version A.</p>
+        </div>
+      </div>
+      <div class="style">
+        <svg viewBox="0 0 750 300" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <radialGradient id="glow2" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#21403f"/><stop offset="1" stop-color="#111418"/></radialGradient>
+            <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".14"/><stop offset="1" stop-color="#ffffff" stop-opacity=".03"/></linearGradient>
+          </defs>
+          <rect width="750" height="300" fill="url(#glow2)"/>
+          <g stroke="#6fd3cb" stroke-opacity=".35" fill="url(#glass)">
+            <rect x="200" y="70" width="140" height="100" rx="10"/><rect x="305" y="50" width="140" height="100" rx="10"/><rect x="410" y="80" width="140" height="100" rx="10"/>
+          </g>
+          <g stroke="#6fd3cb" stroke-opacity=".7"><path d="M325 75h90M325 92h70M325 109h80"/></g>
+          <path d="M80 240H670" stroke="#3fb8af" stroke-width="2"/>
+          <g fill="#3fb8af"><circle cx="150" cy="240" r="6"/><circle cx="270" cy="240" r="6"/><circle cx="375" cy="240" r="8"/><circle cx="480" cy="240" r="6"/><circle cx="600" cy="240" r="6"/></g>
+          <g stroke="#3fb8af" stroke-opacity=".5"><path d="M270 240V170M375 240V150M480 240V180"/></g>
+        </svg>
+        <div class="txt">
+          <h3>Style 2 — Glass at night <span class="locked">Locked</span></h3>
+          <p>Soft-lit layered translucent "glass" cards floating over a dark graphite background, standing on a
+          glowing timeline with a few milestones. Quiet, modern, a bit like a product launch page. Works best with
+          Version B.</p>
+        </div>
+      </div>
+    </div>
+    <p class="note">
+      The app thumbnail for the new home page (960 × 540) would be cropped from whichever image is chosen, as the
+      home-page draft does for the other apps.
+    </p>
+  </section>
+</div>
+</body>
+</html>

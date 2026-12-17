@@ -4,15 +4,15 @@
 
     <%= link_to "Home", root_path, class: "top-nav__link" %>
 
-    <%= render "layouts/dropdown",
-               label: "Apps",
-               testid: "top-nav-apps",
-               items: [
-                 { label: "Chronicle", path: chronicle_path },
-                 { label: "Cookbook",  path: cookbook_path },
-                 { label: "Dossier",   path: dossier_path },
-                 { label: "Occasions", path: event_tracker_path }
-               ] %>
+    <%= render "layouts/app_menu",
+               label: "Personal Apps",
+               testid: "top-nav-personal-apps",
+               apps: AppCatalog.personal %>
+
+    <%= render "layouts/app_menu",
+               label: "Professional Apps",
+               testid: "top-nav-professional-apps",
+               apps: AppCatalog.professional %>
 
     <%= render "layouts/dropdown",
                label: "Info",
