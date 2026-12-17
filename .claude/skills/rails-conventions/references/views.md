@@ -18,9 +18,15 @@ Editing them changes nothing. All CSS goes in `application.css`, and no new styl
 ## Buttons
 
 - Classes: `btn btn-primary`, `btn btn-secondary`, `btn btn-danger`, `btn btn-primary-action`.
-  All resolve to the same blue (`--color-primary` / `--color-primary-dark`); there's no colour
-  by intent. The names are semantic hooks: Back/Edit/Cancel `btn-secondary`, Save/submit
-  `btn-primary`, Delete `btn-danger`.
+  Each role has its own colour (since the Personal/Professional themes, 2026-12): Save/submit
+  and Write/Create/Add `btn-primary` / `btn-primary-action` (`--color-primary`), Back/Edit/Cancel
+  `btn-secondary` (`--color-btn-secondary-*`, pale in Personal, graphite in Professional), Delete
+  `btn-danger` (`--color-btn-danger-*`, red). Pick the class by the button's role, not its look.
+- Colours: every colour is a token in `application.css` (`:root` = Personal, light;
+  `[data-theme="professional"]` inside `@media screen` = Professional, dark). Never write a
+  colour value in a rule; add a token to both blocks. `spec/assets/theme_tokens_spec.rb` fails
+  otherwise, and checks contrast. `<body data-theme>` comes from `ThemeHelper#app_theme`
+  (`AppCatalog`'s category for the page's `@left_nav_section`).
 - Labels in title case, every word including "And", "By", "A" ("Download People And Events",
   "Write A Recipe").
 - A button to an index or parent page is plain `Back`, never "Back to X", with the
