@@ -27,10 +27,11 @@ RSpec.describe "db/seeds.rb" do
 
   def load_seeds = load Rails.root.join("db/seeds.rb")
 
+  before { in_production }
+
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
     it "Creates only the real admin in production: one active system admin, no persona, no content" do
-      in_production
       with_credentials(credentials)
 
       load_seeds
@@ -46,8 +47,6 @@ RSpec.describe "db/seeds.rb" do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
-    before { in_production }
-
     it "Stops with a clear error and creates nobody when admin_email is missing" do
       with_credentials(credentials.except(:admin_email))
 
@@ -68,12 +67,18 @@ RSpec.describe "db/seeds.rb" do
       expect { load_seeds }.to raise_error(RuntimeError, /admin_password must be at least 12 characters/)
       expect(User.count).to eq(0)
     end
+
+    it "Stops with the same clear error when admin_password is a number in the credentials" do
+      with_credentials(credentials.merge(admin_password: 123_456))
+
+      expect { load_seeds }.to raise_error(RuntimeError, /admin_password must be at least 12 characters/)
+      expect(User.count).to eq(0)
+    end
   end
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
     it "Uses admin_first_name and admin_last_name from the credentials when they are set" do
-      in_production
       with_credentials(credentials.merge(admin_first_name: "Niklas", admin_last_name: "Bergström"))
 
       load_seeds
@@ -82,7 +87,6 @@ RSpec.describe "db/seeds.rb" do
     end
 
     it "Is safe to run twice, and keeps a password the admin has since changed" do
-      in_production
       with_credentials(credentials)
       load_seeds
       User.sole.update!(password: "changed-in-the-app")
@@ -95,7 +99,6 @@ RSpec.describe "db/seeds.rb" do
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
     it "Names the admin Site Admin when the credentials hold no name" do
-      in_production
       with_credentials(credentials)
 
       load_seeds
@@ -104,7 +107,6 @@ RSpec.describe "db/seeds.rb" do
     end
 
     it "Makes an existing account with the admin's email an active system admin, without touching its password" do
-      in_production
       with_credentials(credentials)
       create(:user, :pending, email_address: "owner@example.com", password: "their-own-password",
                              password_confirmation: "their-own-password")

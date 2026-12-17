@@ -15,7 +15,8 @@ namespace :reference do
       result = loader.run!
     rescue ReferenceDataLoader::Error => e
       ReferenceDataLoader.write(e.result, ENV["OUT"]) if e.result && ENV["OUT"].present?
-      abort "Stopped: #{e.message}#{" (#{dry_run ? 'planned' : 'saved'} blocks are in OUT)" if e.result && ENV['OUT'].present?}"
+      in_out = e.result&.log_blocks&.any? && ENV["OUT"].present?
+      abort "Stopped: #{e.message}#{" (#{dry_run ? 'planned' : 'saved'} blocks are in OUT)" if in_out}"
     end
 
     result.rows.group_by { _1["block"] }.each do |block, rows|

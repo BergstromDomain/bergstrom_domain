@@ -205,7 +205,7 @@ RSpec.describe ReferenceDataLoader do
       %w[manifest.json backup.json approvals.json log.json].each do |name|
         write(name, "{ not json")
         expect { described_class.check_work_folder!(dir.join("log.json")) }
-          .to raise_error(described_class::Error, /#{name}: can't be read/)
+          .to raise_error(described_class::Error, /#{Regexp.escape(name)}: can't be read/)
         dir.join(name).delete
       end
     end
@@ -213,12 +213,19 @@ RSpec.describe ReferenceDataLoader do
     it "Refuses a work-folder JSON file that isn't an object, and approvals that aren't a list of objects" do
       write("backup.json", "[]")
       expect { described_class.check_work_folder!(dir.join("log.json")) }
-        .to raise_error(described_class::Error, /backup.json: must be a JSON object/)
+        .to raise_error(described_class::Error, /backup\.json: must be a JSON object/)
       dir.join("backup.json").delete
 
-      write("approvals.json", { "approvals" => [ "OK chronicle" ] }.to_json)
+      [ [ "OK chronicle" ], "OK chronicle", [ { "block" => "chronicle" } ] ].each do |approvals|
+        write("approvals.json", { "approvals" => approvals }.to_json)
+        expect { described_class.check_work_folder!(dir.join("log.json")) }
+          .to raise_error(described_class::Error, /approvals\.json: "approvals" must be a list of objects, each with a "quote"/)
+      end
+      dir.join("approvals.json").delete
+
+      write("log.json", { "blocks" => [] }.to_json)
       expect { described_class.check_work_folder!(dir.join("log.json")) }
-        .to raise_error(described_class::Error, /approvals.json: "approvals" must be a list of objects/)
+        .to raise_error(described_class::Error, /log\.json: "blocks" must be an object/)
     end
   end
 
@@ -429,6 +436,46 @@ RSpec.describe ReferenceDataLoader do
         expect(error.cause).to be_a(RuntimeError)
       }
       expect([ EventType.count, SocialMediaPlatform.count ]).to eq([ 2, 1 ])
+    end
+
+    it "Doesn't log a logo as attached when its upload failed after the commit, and names it" do
+      source("occasions")
+      allow_any_instance_of(ActiveStorage::Attached::Changes::CreateOne).to receive(:upload).and_raise(RuntimeError, "storage gone")
+
+      expect { run("occasions") }.to raise_error(described_class::Error) { |error|
+        expect(error.message).to match(/occasions: saved, but .*; logo not uploaded: occasions\/social_media_platforms\.csv line 2/)
+        block = error.result.log_blocks["occasions"]
+        expect(block["records"].map { _1["op"] }).not_to include("attach")
+        expect(block["warnings"]).to include(/social_media_platforms\.csv line 2: logo not uploaded/)
+      }
+    end
+
+    it "Says nothing was saved when a step after the commit fails and the block created nothing" do
+      source("chronicle")
+      run("chronicle")
+      allow_any_instance_of(described_class).to receive(:load_file).and_wrap_original do |original, *args|
+        ActiveRecord::Base.current_transaction.after_commit { raise "after commit" }
+        original.call(*args)
+      end
+
+      expect { run("chronicle") }.to raise_error(described_class::Error) { |error|
+        expect(error.message).to match(/chronicle: nothing saved \(RuntimeError: after commit\)/)
+        expect(error.result.log_blocks).not_to have_key("chronicle")
+      }
+      expect(BlogCategory.count).to eq(2)
+    end
+
+    it "Says it can't tell whether a block was saved when the check itself fails, naming both errors" do
+      source("occasions")
+      allow_any_instance_of(ActiveStorage::Attached::Changes::CreateOne).to receive(:upload).and_raise(RuntimeError, "storage gone")
+      allow(EventType).to receive(:exists?).and_raise(ActiveRecord::ConnectionNotEstablished, "connection lost")
+
+      expect { run("occasions") }.to raise_error(described_class::Error) { |error|
+        expect(error.message).to match(
+          /occasions: unknown whether saved \(RuntimeError: storage gone; the check failed: ActiveRecord::ConnectionNotEstablished: connection lost\)/
+        )
+        expect(error.result).to be_a(described_class::Result)
+      }
     end
 
     it "Keeps flag emoji and Swedish letters as they are" do

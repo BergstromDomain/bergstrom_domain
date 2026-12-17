@@ -1,6 +1,6 @@
 # db/seeds.rb
 
-SEED_IMAGES = Rails.root.join("db/seed_images")
+SEED_IMAGES = Rails.root.join("db/seed_images") unless defined?(SEED_IMAGES)
 
 def attach_seed_image(record, attachment_name, key)
   return if record.public_send(attachment_name).attached?

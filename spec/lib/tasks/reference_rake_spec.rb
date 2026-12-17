@@ -67,11 +67,25 @@ RSpec.describe "rake reference:load" do
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
     it "Says blocks were planned, not saved, when a dry run stops" do
+      write("cookbook/cuisines.csv", "Name,Flag,Description\nGreek,x,y\n")
+      write("cookbook/food_types.csv", "Name,Icon,Description\nSoups,soup,Warm bowls\n")
+      write("cookbook/languages.csv", "Name,Code,Flag\nGreek,el,x\n")
+      allow_any_instance_of(Cuisine).to receive(:save).and_raise(RuntimeError, "disk full")
+      sources = ReferenceDataLoader::SOURCES.select { %w[chronicle cookbook].include?(_1.block) }
+      stub_const("ReferenceDataLoader::SOURCES", sources)
+      stub_const("ReferenceDataLoader::APPS", %w[chronicle cookbook])
+
+      expect { run_task("all", "DRY_RUN" => "1", "OUT" => dir.join("work/plan.json").to_s) }
+        .to raise_error(SystemExit).and output(/Stopped: cookbook: nothing saved.*\(planned blocks are in OUT\)/).to_stderr
+      expect(JSON.parse(dir.join("work/plan.json").read)["rows"].map { _1["block"] }.uniq).to eq([ "chronicle" ])
+      expect(BlogCategory.count).to eq(0)
+    end
+
+    it "Doesn't claim blocks are in OUT when the first block saved nothing" do
       allow_any_instance_of(BlogCategory).to receive(:save).and_raise(RuntimeError, "disk full")
 
-      expect { run_task("chronicle", "DRY_RUN" => "1", "OUT" => dir.join("work/plan.json").to_s) }
-        .to raise_error(SystemExit).and output(/Stopped: chronicle: nothing saved.*\(planned blocks are in OUT\)/).to_stderr
-      expect(BlogCategory.count).to eq(0)
+      expect { run_task("chronicle") }
+        .to raise_error(SystemExit).and output(/Stopped: chronicle: nothing saved \(RuntimeError: disk full\)\n\z/).to_stderr
     end
   end
 end
