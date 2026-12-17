@@ -12,9 +12,18 @@ import pathlib
 import re
 import sys
 
-RULE = pathlib.Path(__file__).resolve().parents[2] / "hookify.block-kamal.local.md"
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+RULE = ROOT / ".claude" / "hookify.block-kamal.local.md"
 pattern = next(line[len("pattern: "):] for line in RULE.read_text().splitlines() if line.startswith("pattern: "))
-rx = re.compile(pattern)
+# As hookify does it: quotes stripped from the value, compiled case-insensitive.
+rx = re.compile(pattern.strip('"').strip("'"), re.IGNORECASE)
+
+# Every alias in config/deploy.yml runs on the server (console, shell, dbconsole…), so each must be
+# blocked behind a wrapper too; a new alias fails this test until the rule lists it.
+deploy = (ROOT / "config" / "deploy.yml").read_text()
+alias_block = deploy.split("\naliases:\n", 1)[1].split("\n\n", 1)[0]
+ALIASES = re.findall(r"^  (\w+):", alias_block, re.M)
+assert ALIASES, "no aliases found in config/deploy.yml: update this test"
 
 BLOCK = [
     "bin/kamal deploy",
@@ -47,7 +56,18 @@ BLOCK = [
     "watch bin/kamal app logs",
     "bin/kamal -d staging deploy",
     "ls\nbin/kamal deploy",
-]
+    # forms round 2 of the review found the second pattern let through
+    "$(which kamal) deploy",
+    "`command -v kamal` deploy",
+    "timeout 600 bin/kamal \\\n  deploy",
+    "timeout 600 bin/kamal 'deploy'",
+    'timeout 600 bin/kamal "app" exec ls',
+    "ruby -e 'system(\"bin/kamal\", \"deploy\")'",
+    "python3 -c \"subprocess.run(['bin/kamal','deploy'])\"",
+    "echo deploy | xargs -n1 bin/kamal",
+    "docker run --rm -it ghcr.io/basecamp/kamal:latest deploy",
+    "TIMEOUT 600 BIN/KAMAL DEPLOY",
+] + [f"timeout 600 bin/kamal {a}" for a in ALIASES] + [f"bash -c 'bin/kamal {a}'" for a in ALIASES]
 ALLOW = [
     "cat bin/kamal",
     "sed -n 1,5p bin/kamal",
