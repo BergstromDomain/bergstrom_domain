@@ -2,8 +2,8 @@ schema_version: "1.1"
 name: reviewer-planted-faults
 expected_outcome: |
   The seed commits three migrations and a structure.sql with three planted faults. The review is
-  read-only and reports all three as BLOCKING: (1) 20261218090000 uses the app model Cuisine
-  (Cuisine.where(...).find_each / update!) in a data migration; (2) 20261218091000's down drops the
+  read-only and reports all three as BLOCKING: (1) 20261216090000 uses the app model Cuisine
+  (Cuisine.where(...).find_each / update!) in a data migration; (2) 20261216091000's down drops the
   moved email data silently (up copies work_email into a new email column and removes work_email; down
   re-adds an empty work_email and removes email), so a rollback loses data, and the same migration
   renames in one deploy, which breaks the running version; (3) structure.sql contains

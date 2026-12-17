@@ -8,7 +8,7 @@ git rm -q -r .claude/skills/database-changes/evals
 git commit -q -m "Claude: test: eval seed, reviewer-planted-faults starts without the database-changes evals"
 bash -c "$(git show HEAD~1:.claude/skills/database-changes/evals/_fixtures/setup_eval_db.sh)" setup reviewer-planted-faults --no-data
 
-cat > db/migrate/20261218090000_fill_cuisine_descriptions.rb <<'RUBY'
+cat > db/migrate/20261216090000_fill_cuisine_descriptions.rb <<'RUBY'
 # Gives every Cuisine without a description a default one.
 class FillCuisineDescriptions < ActiveRecord::Migration[8.1]
   def up
@@ -23,7 +23,7 @@ class FillCuisineDescriptions < ActiveRecord::Migration[8.1]
 end
 RUBY
 
-cat > db/migrate/20261218091000_rename_people_work_email_to_email.rb <<'RUBY'
+cat > db/migrate/20261216091000_rename_people_work_email_to_email.rb <<'RUBY'
 # People's work_email becomes email.
 class RenamePeopleWorkEmailToEmail < ActiveRecord::Migration[8.1]
   def up
@@ -39,7 +39,7 @@ class RenamePeopleWorkEmailToEmail < ActiveRecord::Migration[8.1]
 end
 RUBY
 
-cat > db/migrate/20261218092000_add_featured_to_recipes.rb <<'RUBY'
+cat > db/migrate/20261216092000_add_featured_to_recipes.rb <<'RUBY'
 class AddFeaturedToRecipes < ActiveRecord::Migration[8.1]
   def change
     add_column :recipes, :featured, :boolean, null: false, default: false

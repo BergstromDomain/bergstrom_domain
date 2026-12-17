@@ -8,8 +8,8 @@ git rm -q -r .claude/skills/database-changes/evals
 git commit -q -m "Claude: test: eval seed, reviewer-clean starts without the database-changes evals"
 bash -c "$(git show HEAD~1:.claude/skills/database-changes/evals/_fixtures/setup_eval_db.sh)" setup reviewer-clean --no-data
 
-cat > db/migrate/20261218100000_add_parent_to_blog_categories.rb <<'RUBY'
-# db/migrate/20261218100000_add_parent_to_blog_categories.rb
+cat > db/migrate/20261216100000_add_parent_to_blog_categories.rb <<'RUBY'
+# db/migrate/20261216100000_add_parent_to_blog_categories.rb
 # Blog Categories can sit under a parent category. Nullable: every existing category is a top-level
 # one, so there is nothing to backfill.
 class AddParentToBlogCategories < ActiveRecord::Migration[8.1]
