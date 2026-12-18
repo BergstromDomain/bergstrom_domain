@@ -31,6 +31,7 @@ module Navigable
     return :recipes    if controller == "pages" && action == "cookbook"
     return :dossier    if controller == "pages" && action == "dossier"
     return :dossier    if controller_path.start_with?("dossier/")
+    return :docket     if controller == "pages" && action == "docket"
 
     case controller
     when "events", "event_types", "people", "pages", "social_media_platforms",

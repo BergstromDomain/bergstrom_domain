@@ -1,0 +1,24 @@
+<div class="page-header page-header--centered">
+  <div class="page-header__top">
+    <h1 class="page-title">Docket</h1>
+  </div>
+  <p class="page-header__subtitle">
+    <%= AppCatalog.fetch(:docket).tagline %>
+  </p>
+</div>
+
+<%= render "shared/app_landing",
+      app_name: "Docket",
+      hero_image: "docket-hero.png",
+      about: [
+        { title: "A List For Everything",
+          body: "Make as many to-do lists as you need: the house, a trip, a project, " \
+                "the week's shopping. Sort them into categories so the right list " \
+                "is always easy to find." },
+        { title: "Share The Load",
+          body: "Add your contacts as owners of a list, and everyone can tick things " \
+                "off, add new items and see what's left." },
+        { title: "See What's Due",
+          body: "Give lists and items a due date and a status, then filter by owner, " \
+                "category or date to see what needs doing next." }
+      ] %>

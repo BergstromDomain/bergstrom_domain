@@ -23,6 +23,8 @@ category: **Personal** (light theme, "Personal Apps" menu) or **Professional** (
   PHASE 2. Models live under
   the `Dossier::` namespace (tables `dossier_*`, URLs `/dossier/...`); reference-data pages share
   `Dossier::ReferenceDataController`.
+- **Docket** → "Docket" [Personal] (to-do lists with shared owners): in progress, per
+  `docs/context-prompts/active/Docket_App.md`; Block 0 (scaffold and landing page) done.
 - **Photo_Album**: reserved enum value only (planned as "Gallery", Personal).
 
 Development follows strict Red → Green → Refactor TDD: when asked to add a feature or fix a
@@ -76,7 +78,7 @@ PR — see Commit conventions below.
   restricted is owner/admin only.
 - `Policy` (`app/models/policy.rb`) is the single authorization gate — `can_read?/create?/update?/delete?`.
   It layers in `AppPermission`, a per-user-per-app override (`app_name` enum:
-  `event_tracker`/`blog_posts`/`recipes`/`dossier`/`photo_albums`) that lets an individual user's
+  `event_tracker`/`blog_posts`/`recipes`/`dossier`/`docket`/`photo_albums`) that lets an individual user's
   create/update/delete rights be granted or revoked independently of their global role —
   this is how a `content_creator` could be restricted to one sub-app. Controllers check it in every
   write action and redirect on failure (details in rails-conventions).
@@ -150,7 +152,7 @@ format:
 <App>:\t<type>:\t<description (min 10 chars)>
 ```
 
-Apps: `Main`, `Claude`, `Event_Tracker`, `Blog_Posts`, `Recipes`, `Dossier`, `Photo_Album` (use the app the
+Apps: `Main`, `Claude`, `Event_Tracker`, `Blog_Posts`, `Recipes`, `Dossier`, `Docket`, `Photo_Album` (use the app the
 change belongs to; `Main` for cross-cutting/infra work; `Claude` for Claude Code tooling under `.claude/` —
 skills, subagents, hooks, hookify rules, settings — e.g. `Claude: feat: add migration-reviewer subagent`,
 with `test` for skill evals). Types: `feat`, `fix`, `refactor`, `test`,

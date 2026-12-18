@@ -25,16 +25,16 @@ has got.
 
 | App | What it's supposed to do | Plan doc |
 |---|---|---|
-| **Docket** | Personal ToDo and task management: one or more ToDo lists with shared owners, items with status and due dates, categories set by Admins (like Event Types), filtering by owner, category and date. | Overview and the "Create a ToDo list" block drafted |
+| **Docket** | Personal ToDo and task management: one or more ToDo lists with shared owners, items with status and due dates, categories set by Admins (like Event Types), filtering by owner, category and date. | `future/`: converted to the App template (2026-12-18); overview and the "Create a ToDo list" block drafted, 5 open questions |
 | **Gallery** | A personal database for photographs and videos: uploads from camera and phone, albums, places, people and activities. Likely the largest personal app. | `future/`: draft (2026-12-16): description, permissions, data model and blocks sketched, 7 open questions |
 | **Snag** | Defect reports from the site's users, triaged by admins and linked to the PR that fixes them; later also manual-testing and review findings. | `future/`: draft (2026-12-16), 6 open questions |
-| **Logbook** | Sport and activity tracking: a personal log of climbing, hiking, running, cycling, skiing, snowboarding and other activities. | None yet (new-app-scaffold makes it from the template) |
-| **Meeple** | Board games: the games you own, have played and rated. | None yet (new-app-scaffold makes it from the template) |
-| **Relay** | A social media aggregator that collects posts from several platforms into one organised stream. | None yet (new-app-scaffold makes it from the template) |
-| **Songbook** | Songs and lyrics: Swedish student songs, traditional and drinking songs, shared among friends. | None yet (new-app-scaffold makes it from the template) |
-| **Tasting** | Tasting notes and reviews: beer, wine, cheese, coffee, chocolate, tea and food. | None yet (new-app-scaffold makes it from the template) |
-| **Verse** | A personal collection of poems and poetry. | None yet (new-app-scaffold makes it from the template) |
-| **Voyage** | Trip planning and a travel companion: route, destinations, documents, packing. | None yet (new-app-scaffold makes it from the template) |
+| **Logbook** | Sport and activity tracking: a personal log of climbing, hiking, running, cycling, skiing, snowboarding and other activities. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
+| **Meeple** | Board games: the games you own, have played and rated. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
+| **Relay** | A social media aggregator that collects posts from several platforms into one organised stream. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
+| **Songbook** | Songs and lyrics: Swedish student songs, traditional and drinking songs, shared among friends. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
+| **Tasting** | Tasting notes and reviews: beer, wine, cheese, coffee, chocolate, tea and food. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
+| **Verse** | A personal collection of poems and poetry. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
+| **Voyage** | Trip planning and a travel companion: route, destinations, documents, packing. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
 
 **Ideas without a plan doc yet** (they appear only in `App_Landing_Page_Prompts.md`):
 

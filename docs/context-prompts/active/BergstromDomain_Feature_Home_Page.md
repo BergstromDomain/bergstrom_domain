@@ -150,6 +150,8 @@ page, and only the Join band depends on being signed in. The persona-permission-
 Blocks 1–3 make the finished page. Block 1 alone is already visible on every page.
 
 ## Block 1: Logo and tab icon (`Main: feat:`)
+**Done 2026-12-18 (PR #178).** As planned; the four menu screenshots in the User Guide were retaken.
+
 * The Mountain Stream logo in the Swedish colours (Q-B1), `app/assets/images/logo/mountain-stream.svg`
   from the zip, as the top bar's Home link, logo only with `aria-label="Home"` (Q-B7), replacing the
   "Home" text.
@@ -159,10 +161,22 @@ Blocks 1–3 make the finished page. Block 1 alone is already visible on every p
   spec for the icon links in `<head>`, the token spec stays green.
 
 ## Block 2: App cards data (`Main: feat:`)
-* `AppCatalog::UPCOMING` (Docket, Gallery) per Q-D1, with the rule spec.
+* `AppCatalog::UPCOMING` per Q-D1 and Q-B11: every planned app whose `future/<Name>_App.md` has a Tag line
+  and whose landing image exists, minus the apps already in the catalogue. On 2026-12-18 that is Gallery,
+  Logbook, Meeple, Relay, Songbook, Tasting, Verse and Voyage (Docket until its Block 0 merges), plus
+  Nik's five Professional apps once their docs and images exist. The rule spec fails when the list and the
+  docs disagree.
 * Thumbnails: `app/assets/images/app-thumbnails/<key>.jpg`, 960×540 centre crops of each landing image,
   including the new dark Dossier image (the mockup's `docs/design/home-page/thumbnails/` are these).
   A spec: every catalogued and upcoming app has its thumbnail.
+* Done 2026-12-18 on this branch, before the code: Docket, Gallery and Snag plans converted to the App
+  template; starter plans for Logbook, Meeple, Relay, Songbook, Tasting, Verse and Voyage; tag lines
+  approved; Snag's image prompt added.
+
+## Block 2a: Docket Block 0 (`Docket: feat:`, new-app-scaffold Phase 2, own PR)
+## Block 2b: Snag Block 0 (`Snag: feat:`, new-app-scaffold Phase 2, own PR; needs `Snag_Landingpage_Wide.png`)
+* With Occasions, Chronicle and Cookbook these make the five Personal apps of the ring (Q-B11). All five
+  must be ready before the first deploy.
 
 ## Block 3: The new home page (`Main: feat:`)
 * `pages/home.html.erb` per the mockup; the 3D carousel (Q-B6, Q-B10: a Stimulus controller, drag,
@@ -301,6 +315,27 @@ clicked, never by itself; with "reduce motion" switched on in the operating syst
 flat grid; on phones it is a swipeable row. A small prototype goes into the mockup before Block 3.
 
 A: Option A (Nik, 2026-12-18): "Motivates me to have 5 apps ready when I deploy the first version." The Proposal bullets (front card opens, buttons and arrow keys, no auto-spin, reduced-motion grid, swipe row on phones) taken as written.
+
+**Q-B11. Which apps are in the Personal ring?** (raised 2026-12-18, when the starter plans made nine
+Personal apps qualify for Coming Soon.)
+
+A: Nik, 2026-12-18: "Docket and Snag are the next two personal apps, which would make it 5; let's scaffold
+the apps so that the first carousel can be built. This means that these 5 apps will have to be ready before
+deploying the site. The others can stay in coming soon. For the professional apps I also have a good idea of
+the first 5 for the coming soon, so I can create the image and taglines for those." So: the ring holds the
+five built Personal apps (Occasions, Chronicle, Cookbook, Docket, Snag); the other Personal apps stay
+Coming Soon; the Professional band gets Dossier plus Nik's five Professional Coming Soon apps.
+Proposal (see Q-B12): Coming Soon cards are a row of small greyed cards under each band's main cards.
+
+**Q-B12. Where do the Coming Soon cards go, now that they're not in the ring?**
+* **Option A:** a row of small greyed cards under the ring (Personal) and under Dossier (Professional).
+* **Option B:** a second, smaller ring of Coming Soon cards in each band.
+* **Option C:** Professional gets its own ring (Dossier plus its five Coming Soon), Personal Coming Soon
+  as a row under the Personal ring.
+
+Default: **Option A**: one ring is the showpiece; a quiet row says "more to come" without competing.
+
+A: Option B (Nik, 2026-12-18): a second, smaller ring with greyed Coming Soon cards.
 
 ## Can wait
 

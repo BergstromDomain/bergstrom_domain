@@ -28,6 +28,8 @@ module AppCatalog
             tagline: "Write, publish, and share blog posts."),
     App.new(key: :recipes, brand: "Cookbook", path_helper: :cookbook_path, category: :personal,
             tagline: "Collect, cook, and share your favourite recipes."),
+    App.new(key: :docket, brand: "Docket", path_helper: :docket_path, category: :personal,
+            tagline: "Make to-do lists, share them, and see what's due."),
     App.new(key: :dossier, brand: "Dossier", path_helper: :dossier_path, category: :professional,
             tagline: "Your whole career in one place, ready for any CV."),
     App.new(key: :event_tracker, brand: "Occasions", path_helper: :event_tracker_path, category: :personal,

@@ -82,6 +82,7 @@ Rails.application.routes.draw do
   get "chronicle",     to: "pages#chronicle",     as: :chronicle
   get "cookbook",      to: "pages#cookbook",      as: :cookbook
   get "dossier",       to: "pages#dossier",       as: :dossier
+  get "docket",        to: "pages#docket",        as: :docket
   namespace :dossier do
     resource :profile, only: %i[show edit update]
     resources :cv_variants do

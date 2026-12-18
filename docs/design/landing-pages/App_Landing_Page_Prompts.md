@@ -159,6 +159,27 @@ Its image is kept as `docs/design/landing-pages/Dossier_Landingpage_Wide_Light.p
 ---
 
 
+## x. Snag — Defect Reports
+@docs/design/landing-pages/Snag_Landingpage_Wide.png *(not generated yet; first version rejected 2026-12-18: the mending scene didn't read as software)*
+> Create a clean, modern editorial vector illustration representing **Snag, a friendly place where the people who use a personal website report software bugs and follow them until they are fixed**.
+>
+> The central visual should be a large, simplified **web browser window** showing an abstract web page (soft blocks for images, lines for text, a few rounded buttons). On the page sits a **small, friendly cartoon bug**: a rounded beetle-like character with a cheerful face, clearly a "software bug" in the playful sense, not a realistic or creepy insect.
+>
+> Around the window, show the journey from report to fix as a gentle left-to-right flow: a **magnifying glass** examining the bug, a **speech bubble or report card** with an abstract screenshot thumbnail and a few abstract lines, small coloured **priority tags**, a **checklist** with tick marks, a **spanner and screwdriver** or a small code-bracket symbol representing the fix, and on the right the same browser window, now tidy, with a **green tick** and the little bug happily waving goodbye.
+>
+> The composition should communicate **noticing a problem, reporting it clearly, care, and the satisfaction of a fix**, with warmth and a little humour. It should feel like a personal site that listens to its friends and family, not a corporate issue tracker, an error screen or an alarm.
+>
+> Use **clean geometric shapes, refined consistent line art, flat vector forms, subtle layered depth, soft shadows, rounded forms and generous negative space**.
+>
+> Use a **warm neutral/off-white background with several muted complementary colours**, with a dusk-blue (#3a5a8c) accent for the browser frames; keep any red soft and small, never alarming.
+>
+> **Wide panoramic composition, approximately 2.5:1–3:1 aspect ratio**, with the report-to-fix story flowing naturally across the horizontal canvas and the first browser window as the visual centre.
+>
+> No text, letters, numbers, readable code, readable labels, logos, real browser or operating-system branding, realistic insects, warning triangles, photorealism, gradients, 3D rendering, black-and-white imagery or monochrome treatment.
+
+---
+
+
 ## x. Verse — Poems & Poetry
 @docs/design/landing-pages/Verse_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Verse, a personal collection of poems and poetry**.

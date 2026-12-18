@@ -101,6 +101,10 @@ RSpec.describe UserAppSetting, type: :model do
       expect(UserAppSetting.display_name_for("dossier")).to eq("Dossier")
     end
 
+    it "returns 'Docket' for docket" do
+      expect(UserAppSetting.display_name_for("docket")).to eq("Docket")
+    end
+
     it "falls back to a humanized name for an app without a mapped display name" do
       expect(UserAppSetting.display_name_for("photo_albums")).to eq("Photo albums")
     end
@@ -116,6 +120,10 @@ RSpec.describe UserAppSetting, type: :model do
     it "leaves out Dossier until it has a user setting of its own" do
       expect(UserAppSetting.live_apps_by_display_name.map(&:last)).not_to include("dossier")
     end
+
+    it "leaves out Docket until it has a user setting of its own" do
+      expect(UserAppSetting.live_apps_by_display_name.map(&:last)).not_to include("docket")
+    end
   end
 
   # ── Validations ───────────────────────────────────────────────────────────
@@ -130,7 +138,7 @@ RSpec.describe UserAppSetting, type: :model do
         expect(UserAppSetting.new.default_classification).to eq("restricted")
       end
 
-      %w[event_tracker blog_posts recipes dossier photo_albums].each do |name|
+      %w[event_tracker blog_posts recipes dossier docket photo_albums].each do |name|
         it "is valid with app_name '#{name}'" do
           subject.app_name = name
           expect(subject).to be_valid
