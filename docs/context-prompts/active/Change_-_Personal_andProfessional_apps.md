@@ -285,7 +285,7 @@ colours).
 1. **App catalogue and the two menus** (`Main: feat:`). **Done 2026-12-17 (PR #175).** Added during the build: top nav spacing doubled, app menus as wide as the longest tag line (up to 32rem), the new-app-scaffold checker moved onto `AppCatalog`. `AppCatalog` with category and tag line
    (the landing pages' subtitles move into it, and the landing pages read it back);
    two menus with two-line items; specs above changed; Gary's guide chapter and screenshot.
-2. **Two themes** (`Main: feat:`). Hex colours outside `:root` → tokens (a pure refactor commit
+2. **Two themes** (`Main: feat:`). **Done 2026-12-18 (PR #176).** Changed during the build: see "Changed during the build" under Block 2's test design; also buttons coloured per role (Q-T1 B), a light left nav in Personal (Q-T2 A), monospaced dates deferred (Q-T3 A), and a guard spec `spec/assets/theme_tokens_spec.rb`. Hex colours outside `:root` → tokens (a pure refactor commit
    first, `Main: refactor:`, no visual change); `data-theme` on `<body>`; Personal tokens and the
    `[data-theme="professional"]` block per Q-B1; print styles; theme request spec; retake guide
    screenshots; manual check of every Dossier page in `bin/dev` (tables, Browse tree, Confirm Dialog,
