@@ -8,10 +8,10 @@
 # TASK
 * Plan the development of **Snag**, a defect tracker app, integrated into BergstromDomain: site users report what's wrong, and the site's admins triage and fix it.
 * The app should be named **Snag** and added to 'TopNav >> Personal Apps', sorted alphabetically among existing apps.
-* **Technical name:** not reserved yet; see open question 1.
+* **Technical name:** `Snag` (commit prefix), `snag` (enum key), `/snag` (route); see Q-S1.
 * **Category:** Personal (Nik, 2026-12-17, Q-B13 of `archive/Change_-_Personal_andProfessional_apps.md`). In the Personal Apps menu, light theme.
 * **Tag line:** Report what's wrong with the site and follow it to a fix. (Nik, 2026-12-18)
-* **Landing page image:** **missing.** `docs/design/landing-pages/Snag_Landingpage_Wide.png` doesn't exist yet; its prompt is now in `App_Landing_Page_Prompts.md`. Until the image exists, Snag isn't shown under "Coming soon".
+* **Landing page image:** `docs/design/landing-pages/Snag_Landingpage_Wide.png` (Nik, 2026-12-18: a friendly cartoon bug found, reported and fixed on a browser window; prompt in `App_Landing_Page_Prompts.md`).
 * Outline the main development blocks for the app before writing any code.
 * **Confirmation gate:** before starting a new development block, summarise what you know so far (decisions made, assumptions carried forward) and ask me to confirm and/or answer any open design questions before progressing. Do not skip ahead to implementation on an unconfirmed block.
 * Follow existing project conventions without restating them here: TDD (Red → Green → Refactor), the four-section spec structure (Happy / Negative / Alternative / Edge), the `<App>: <type>: <description>` commit format, and the bundler-audit → brakeman → rubocop → rspec pre-push chain. Flag it explicitly if this app needs an exception to any of these.

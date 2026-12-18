@@ -82,7 +82,7 @@
   AppCatalog entry (Personal, the tag line), Navigable, a left nav with Views and Documentation only, specs.
   No models (new-app-scaffold `references/block0-checklist.md`).
 
-**Done 2026-12-18.** Decisions confirmed at the Block 0 gate:
+**Done 2026-12-18 (PR #179).** Decisions confirmed at the Block 0 gate:
 * Names (Q-D1 Option A): brand, commit prefix `Docket`, enum key `docket`, route `/docket`.
 * Icon (Q-B4 Option A): `list-todo`. Landing page public (Q-P2 Option A).
 * Category Personal, tag line "Make to-do lists, share them, and see what's due." in `AppCatalog`.
