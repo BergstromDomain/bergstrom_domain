@@ -2,7 +2,7 @@
 * Plan the development of a professional portfolio / CV master-data app to be integrated into
   BergstromDomain. (The companion career track — Bridge CV, LinkedIn, job search — lives in the
   git-ignored `docs/private/Career_Track.md`; this repo is public.)
-* The app should be named **Dossier** and added to 'TopNav >> Apps', sorted alphabetically
+* The app should be named **Dossier** and added to 'TopNav >> Professional Apps' (Category: Professional, dark theme; was 'TopNav >> Apps' until 2026-12-17), sorted alphabetically
   among existing apps (Chronicle, Cookbook, Dossier, Occasions, …).
 * Outline the main development blocks for the app before writing any code.
 * **Confirmation gate:** before starting a new development block, summarise what you know so far

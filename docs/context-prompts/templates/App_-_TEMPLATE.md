@@ -1,6 +1,8 @@
 # TASK
 * Plan the development of a [DESCRIPTION] app to be integrated into BergstromDomain.
-* The app should be named [APP NAME] and added to 'TopNav >> Apps', sorted alphabetically among existing apps.
+* The app should be named [APP NAME] and added to 'TopNav >> Personal Apps' or 'TopNav >> Professional Apps' (per Category below), sorted alphabetically among existing apps.
+* **Category:** [Personal | Professional]. Personal apps (friends and family: Chronicle, Cookbook, Occasions) use the light theme; Professional apps (recruiters and work: Dossier) use the dark theme. It sets the app's top-nav menu, its page theme and its landing page image style.
+* **Tag line:** [one sentence, e.g. "Collect, cook, and share your favourite recipes."]. Shown under the app's name in its menu and as the landing page subtitle (`AppCatalog`). A planned app appears under "Coming soon" on the home page only once it has a tag line here and a landing page image (`docs/design/landing-pages/<Name>_Landingpage_Wide.png`).
 * Outline the main development blocks for the app before writing any code.
 * **Confirmation gate:** before starting a new development block, summarise what you know so far (decisions made, assumptions carried forward) and ask me to confirm and/or answer any open design questions before progressing. Do not skip ahead to implementation on an unconfirmed block.
 * Follow existing project conventions without restating them here: TDD (Red → Green → Refactor), the four-section spec structure (Happy / Negative / Alternative / Edge), the `<App>: <type>: <description>` commit format, and the bundler-audit → brakeman → rubocop → rspec pre-push chain. Flag it explicitly if this app needs an exception to any of these.

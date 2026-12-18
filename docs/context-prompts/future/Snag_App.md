@@ -8,6 +8,8 @@
 # TASK
 * Plan **Snag**, a defect tracker inside BergstromDomain: site users report what's wrong, and the
   site's admins triage and fix it.
+* **Category:** Personal (Nik, 2026-12-17, Q-B13 of `active/Change_-_Personal_andProfessional_apps.md`). In the Personal Apps menu, light theme.
+* **Tag line:** Report what's wrong with the site and follow it to a fix. *(Proposal: draft, change freely.)*
 * Outline the development blocks; confirm each before starting it. TDD as usual, coverage above 95%.
 
 # APP DESCRIPTION
@@ -50,7 +52,7 @@ Later, the same list can hold the two other sources of defects that today live i
 
 # OPEN QUESTIONS
 1. Technical name and commit prefix: `Defects`? (Needs a new `app_name` enum value, as every app does.)
-2. Is it its own app in the Apps menu, or a site-wide feature in the footer plus an admin page?
+2. Is it its own app in the Personal Apps menu, or a site-wide feature in the footer plus an admin page? (If it is an app, it is Personal: see Category above.)
 3. May guests (Gary) report, with a captcha, or signed-in users only?
 4. Does a reporter see other people's reports (to avoid duplicates), or only their own?
 5. Do manual-testing and review findings move into Snag (step 5), or stay in documents?
