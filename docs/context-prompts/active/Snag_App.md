@@ -8,10 +8,10 @@
 # TASK
 * Plan the development of **Snag**, a defect tracker app, integrated into BergstromDomain: site users report what's wrong, and the site's admins triage and fix it.
 * The app should be named **Snag** and added to 'TopNav >> Personal Apps', sorted alphabetically among existing apps.
-* **Technical name:** not reserved yet; see open question 1.
+* **Technical name:** `Snag` (commit prefix), `snag` (enum key), `/snag` (route); see Q-S1.
 * **Category:** Personal (Nik, 2026-12-17, Q-B13 of `archive/Change_-_Personal_andProfessional_apps.md`). In the Personal Apps menu, light theme.
 * **Tag line:** Report what's wrong with the site and follow it to a fix. (Nik, 2026-12-18)
-* **Landing page image:** **missing.** `docs/design/landing-pages/Snag_Landingpage_Wide.png` doesn't exist yet; its prompt is now in `App_Landing_Page_Prompts.md`. Until the image exists, Snag isn't shown under "Coming soon".
+* **Landing page image:** `docs/design/landing-pages/Snag_Landingpage_Wide.png` (Nik, 2026-12-18: a friendly cartoon bug found, reported and fixed on a browser window; prompt in `App_Landing_Page_Prompts.md`).
 * Outline the main development blocks for the app before writing any code.
 * **Confirmation gate:** before starting a new development block, summarise what you know so far (decisions made, assumptions carried forward) and ask me to confirm and/or answer any open design questions before progressing. Do not skip ahead to implementation on an unconfirmed block.
 * Follow existing project conventions without restating them here: TDD (Red → Green → Refactor), the four-section spec structure (Happy / Negative / Alternative / Edge), the `<App>: <type>: <description>` commit format, and the bundler-audit → brakeman → rubocop → rspec pre-push chain. Flag it explicitly if this app needs an exception to any of these.
@@ -48,6 +48,7 @@ Later, the same list can hold the two other sources of defects that today live i
 
 | Action | Visitor | App User | Content Creator | Admin | Sys Admin |
 |---|---|---|---|---|---|
+| View the landing page (Q-S3) | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Report a snag | ✘ (sign in) | ✔ | ✔ | ✔ | ✔ |
 | See own reports and their status | ✘ | ✔ | ✔ | ✔ | ✔ |
 | See everyone's reports | ✘ | ✘ | ✘ | ✔ | ✔ |
@@ -68,8 +69,16 @@ Later, the same list can hold the two other sources of defects that today live i
 
 # DEVELOPMENT BLOCKS
 ## Block 0: App scaffold (next, 2026-12-18: one of the five Personal apps for the home page ring)
-* As for every app (new-app-scaffold `references/block0-checklist.md`); no models. Needs
-  `docs/design/landing-pages/Snag_Landingpage_Wide.png` first (prompt in `App_Landing_Page_Prompts.md`).
+* As for every app (new-app-scaffold `references/block0-checklist.md`); no models.
+
+**Done 2026-12-19.** Decisions confirmed at the Block 0 gate:
+* Names (Q-S1 Option A): brand, commit prefix `Snag`, enum key `snag`, route `/snag`.
+* Icon (Q-S2): `bug`. Landing page public (Q-S3 Option A).
+* Category Personal, tag line "Report what's wrong with the site and follow it to a fix." in `AppCatalog`.
+* Hero image: `Snag_Landingpage_Wide.png` copied to `app/assets/images/snag-hero.png`.
+* Left nav: Views (Snag) and Documentation only; no Actions until Block 1 has pages.
+* About cards ("Spotted Something Wrong?", "Follow It To A Fix", "A Better Site For Everyone") are a first draft for Nik to edit.
+* Not in `UserAppSetting::LIVE_APPS` until Snag has a setting of its own.
 
 0. Scaffold (new-app-scaffold Block 0).
 1. Report a snag: a "Report a snag" link in the footer or top bar that carries the current page and app.
@@ -112,7 +121,7 @@ A: Default taken: Option A (Nik, 2026-12-18).
 **⭐ Q-S2. App icon** (Lucide, checked free on 2026-12-18).
 * **Option A:** `flag` (flag a problem).
 * **Option B:** `message-square-warning`.
-* **Option C:** `life-buoy` (help). (`bug` is free too, but the image avoids insects on purpose.)
+* **Option C:** `life-buoy` (help). (`bug` is free too.)
 
 Default: **Option A**: short, calm, and clear at nav size.
 

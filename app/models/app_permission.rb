@@ -8,6 +8,7 @@ class AppPermission < ApplicationRecord
     recipes:       "recipes",
     dossier:       "dossier",
     docket:        "docket",
+    snag:          "snag",
     photo_albums:  "photo_albums"
   }, validate: true
 

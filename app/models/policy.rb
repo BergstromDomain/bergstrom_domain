@@ -105,6 +105,7 @@ class Policy
     when Recipe, Cuisine, FoodType, Language, :recipes then "recipes"
     when :dossier, ->(r) { r.class.module_parent == Dossier } then "dossier"
     when :docket                                  then "docket"
+    when :snag                                    then "snag"
     when :photo_albums                            then "photo_albums"
     end
   end

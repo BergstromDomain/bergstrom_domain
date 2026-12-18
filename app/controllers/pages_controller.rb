@@ -1,9 +1,9 @@
 # app/controllers/pages_controller.rb
 class PagesController < ApplicationController
   include Navigable
-  skip_before_action :set_left_nav, except: %i[ event_tracker chronicle cookbook dossier docket user_guide ]
+  skip_before_action :set_left_nav, except: %i[ event_tracker chronicle cookbook dossier docket snag user_guide ]
 
-  allow_unauthenticated_access only: %i[ home about contact chronicle cookbook dossier docket event_tracker user_guide ]
+  allow_unauthenticated_access only: %i[ home about contact chronicle cookbook dossier docket event_tracker snag user_guide ]
 
   def home
   end
@@ -24,6 +24,9 @@ class PagesController < ApplicationController
   end
 
   def docket
+  end
+
+  def snag
   end
 
   def settings

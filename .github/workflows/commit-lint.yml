@@ -13,7 +13,7 @@ jobs:
       - name: Validate commit messages
         run: |
           echo "🔍 Linting commit messages..."
-          APPS="Main|Claude|Event_Tracker|Blog_Posts|Recipes|Dossier|Docket|Photo_Album"
+          APPS="Main|Claude|Event_Tracker|Blog_Posts|Recipes|Dossier|Docket|Snag|Photo_Album"
           TYPES="feat|fix|refactor|test|chore|docs|style|perf|build|revert"
           REGEX="^(${APPS}):[[:space:]]+(${TYPES}):[[:space:]]+(.{10,})$"
           # Get commits in PR, excluding auto-generated merge commits

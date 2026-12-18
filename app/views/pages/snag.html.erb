@@ -1,0 +1,24 @@
+<div class="page-header page-header--centered">
+  <div class="page-header__top">
+    <h1 class="page-title">Snag</h1>
+  </div>
+  <p class="page-header__subtitle">
+    <%= AppCatalog.fetch(:snag).tagline %>
+  </p>
+</div>
+
+<%= render "shared/app_landing",
+      app_name: "Snag",
+      hero_image: "snag-hero.png",
+      about: [
+        { title: "Spotted Something Wrong?",
+          body: "A button that does nothing, a page that won't load, a typo in a recipe: " \
+                "report it from the page where you found it. Say what you did, what you " \
+                "expected and what happened, and add a screenshot if it helps." },
+        { title: "Follow It To A Fix",
+          body: "Every report gets a status. You can see when it has been looked at, " \
+                "when a fix is on its way and when it's done." },
+        { title: "A Better Site For Everyone",
+          body: "Each report makes the site a little better for the friends and family " \
+                "who use it. Nothing is too small to mention." }
+      ] %>

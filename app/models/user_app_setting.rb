@@ -9,13 +9,14 @@ class UserAppSetting < ApplicationRecord
     "blog_posts"    => "Chronicle",
     "recipes"       => "Cookbook",
     "dossier"       => "Dossier",
-    "docket"        => "Docket"
+    "docket"        => "Docket",
+    "snag"          => "Snag"
   }.freeze
 
   # Apps with a real, user-visible landing page today — Photo Albums is an enum
   # placeholder only (see CLAUDE.md), so it's excluded until it actually ships.
   # Dossier is left out until it has a per-user setting of its own.
-  # Docket is left out until it has a per-user setting of its own.
+  # Docket and Snag are left out until they have a per-user setting of their own.
   LIVE_APPS = %w[event_tracker blog_posts recipes].freeze
 
   enum :app_name, {
@@ -24,6 +25,7 @@ class UserAppSetting < ApplicationRecord
     recipes:       "recipes",
     dossier:       "dossier",
     docket:        "docket",
+    snag:          "snag",
     photo_albums:  "photo_albums"
   }, validate: true
 

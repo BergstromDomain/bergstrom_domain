@@ -344,6 +344,30 @@ RSpec.describe Policy do
         expect(Policy.new(owner, :docket).can_create?).to be true
       end
     end
+
+    # Snag's plan lets an App User report a snag (Snag_App.md, Permissions Matrix): that rule
+    # and its app_user examples come with Block 1's Policy change. Block 0 only maps :snag.
+    context "Snag (its own app name; App Users come with Block 1)" do
+      it "Returns false for a guest" do
+        expect(Policy.new(nil, :snag).can_create?).to be false
+      end
+
+      it "Returns true for a content_creator, an admin and a system_admin" do
+        [ owner, admin, system_admin ].each do |user|
+          expect(Policy.new(user, :snag).can_create?).to be(true), user.role
+        end
+      end
+
+      it "Applies a Snag override, revoking a content_creator" do
+        create(:app_permission, user: owner, app_name: "snag", can_create: false)
+        expect(Policy.new(owner, :snag).can_create?).to be false
+      end
+
+      it "Never applies another app's override to Snag" do
+        create(:app_permission, user: owner, app_name: "dossier", can_create: false)
+        expect(Policy.new(owner, :snag).can_create?).to be true
+      end
+    end
   end
 
   # ── can_update? ───────────────────────────────────────────────────────────

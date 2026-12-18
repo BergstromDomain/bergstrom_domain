@@ -22,7 +22,7 @@ RSpec.describe GuidePage, type: :model do
       is_expected.to define_enum_for(:app_section)
         .with_values(
           story: "story", core: "core", event_tracker: "event_tracker", blog_posts: "blog_posts",
-          recipes: "recipes", dossier: "dossier", docket: "docket", admin: "admin", system_admin: "system_admin"
+          recipes: "recipes", dossier: "dossier", docket: "docket", snag: "snag", admin: "admin", system_admin: "system_admin"
         ).backed_by_column_of_type(:string)
     }
   end
@@ -144,6 +144,7 @@ RSpec.describe GuidePage, type: :model do
       expect(build(:guide_page, app_section: "story").app_section_label).to eq("The Story")
       expect(build(:guide_page, app_section: "dossier").app_section_label).to eq("Dossier")
       expect(build(:guide_page, app_section: "docket").app_section_label).to eq("Docket")
+      expect(build(:guide_page, app_section: "snag").app_section_label).to eq("Snag")
       expect(build(:guide_page, app_section: "system_admin").app_section_label).to eq("System Admin")
     end
   end
