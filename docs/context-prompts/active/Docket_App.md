@@ -166,7 +166,7 @@ Proposed further blocks: List todo lists (own and shared), Todo items (add, tick
 
 Default: **Option A**: one name is simpler, and Dossier showed it works.
 
-A:
+A: Default taken: Option A (Nik, 2026-12-18).
 
 **⭐ Q-B4. App icon** (Lucide, checked free on 2026-12-18 except where noted).
 * **Option A:** `list-todo` (a list with tick boxes).
@@ -175,7 +175,7 @@ A:
 
 Default: **Option A**: it reads as "to-do list" at nav size.
 
-A:
+A: Default taken: Option A (Nik, 2026-12-18).
 
 **⭐ Q-P2. Is the landing page public?**
 * **Option A:** yes, Gary sees it, like every other app's landing page.
@@ -183,7 +183,7 @@ A:
 
 Default: **Option A**: the home page carousel links to it, and Gary should land somewhere.
 
-A:
+A: Default taken: Option A (Nik, 2026-12-18).
 
 ## Later blocks
 2. **Q-B1** "Read a post" and "Edit a post" were copied from Chronicle (comments, likes, Publish, Draft after edit). Does a todo list have comments, likes and a Draft/Published state, or none of these?

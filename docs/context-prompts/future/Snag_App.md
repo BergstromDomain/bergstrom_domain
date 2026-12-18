@@ -107,7 +107,7 @@ Later, the same list can hold the two other sources of defects that today live i
 
 Default: **Option A**: one name is simpler.
 
-A:
+A: Default taken: Option A (Nik, 2026-12-18).
 
 **⭐ Q-S2. App icon** (Lucide, checked free on 2026-12-18).
 * **Option A:** `flag` (flag a problem).
@@ -116,7 +116,7 @@ A:
 
 Default: **Option A**: short, calm, and clear at nav size.
 
-A:
+A: `bug` (Nik, 2026-12-18).
 
 **⭐ Q-S3. Is the landing page public?**
 * **Option A:** yes, Gary sees what Snag is (reporting still needs a sign-in, see question 3 below).
@@ -124,7 +124,7 @@ A:
 
 Default: **Option A**: like every other app.
 
-A:
+A: Default taken: Option A (Nik, 2026-12-18).
 
 Question 2 below (own app or a footer feature) is answered: its own app in the Personal Apps menu (Nik, 2026-12-18).
 

@@ -335,7 +335,7 @@ Proposal (see Q-B12): Coming Soon cards are a row of small greyed cards under ea
 
 Default: **Option A**: one ring is the showpiece; a quiet row says "more to come" without competing.
 
-A:
+A: Option B (Nik, 2026-12-18): a second, smaller ring with greyed Coming Soon cards.
 
 ## Can wait
 
