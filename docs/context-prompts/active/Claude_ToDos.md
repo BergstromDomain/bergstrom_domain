@@ -39,3 +39,6 @@
 
 ## Review findings not fixed: feature/main-personal-professional-templates (2026-12-18)
 - [ ] [3] .claude/skills/new-app-scaffold/SKILL.md:120 (as of 0aab5fa): the rule "a Professional app's hero must be the dark style; a light-only image is a to-do, not a blocker" has no eval (the only Block 0 case, Docket, is Personal). Fix: a grader variant or a small Professional-app Block 0 case when a second Professional app is planned. (pr-test-analyzer)
+
+## Found while building Docket Block 0 (2026-12-18)
+- [ ] new-app-scaffold uses Docket as its worked example (SKILL.md names table, `references/block0-checklist.md`, evals `builds-block-0-docket` and `restructures-docket-notes`), but Docket is now built. Fix: switch the example to an unbuilt app (Logbook) when the skill is next touched; the eval fixtures carry their own copies, so they still run.
