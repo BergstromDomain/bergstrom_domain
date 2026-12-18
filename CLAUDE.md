@@ -6,12 +6,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The Rails app behind bergstromdomain.com — a personal platform hosting several sub-apps
 under one auth/permission system. Each app has a technical name (the `app_name` value in
-`AppPermission`/`UserAppSetting`, the commit prefix) and a user-facing brand:
-- **Event_Tracker** → "Occasions" (people, events, event types): implemented.
-- **Blog_Posts** → "Chronicle" (blog posts, categories, comments, reactions): implemented.
-- **Recipes** → "Cookbook" (recipes, cuisines, food types, languages): implemented, per
+`AppPermission`/`UserAppSetting`, the commit prefix), a user-facing brand and a
+category: **Personal** (light theme, "Personal Apps" menu) or **Professional** (dark theme,
+"Professional Apps" menu). `app/models/app_catalog.rb` holds each app's category and tag line;
+`ThemeHelper#app_theme` sets `<body data-theme>` from it.
+- **Event_Tracker** → "Occasions" [Personal] (people, events, event types): implemented.
+- **Blog_Posts** → "Chronicle" [Personal] (blog posts, categories, comments, reactions): implemented.
+- **Recipes** → "Cookbook" [Personal] (recipes, cuisines, food types, languages): implemented, per
   `docs/context-prompts/archive/Cookbook_App.md`. Import Recipes is still pending.
-- **Dossier** → "Dossier" (CV master data: profile, engagements, assignments, achievements,
+- **Dossier** → "Dossier" [Professional] (CV master data: profile, engagements, assignments, achievements,
   skills, credentials, CV variants): per `docs/context-prompts/active/Dossier_App.md`. Phase 1
   is built and parked (2026-12-13): Blocks 0–8 and 12 (import, achievements, skill insights incl.
   Skill versions, credentials, experience stats, Word/PDF export, CV Variants, private
@@ -20,7 +23,7 @@ under one auth/permission system. Each app has a technical name (the `app_name` 
   PHASE 2. Models live under
   the `Dossier::` namespace (tables `dossier_*`, URLs `/dossier/...`); reference-data pages share
   `Dossier::ReferenceDataController`.
-- **Photo_Album**: reserved enum value only.
+- **Photo_Album**: reserved enum value only (planned as "Gallery", Personal).
 
 Development follows strict Red → Green → Refactor TDD: when asked to add a feature or fix a
 defect, write or adjust the spec first.

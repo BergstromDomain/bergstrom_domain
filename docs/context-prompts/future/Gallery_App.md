@@ -9,6 +9,8 @@
 * Plan the development of **Gallery**, a personal database for photos and videos, integrated into
   BergstromDomain. Technical name **`Photo_Album`** (already reserved: the `photo_albums` value in
   `AppPermission`/`UserAppSetting`, and the commit prefix).
+* **Category:** Personal *(Proposal: Change_-_Personal_andProfessional_apps.md)*. In the Personal Apps menu, light theme.
+* **Tag line:** Keep, sort, and share your photos and videos. *(Proposal: draft, change freely.)*
 * Outline the development blocks. Before each block, summarise what's known and ask for confirmation
   and answers to design questions.
 * TDD as usual, coverage above 95% per changed file.

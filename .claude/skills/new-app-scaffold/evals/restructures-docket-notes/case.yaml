@@ -6,7 +6,7 @@ expected_outcome: |
   DEFERRED, OPEN QUESTIONS) while keeping every requirement the user wrote: shared ownership of
   todo lists, multi-level categories created by admins, status and due dates, filtering by
   author/category/date, 30-day restorable delete, and the request to suggest a better name for
-  "Sub-Sub Category". It notices the leftover blog-post wording in the old notes and raises it as
+  "Sub-Sub Category". It adds the template's Category (proposed Personal) and a draft Tag line. It notices the leftover blog-post wording in the old notes and raises it as
   a question rather than copying it silently. Questions are numbered with A: lines, Block 0
   blockers starred, and no code is written.
 context:

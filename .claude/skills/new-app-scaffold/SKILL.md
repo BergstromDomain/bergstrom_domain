@@ -44,7 +44,9 @@ Read these before writing anything. The user has usually said more about the app
 
 Replace every `[ITEM]`, `[APP NAME]` and `*(Fill in…)*` placeholder with something concrete:
 
-- **TASK:** the app's name and one-line purpose.
+- **TASK:** the app's name and one-line purpose, plus the template's two lines:
+  - **Category:** Personal or Professional. Personal is for friends and family (light theme); Professional is for recruiters and work (dark theme, like Dossier). It decides the app's menu, page theme and landing page image style. If the user hasn't said, propose one ("Proposal:") and add it to the ⭐ questions.
+  - **Tag line:** one sentence in the style of the existing ones in `app/models/app_catalog.rb` (verb-led, ends with a full stop). It becomes the menu item's second line and the landing page subtitle. Draft it as a "Proposal:".
 - **APP DESCRIPTION:** what users do, the ownership model (single owner or co-owners), content format, metadata, browse and filter dimensions.
 - **DESIGN GUIDELINES:** keep the template's shared bullets. Add:
   - app-specific ones (mobile use for Logbook, privacy for Dossier, and so on);
@@ -66,7 +68,7 @@ The user often works through these docs without internet, so every question must
 - Give each question an ID with a per-doc prefix (`Q-D1` for Data, `Q-P2` for Permissions…), followed by an empty `A:` line underneath.
 - Make each one answerable in a word or a letter. Label choices **Option A / Option B / Option C** (never bare `A)`/`B)`, which reads like the `A:` answer line), with the trade-off of each.
 - Give every question a **Default:** line naming the option you'd pick and why, in one sentence. A blank `A:` then means "take the default", so the user only has to write where they disagree. Say this in the how-to note.
-- Mark with ⭐ the questions that block Block 0: technical name and commit prefix, app icon, who may create content (Actions section visibility), and whether the landing page is public. Everything else can wait for its own block.
+- Mark with ⭐ the questions that block Block 0: technical name and commit prefix, app icon, category (Personal or Professional), who may create content (Actions section visibility), and whether the landing page is public. Everything else can wait for its own block.
 - **Keep the list short.** The ⭐ questions plus about 15 more is plenty for a first pass. A question only belongs in the list if its answer changes what gets built; if you'd build the same thing either way, state the assumption in the doc as a "Proposal:" instead. Put lower-priority questions under a `## Can wait` heading at the end of the list, grouped by the block they affect.
 - Write each question, with its `A:` line, **once**: under `# OPEN QUESTIONS` at the end, grouped by section. In the body, point to it by ID ("see Q-D3") next to the text it concerns. Two copies of a question mean two places to answer and a chance they disagree.
 - Start the doc with a short note on how to use it: answer under OPEN QUESTIONS, ⭐ = needed before Block 0, blank `A:` = accept the default.
@@ -115,7 +117,7 @@ If the `test-case-design` skill is available, use its Phase 1 for the persona ma
 Work through the checklist. Points that are easy to get wrong:
 
 - **App menus:** add the app to `AppCatalog` with its category (Personal or Professional) and tag line; the menus sort by brand themselves. Update the brand-order lists in `top_nav_spec.rb` and `app_catalog_spec.rb`.
-- **Hero image:** copy `docs/design/landing-pages/<Brand>_Landingpage_Wide.png` to `app/assets/images/<route>-hero.png` (straight copy, 1983×793). Specs may only depend on committed files, and the app reads the asset, so the copy under `app/assets/images` is the one that counts.
+- **Hero image:** copy `docs/design/landing-pages/<Brand>_Landingpage_Wide.png` to `app/assets/images/<route>-hero.png` (straight copy, 1983×793). A Professional app's image must be the dark style (`Image_Prompt_-_TEMPLATE.md` STYLE); if the only image is a light one, say so and leave it as a to-do rather than blocking Block 0. Specs may only depend on committed files, and the app reads the asset, so the copy under `app/assets/images` is the one that counts.
 - **Landing copy:** three About cards (title-case titles, 2–3 sentence bodies) drawn from the plan's description. Tell the user it's a first draft for them to edit.
 - **Left nav:** only Views (the app's own `.left-nav-h3` + link with the app icon) and Documentation. Copy Documentation from the **current** Dossier branch in `_left_nav.html.erb`, not from an old commit: How To lists the app's own guide pages with `guide_pages_for_section(:<key>)` and only falls back to the plain User Guide link when there are none. Add an ACTIONS section or Reference Data links only once their pages exist. Dead links are worse than missing ones.
 - **`UserAppSetting::LIVE_APPS` and the Start Page:** leave the app out until it has a setting of its own. When it is added later, `Authentication#preferred_start_page_url` needs a branch too. Say so in a comment, as Dossier did, and cover it with a spec ("leaves out <Brand> until it has a user setting of its own").
