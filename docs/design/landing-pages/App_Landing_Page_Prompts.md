@@ -159,6 +159,25 @@ Its image is kept as `docs/design/landing-pages/Dossier_Landingpage_Wide_Light.p
 ---
 
 
+## x. Snag — Defect Reports
+@docs/design/landing-pages/Snag_Landingpage_Wide.png *(not generated yet)*
+> Create a clean, modern editorial vector illustration representing **Snag, a friendly place where the people who use a personal website report what's wrong and follow it to a fix**.
+>
+> The central visual should be a small loose thread caught on a neat, well-made piece of fabric or a knitted panel, being gently picked up with a needle or crochet hook to mend it. Around it, include subtle cues for noticing, reporting and fixing: a magnifying glass, a note pinned with a tack, a small checklist with abstract marks, a paperclip holding a screenshot-like card with an abstract scene, a toolbox or spanner, and a few small coloured tags suggesting priority.
+>
+> The composition should communicate **noticing small problems, reporting them clearly, care and craftsmanship, and the satisfaction of a fix**, rather than errors, alarms or a corporate issue-tracking dashboard.
+>
+> Use **clean geometric shapes, refined consistent line art, flat vector forms, subtle layered depth, soft shadows, rounded forms and generous negative space**.
+>
+> Use a **warm neutral/off-white background with several muted complementary colours**, with a gentle dusk-blue accent; keep the mood calm and helpful, never alarming red.
+>
+> **Wide panoramic composition, approximately 2.5:1–3:1 aspect ratio**, with the mending scene at the centre and the other objects arranged naturally across the horizontal canvas.
+>
+> No text, letters, numbers, readable labels, logos, bugs or insects, warning signs, UI screenshots, photorealism, gradients, 3D rendering, black-and-white imagery or monochrome treatment.
+
+---
+
+
 ## x. Verse — Poems & Poetry
 @docs/design/landing-pages/Verse_Landingpage_Wide.png
 > Create a clean, modern editorial vector illustration representing **Verse, a personal collection of poems and poetry**.

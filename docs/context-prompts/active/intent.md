@@ -3,7 +3,7 @@
 * **Updated:** 2026-12-18
 * **Plan doc:** `docs/context-prompts/active/BergstromDomain_Feature_Home_Page.md`
   (mockup: `docs/design/home-page/Home_Page_Mockup.html`)
-* **Branch:** `feature/main-home-page-logo` for Block 1 (not created yet)
+* **Branch:** Block 1 merged PR #178 (2026-12-18); Block 2 branch not created yet
 
 ## Goal
 The home page introduces Nik and every app in the Personal and Professional styles, the top bar's Home
