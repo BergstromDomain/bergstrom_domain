@@ -71,6 +71,7 @@ RSpec.describe "Snags", type: :request do
       expect(flash[:alert]).to eq("Not authorised.")
 
       expect { post snag_snags_path, params: snag_params }.not_to change(Snag, :count)
+      expect(response).to redirect_to(snag_path)
       expect(flash[:alert]).to eq("Not authorised.")
     end
 
@@ -114,17 +115,35 @@ RSpec.describe "Snags", type: :request do
     it "Lets an admin and a system admin report, as themselves" do
       [ adam, sam ].each do |user|
         sign_in_as(user)
-        post snag_snags_path, params: snag_params
+        expect { post snag_snags_path, params: snag_params }.to change(Snag, :count).by(1)
         expect(Snag.last.user).to eq(user)
+        expect(response).to redirect_to(snag_snag_path(Snag.last))
       end
     end
 
-    it "Shows an admin someone else's snag with its Priority" do
+    it "Shows an admin and a system admin someone else's snag with its Priority" do
       snag = create(:snag, user: uno)
-      sign_in_as(adam)
-      get snag_snag_path(snag)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Priority").and include("Medium")
+      [ adam, sam ].each do |user|
+        sign_in_as(user)
+        get snag_snag_path(snag)
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Priority").and include("Medium")
+      end
+    end
+
+    it "Lets a content creator report too" do
+      sign_in_as(charlie)
+      expect { post snag_snags_path, params: snag_params }.to change(Snag, :count).by(1)
+    end
+
+    it "Refuses a content creator and an admin whose Snag AppPermission revokes create" do
+      [ charlie, adam ].each do |user|
+        create(:app_permission, user: user, app_name: "snag", can_create: false)
+        sign_in_as(user)
+        get new_snag_snag_path
+        expect(response).to redirect_to(snag_path)
+        expect { post snag_snags_path, params: snag_params }.not_to change(Snag, :count)
+      end
     end
 
     it "Lets Sam report even with a revoking Snag AppPermission" do
@@ -140,6 +159,8 @@ RSpec.describe "Snags", type: :request do
       sign_in_as(uno)
       post snag_snags_path, params: { snag: snag_params[:snag].merge(description: "<div>Hi</div><script>alert(1)</script>") }
       get snag_snag_path(Snag.last)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Hi")
       expect(response.body).not_to include("<script>alert(1)</script>")
     end
 
@@ -162,6 +183,8 @@ RSpec.describe "Snags", type: :request do
       snag = create(:snag, user: uno)
       sign_in_as(uno)
       get snag_snag_path(snag)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("The Save button does nothing")
       expect(response.body).not_to include("Priority")
     end
   end

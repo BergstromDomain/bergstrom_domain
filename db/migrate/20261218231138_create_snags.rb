@@ -3,8 +3,8 @@
 # Snag Block 1: a user's report of something wrong with the site (or a wish), seen only by its
 # reporter and the admins. A new, empty table: no existing rows, so the NOT NULL columns with
 # constant defaults are safe. The Description is ActionText (action_text_rich_texts), so it has
-# no column here. Snags are never deleted, so there is no deleted_at; a user who is removed
-# keeps their snags (on_delete: :restrict).
+# no column here. Snags are never deleted, so there is no deleted_at, and a user who has
+# reported snags can't be removed (on_delete: :restrict; Reject asks the admin to suspend them).
 class CreateSnags < ActiveRecord::Migration[8.1]
   def change
     create_table :snags do |t|

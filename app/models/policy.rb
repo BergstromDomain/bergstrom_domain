@@ -55,6 +55,8 @@ class Policy
   def can_update?
     return false unless @user
     return true if system_admin?
+    # A snag: admins any time, its reporter only while it's New (Snag_App.md, Q-P1).
+    return @user.can_administer? || (owner? && @resource.status_new?) if @resource.is_a?(Snag)
     override = app_permission
     return override.can_update if override
     @resource.respond_to?(:user_id) ? write_access_by_role? : admin_access?
@@ -62,6 +64,8 @@ class Policy
 
   def can_delete?
     return false unless @user
+    # Snags are never deleted, by anyone.
+    return false if @resource.is_a?(Snag)
     return true if system_admin?
     override = app_permission
     return override.can_delete if override

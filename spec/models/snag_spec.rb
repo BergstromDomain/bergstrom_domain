@@ -122,8 +122,8 @@ RSpec.describe Snag, type: :model do
     end
 
     it "Names the snag by its number in toasts" do
-      snag.save!
-      expect(snag.to_toast_label).to eq("Snag ##{snag.id}")
+      stubbed = build_stubbed(:snag)
+      expect(stubbed.to_toast_label).to eq("Snag ##{stubbed.id}")
     end
 
     it "Refuses an unknown Type, Status or Priority value" do

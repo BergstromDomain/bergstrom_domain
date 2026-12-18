@@ -168,6 +168,10 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
   AppPermission can still revoke it; Sys Admin bypasses it).
 * Landing page: "Report A Snag" button (signed in) or "Sign In To Report A Snag" (Gary); left nav ACTIONS ›
   New › Report A Snag.
+* Review fixes: `Policy#can_update?` for a Snag is admins, or the reporter while New; `can_delete?` is false
+  for everyone. Reject (System Admin) refuses a user who has reported snags and asks to suspend them; the
+  rejection email now takes the address and name, so it is sent after the user is removed (a defect from
+  before Snag, in `docs/defect-log.md`).
 
 ## Block 2: My Snags (`Snag: feat:`)
 * `/snag/snags/mine` (Proposal): the signed-in user's own snags, newest first, with Status; empty state.

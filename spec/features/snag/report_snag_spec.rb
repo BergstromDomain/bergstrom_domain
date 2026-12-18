@@ -29,10 +29,12 @@ RSpec.describe "Report A Snag", type: :feature do
     it "Reports a snag from the landing page and lands on its page with a toast", js: true do
       sign_in_and_settle(uno)
       visit snag_path
-      click_link "Report A Snag", match: :first
+      js_click("snag-landing-report")
+      expect(page).to have_selector("h1.page-title", text: "Report A Snag", wait: 10)
 
       fill_in_report
-      click_button "Report A Snag"
+      expect(page).to have_css("trix-toolbar [data-trix-action='attachFiles']")
+      js_click("snag-submit")
 
       expect(page).to have_selector("[data-testid='flash-success']", text: /Snag #\d+ has been successfully reported/, wait: 10)
       snag = Snag.last
@@ -56,7 +58,7 @@ RSpec.describe "Report A Snag", type: :feature do
       sign_in_and_settle(uno)
       visit new_snag_snag_path
       fill_in_report(summary: "")
-      click_button "Report A Snag"
+      js_click("snag-submit")
 
       expect(page).to have_selector("[data-testid='form-errors']", text: "Summary can't be blank", wait: 10)
       expect(page).to have_field("snag[description]", type: :hidden, with: /I clicked Save/)
@@ -66,12 +68,23 @@ RSpec.describe "Report A Snag", type: :feature do
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
-    it "Reports from the left nav's Report A Snag link" do
+    it "Opens the Report A Snag form from the left nav, keeping Snag's left nav" do
       sign_in_as(charlie)
       visit snag_path
       within("[data-testid='left-nav']") { click_link "Report A Snag" }
       expect(page).to have_current_path(new_snag_snag_path)
       expect(page).to have_selector("h1.page-title", text: "Report A Snag")
+      within("[data-testid='left-nav']") do
+        expect(page).to have_selector("[data-testid='left-nav-snag-h3']")
+        expect(page).to have_selector("[data-testid='left-nav-actions-h2']")
+      end
+    end
+
+    it "Keeps Snag's left nav on a snag's own page" do
+      snag = create(:snag, user: charlie)
+      sign_in_as(charlie)
+      visit snag_snag_path(snag)
+      within("[data-testid='left-nav']") { expect(page).to have_selector("[data-testid='left-nav-snag-h3']") }
     end
   end
 
@@ -81,8 +94,7 @@ RSpec.describe "Report A Snag", type: :feature do
       sign_in_and_settle(uno)
       visit new_snag_snag_path
       fill_in_report
-      expect(page).to have_button("Report A Snag")
-      expect(find_button("Report A Snag")["data-turbo-submits-with"]).to eq("Reporting…")
+      expect(page).to have_css("[data-testid='snag-submit'][data-turbo-submits-with='Reporting…']")
 
       page.execute_script(<<~JS)
         const button = document.querySelector("[data-testid='snag-submit']")
@@ -90,6 +102,8 @@ RSpec.describe "Report A Snag", type: :feature do
         button.click()
       JS
       expect(page).to have_selector("[data-testid='flash-success']", text: "has been successfully reported", wait: 10)
+      expect(page).to have_current_path(snag_snag_path(Snag.first), wait: 10)
+      expect(page).to have_selector("[data-testid='snag-details']")
       expect(Snag.count).to eq(1)
     end
 

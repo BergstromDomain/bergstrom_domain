@@ -20,10 +20,16 @@ module SystemAdmin
       redirect_to system_admin_user_path(@user), notice: "#{@user.first_name} #{@user.last_name} has been approved."
     end
 
+    # A user who has reported snags can't be removed (snags are never deleted), so they are
+    # suspended instead. The email goes only once the user is really gone.
     def reject
       @user = User.find(params[:id])
-      UserMailer.rejected(@user).deliver_later
-      @user.destroy!
+      unless @user.destroy
+        redirect_to system_admin_user_path(@user),
+          alert: "#{@user.first_name} #{@user.last_name} has reported snags, so they can't be removed. Suspend them instead." and return
+      end
+
+      UserMailer.rejected(email_address: @user.email_address, first_name: @user.first_name).deliver_later
       redirect_to system_admin_users_path, notice: "Registration rejected and user removed."
     end
 
