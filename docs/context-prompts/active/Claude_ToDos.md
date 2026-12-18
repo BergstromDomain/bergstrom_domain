@@ -36,3 +36,6 @@
 
 ## Review findings not fixed: feature/main-personal-professional-apps (2026-12-17)
 - [ ] [4] .claude/skills/new-app-scaffold/scripts/check_scaffold.rb:117 (as of f5e6806): the AppCatalog entry is matched with `App\.new\(key: :<key>\b.*?\)`, which stops at the first `)`, so a brand or tag line containing a parenthesis gives a false MISS (visible, not silent). Run by hand on 2026-12-17 against Cookbook, Chronicle, Dossier and Occasions: the four new checks pass for all four. Fix: match up to the next `App.new(` or the closing `]`. (pr-test-analyzer, silent-failure-hunter)
+
+## Review findings not fixed: feature/main-personal-professional-templates (2026-12-18)
+- [ ] [3] .claude/skills/new-app-scaffold/SKILL.md:120 (as of 0aab5fa): the rule "a Professional app's hero must be the dark style; a light-only image is a to-do, not a blocker" has no eval (the only Block 0 case, Docket, is Personal). Fix: a grader variant or a small Professional-app Block 0 case when a second Professional app is planned. (pr-test-analyzer)
