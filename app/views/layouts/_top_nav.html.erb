@@ -2,7 +2,9 @@
 
   <div class="top-nav__links">
 
-    <%= link_to "Home", root_path, class: "top-nav__link" %>
+    <%= link_to root_path, class: "top-nav__link top-nav__home", aria: { label: "Home" } do %>
+      <%= image_tag "logo/mountain-stream.svg", class: "top-nav__logo", alt: "", width: 28, height: 28 %>
+    <% end %>
 
     <%= render "layouts/app_menu",
                label: "Personal Apps",

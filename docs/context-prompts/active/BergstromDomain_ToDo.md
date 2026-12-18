@@ -136,3 +136,9 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [ ] [3] spec/helpers/theme_helper_spec.rb:7 (as of c93edb3): hard-codes `:dossier`. Fix: loop over `AppCatalog.all` and expect each app's category as its theme. (pr-test-analyzer)
 - [ ] [3] spec/assets/theme_tokens_spec.rb:157 (as of c93edb3): the completeness check covers colour tokens only; dropping `--font-family-heading` or `--radius-button` from Professional goes unnoticed. Fix: expect those two in the Professional block. (pr-test-analyzer)
 - [ ] [2] spec/helpers/theme_helper_spec.rb:22 (as of c93edb3): the Negative Path case (a User Guide page falls back to Personal) reads as an Alternative Path. Fix: move or rename it. (pr-test-analyzer)
+
+## Review findings not fixed: feature/main-home-page-logo (2026-12-18)
+- [ ] [2] spec/requests/tab_icon_spec.rb:48 (as of fec9862): the PNG check proves only a 512×512 PNG, not that it is the Mountain Stream logo. Fix: re-render it from the SVG in a rake task and compare, or accept the gap (a checksum is brittle). (pr-test-analyzer)
+- [ ] [2] spec/requests/tab_icon_spec.rb:27 (as of fec9862): "no placeholder red circle" adds nothing beyond the Edge Cases check that icon.svg equals the logo. Fix: drop it, or replace it with a layout that must not link the icon if one is ever added. (pr-test-analyzer, test-code-reviewer)
+- [ ] nit spec/requests/tab_icon_spec.rb (as of fec9862): the two file checks (icon.svg equals the logo, PNG size) read files, not responses, so they sit oddly in a request spec. Fix: move them to spec/assets/ beside theme_tokens_spec.rb. (test-code-reviewer)
+- [ ] [1] app/views/pwa/manifest.json.erb (as of fec9862): the PWA manifest points at /icon.png, which is now the logo; no spec covers it. Fix: none needed unless the phone home-screen icon (Q-B2, deferred) is built. (pr-test-analyzer)

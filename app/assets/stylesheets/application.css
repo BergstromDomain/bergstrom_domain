@@ -440,6 +440,17 @@ code, pre {
   transition: background-color 0.15s ease;
 }
 
+/* The Home link: the Mountain Stream logo (its colours are in the SVG). */
+.top-nav__home {
+  padding: var(--space-xs);
+}
+
+.top-nav__logo {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
 .top-nav__link:hover,
 .top-nav__link:focus-visible {
   background-color: var(--color-nav-hover);

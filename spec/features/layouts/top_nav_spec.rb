@@ -8,8 +8,8 @@ RSpec.describe "Top Nav", type: :feature do
   let(:sam)     { create(:user, :system_admin) }
 
   shared_examples "Common nav links" do
-    it "Shows the 'Home' link" do
-      expect(page).to have_link("Home", href: root_path)
+    it "Shows the Mountain Stream logo as the 'Home' link" do
+      expect(page).to have_css("a[aria-label='Home'][href='#{root_path}'] img[src*='mountain-stream'][alt='']")
     end
 
     it "Shows the 'Personal Apps' and 'Professional Apps' dropdown menus" do
@@ -308,6 +308,10 @@ RSpec.describe "Top Nav", type: :feature do
   describe "Negative Path" do
     before { visit root_path }
 
+    it "Has no plain 'Home' text link left" do
+      expect(page).not_to have_css("a", exact_text: "Home")
+    end
+
     it "Doesn't list Dossier under 'Personal Apps'" do
       within("[data-testid='top-nav-personal-apps-menu']", visible: :all) do
         expect(page).not_to have_link(href: dossier_path, visible: :all)
@@ -325,6 +329,20 @@ RSpec.describe "Top Nav", type: :feature do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Takes 'Charlie Content Creator' home from inside an app with the logo" do
+      sign_in_as(charlie)
+      visit cookbook_path
+      find("a[aria-label='Home']").click
+      expect(page).to have_current_path(root_path)
+    end
+
+    it "Shows 'Uno User' the same logo on a Dossier (Professional) page" do
+      sign_in_as(uno)
+      visit dossier_path
+      expect(page).to have_css("body[data-theme='professional']")
+      expect(page).to have_css("a[aria-label='Home'][href='#{root_path}'] img[src*='mountain-stream']")
+    end
+
     it "Shows 'Charlie Content Creator' the same two menus from inside an app" do
       sign_in_as(charlie)
       [ dossier_path, cookbook_path ].each do |path|

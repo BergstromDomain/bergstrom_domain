@@ -8,8 +8,8 @@
   ("2. Design tokens")
 * Size: Large: three PRs (see Blocks). Kept as a Change because it is filed under this name; it could
   equally be a Feature
-* Status: Agreed
-* Done in: [PR #N]
+* Status: Done
+* Done in: PR #175 (Block 1), PR #176 (Block 2), PR #177 (Blocks 3 and 4)
 
 A Change alters behaviour that was designed and built on purpose; nothing is broken (that's a
 Defect). When done, add `**Done YYYY-MM-DD (PR #N).**` and move it to `archive/`.
@@ -290,9 +290,9 @@ colours).
    `[data-theme="professional"]` block per Q-B1; print styles; theme request spec; retake guide
    screenshots; manual check of every Dossier page in `bin/dev` (tables, Browse tree, Confirm Dialog,
    Toasts, Popup, markdown editor, Timeline) for anything still light.
-3. **Dossier image** (`Dossier: feat:`). Nik generates it from the chosen prompt; Claude saves it and
+3. **Dossier image** (`Dossier: feat:`). **Done 2026-12-18 (PR #177).** The old light image is kept as `Dossier_Landingpage_Wide_Light.png`; the 960×540 thumbnail waits for the home page redesign. Nik generates it from the chosen prompt; Claude saves it and
    the prompt, and crops the 960×540 thumbnail the home page feature needs.
-4. **Templates, scaffold and plans** (`Claude: feat:` for the skill and its eval, `Main: docs:` for
+4. **Templates, scaffold and plans** (**Done 2026-12-18 (PR #177).** Also: the App template's design guidelines rewritten for the two themes; new-app-scaffold evals 33/33; Docket and Gallery Personal as proposals) (`Claude: feat:` for the skill and its eval, `Main: docs:` for
    templates, plans and CLAUDE.md). Re-run the new-app-scaffold eval.
 
 Blocks 1 and 4 can ship together if small; Block 3 can ship any time after Q-B8.
