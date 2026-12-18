@@ -7,6 +7,7 @@ class AppPermission < ApplicationRecord
     blog_posts:    "blog_posts",
     recipes:       "recipes",
     dossier:       "dossier",
+    docket:        "docket",
     photo_albums:  "photo_albums"
   }, validate: true
 
