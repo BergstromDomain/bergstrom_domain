@@ -6,6 +6,13 @@
 #
 # Changed by a commit, not in the app. `key` is the app's AppPermission
 # app_name; `path_helper` names its landing page route.
+#
+# UPCOMING holds the planned apps the home page shows as "Coming Soon": each
+# has a plan doc with a tag line and a landing image, and isn't built yet.
+# `plan` is the doc's name (docs/context-prompts/future/<plan>_App.md and
+# docs/design/landing-pages/<plan>_Landingpage_Wide.png). The site doesn't read
+# those files; spec/models/app_catalog_upcoming_spec.rb does, and fails when
+# this list and the docs disagree.
 module AppCatalog
   CATEGORIES = %i[personal professional].freeze
 
@@ -38,11 +45,53 @@ module AppCatalog
             tagline: "Report what's wrong with the site and follow it to a fix.")
   ].sort_by { |app| app.brand.downcase }.freeze
 
+  Upcoming = Data.define(:plan, :brand, :category, :tagline) do
+    def initialize(plan:, brand:, category:, tagline:)
+      category = category.to_sym
+      raise ArgumentError, "an upcoming app needs a brand" if brand.blank?
+      raise ArgumentError, "unknown category #{category} for #{brand}" unless CATEGORIES.include?(category)
+      raise ArgumentError, "#{brand} needs a tag line" if tagline.blank?
+
+      super
+    end
+
+    def slug = plan.downcase
+  end
+
+  UPCOMING = [
+    Upcoming.new(plan: "AI_Assisted_Testing", brand: "AI-Assisted Testing", category: :professional,
+                 tagline: "Put AI agents to work in test delivery, and measure the gain."),
+    Upcoming.new(plan: "AI_Evaluation", brand: "AI Evaluation", category: :professional,
+                 tagline: "Measure AI quality with test datasets, metrics and release thresholds."),
+    Upcoming.new(plan: "Gallery", brand: "Gallery", category: :personal,
+                 tagline: "Keep, sort, and share your photos and videos."),
+    Upcoming.new(plan: "Logbook", brand: "Logbook", category: :personal,
+                 tagline: "Log your climbs, hikes, runs and rides, and see how far you've come."),
+    Upcoming.new(plan: "Meeple", brand: "Meeple", category: :personal,
+                 tagline: "Track the board games you own, play, and love."),
+    Upcoming.new(plan: "Relay", brand: "Relay", category: :personal,
+                 tagline: "Bring your social media posts together in one stream."),
+    Upcoming.new(plan: "Songbook", brand: "Songbook", category: :personal,
+                 tagline: "Collect the songs you sing together, lyrics and all."),
+    Upcoming.new(plan: "Tasting", brand: "Tasting", category: :personal,
+                 tagline: "Remember what you tasted and what you thought of it."),
+    Upcoming.new(plan: "Verse", brand: "Verse", category: :personal,
+                 tagline: "Keep the poems you write and the ones worth keeping."),
+    Upcoming.new(plan: "Voyage", brand: "Voyage", category: :personal,
+                 tagline: "Plan trips, pack, and keep the journey.")
+  ].sort_by { |app| app.brand.downcase }.freeze
+
   def self.all = APPS
 
   def self.personal = APPS.select { |app| app.category == :personal }
 
   def self.professional = APPS.select { |app| app.category == :professional }
+
+  def self.upcoming = UPCOMING
+
+  def self.upcoming_personal = UPCOMING.select { |app| app.category == :personal }
+
+  def self.upcoming_professional = UPCOMING.select { |app| app.category == :professional }
 
   def self.fetch(key)
     APPS.find { |app| app.key == key.to_sym } || raise(KeyError, "no app with key #{key}")
