@@ -1,8 +1,11 @@
 # App Illustration Prompts
 
-Wide-format prompts for the personal applications in the app suite.
+Wide-format prompts for the applications in the app suite. Each app is **Personal** (light theme) or
+**Professional** (dark theme), per the **Category:** line in its plan; the image follows its category.
 
-**Common visual direction:** clean, modern editorial vector illustration; wide panoramic composition at approximately 2.5:1–3:1; warm neutral/off-white background; several muted complementary colours; clean geometric shapes; refined consistent line art; flat vector forms; subtle layered depth; soft shadows; rounded forms; generous negative space; no text, letters, numbers, readable labels, logos, UI screenshots, photorealism, gradients, 3D rendering, black-and-white imagery or monochrome treatment.
+**Professional visual direction (Dossier):** softly lit digital illustration on dark graphite (#111418) with a subtle, low teal glow behind the centre; translucent frosted-glass shapes; a thin teal (#3fb8af) accent line; restrained colour (graphite, teal and soft white only); quiet, focused and premium; wide panoramic composition at approximately 2.5:1 with the main elements in the centre third; no text, letters, numbers, readable labels, logos, real UI screenshots, people, office scenes, bright neon or busy backgrounds.
+
+**Common visual direction (Personal apps):** clean, modern editorial vector illustration; wide panoramic composition at approximately 2.5:1–3:1; warm neutral/off-white background; several muted complementary colours; clean geometric shapes; refined consistent line art; flat vector forms; subtle layered depth; soft shadows; rounded forms; generous negative space; no text, letters, numbers, readable labels, logos, UI screenshots, photorealism, gradients, 3D rendering, black-and-white imagery or monochrome treatment.
 
 ---
 
@@ -119,8 +122,25 @@ Wide-format prompts for the personal applications in the app suite.
 ---
 
 
-## x. Dossier — Professional Portfolio & CV
+## x. Dossier — Professional Portfolio & CV (Professional)
 @docs/design/landing-pages/Dossier_Landingpage_Wide.png
+
+Style 2, "Glass at night" (chosen 2026-12-17, `Change_-_Personal_andProfessional_apps.md`). Save
+the image as `docs/design/landing-pages/Dossier_Landingpage_Wide.png` and
+`app/assets/images/dossier-hero.png`.
+
+> Create a modern, softly lit digital illustration representing **Dossier, a personal professional portfolio and CV management application**.
+>
+> Background: dark graphite (#111418) with a subtle, low radial glow of deep teal behind the centre. In the centre, three or four translucent frosted-glass cards float slightly overlapping at different depths, like pages of a CV pulled out of a larger record; on them, only abstract lines and blocks suggest text, a small certificate seal and a skills chart without numbers. Beneath them runs a thin glowing timeline in teal (#3fb8af) with five small milestone dots, three of which connect upwards to the cards with faint lines.
+>
+> Mood: quiet, focused and premium, like a product launch page at night. Soft edge lighting on the glass, gentle depth of field, restrained colour: graphite, teal and soft white only.
+>
+> **Wide panoramic composition, approximately 2.5:1 aspect ratio** (e.g. 1983×793), the cards in the centre third with plenty of dark space either side.
+>
+> No text, letters, numbers, readable labels, logos, real UI screenshots, people, office scenes, bright neon, or busy backgrounds.
+
+### Previous Dossier prompt (light, before the Professional theme)
+
 > Create a clean, modern editorial vector illustration representing **Dossier, a personal professional portfolio and CV management application**.
 >
 > The central visual should be an elegant professional dossier or collection of documents, representing a comprehensive record of a person's career. Around it, integrate subtle visual elements representing **employment history, professional training, certifications, qualifications, skills and career achievements**.
