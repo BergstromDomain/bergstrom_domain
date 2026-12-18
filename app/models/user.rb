@@ -8,6 +8,7 @@ class User < ApplicationRecord
   has_many :contact_users, through: :contacts, source: :contact
   has_many :blog_posts
   has_many :recipes
+  has_many :snags, dependent: :restrict_with_error
   has_one  :dossier_profile, class_name: "Dossier::Profile", dependent: :destroy
   has_many :dossier_engagements, class_name: "Dossier::Engagement", dependent: :destroy
   has_many :dossier_credentials, class_name: "Dossier::Credential", dependent: :destroy

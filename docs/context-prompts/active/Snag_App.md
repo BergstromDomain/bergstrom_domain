@@ -152,10 +152,22 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * `Snag` model and migration (DATA MODEL), the Policy change for `:snag` (App User and above may create),
   `SnagsController#new/create`.
 * Form: Summary, Description (Trix), App (dropdown, the reporter's choice), Type. Status, Reporter and
-  date are set by the system and not on the form. Button **Report A Snag**; toast "Snag #42 reported".
+  date are set by the system and not on the form. Button **Report A Snag**; toast "Snag #42 has been
+  successfully reported" (a new `toast_reported`, worded like the other Toastable messages).
 * After reporting: the snag's Show page (Summary, Description, App, Type, Status, Reported at).
 * Entry points: Snag's left nav ACTIONS › Report A Snag (signed in), and a button on the landing page
   (signed in; Gary sees "Sign in to report a snag").
+
+**Built 2026-12-19 on `feature/snag-report`:**
+* `snags` table (migration `20261218231138`), `Snag` model with `has_rich_text :description`; enums use
+  prefixes (`status_new?`, `priority_medium?`, `source_user?`) because `new` and `user` clash with Rails
+  methods. A user can't be removed while they have snags (`restrict`).
+* Routes `/snag/snags/new`, `/snag/snags/:id` (`new_snag_snag_path`, `snag_snag_path`); `SnagsController`
+  looks a user's snags up among their own (404 otherwise), admins any.
+* `Policy`: a Snag is read by its reporter and admins; any signed-in user may create in Snag (a Snag
+  AppPermission can still revoke it; Sys Admin bypasses it).
+* Landing page: "Report A Snag" button (signed in) or "Sign In To Report A Snag" (Gary); left nav ACTIONS ›
+  New › Report A Snag.
 
 ## Block 2: My Snags (`Snag: feat:`)
 * `/snag/snags/mine` (Proposal): the signed-in user's own snags, newest first, with Status; empty state.
@@ -193,7 +205,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * **DOCUMENTATION:** How To (Snag's guide pages, else the User Guide link), as today.
 
 ## Toasts
-* Report: "Snag #42 reported". Edit: "Snag #42 updated". Status change by an admin: "Snag #42 updated"
+* Report: "Snag #42 has been successfully reported". Edit: "Snag #42 updated". Status change by an admin: "Snag #42 updated"
   (Proposal: the reporter sees the new status on My Snags; no email until Phase 2).
 
 ---
@@ -349,9 +361,9 @@ A: Option A, the Trix / ActionText editor (Nik, 2026-12-19).
 * **Option B:** a separate "Screenshot" upload field (one image) under the Description.
 * **Option C:** both.
 
-Default: **Option A**: one place for text and pictures, any number of them. (Either way Block 1 adds image
-uploads: the editor needs Active Storage's direct-upload JavaScript, which `config/importmap.rb` doesn't
-pin today, so images can't be dropped into Comments yet either.)
+Default: **Option A**: one place for text and pictures, any number of them. (Correction, 2026-12-19: the
+editor's script, `@rails/actiontext`, already includes Active Storage's direct upload, so images can be
+pasted with no extra JavaScript.)
 
 A: Option A, pasted into the Description (Nik, 2026-12-19).
 

@@ -5,6 +5,17 @@
   <p class="page-header__subtitle">
     <%= AppCatalog.fetch(:snag).tagline %>
   </p>
+  <div class="page-header__actions" data-testid="snag-landing-actions">
+    <% if current_user && Policy.new(current_user, :snag).can_create? %>
+      <%= link_to new_snag_snag_path, class: "btn btn-primary-action" do %>
+        <%= lucide_icon("circle-plus", size: 16) %> Report A Snag
+      <% end %>
+    <% elsif current_user.nil? %>
+      <%= link_to new_session_path, class: "btn btn-secondary" do %>
+        <%= lucide_icon("log-in", size: 16) %> Sign In To Report A Snag
+      <% end %>
+    <% end %>
+  </div>
 </div>
 
 <%= render "shared/app_landing",

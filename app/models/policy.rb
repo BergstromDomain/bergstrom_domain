@@ -6,6 +6,8 @@ class Policy
   end
 
   def can_read?
+    # A snag has no classification: only its reporter and the admins see it.
+    return !!(owner? || can_administer?) if @resource.is_a?(Snag)
     return false unless @resource.respond_to?(:classification)
 
     # A soft-deleted post is hidden from everyone but admins, regardless of
@@ -44,6 +46,8 @@ class Policy
 
     override = app_permission
     return override.can_create if override
+    # Any signed-in user may report a snag (Snag_App.md, Permissions Matrix).
+    return true if app_name_for(@resource) == "snag"
 
     @user.content_creator? || @user.admin?
   end
@@ -105,7 +109,7 @@ class Policy
     when Recipe, Cuisine, FoodType, Language, :recipes then "recipes"
     when :dossier, ->(r) { r.class.module_parent == Dossier } then "dossier"
     when :docket                                  then "docket"
-    when :snag                                    then "snag"
+    when Snag, :snag                              then "snag"
     when :photo_albums                            then "photo_albums"
     end
   end

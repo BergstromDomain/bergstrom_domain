@@ -84,6 +84,9 @@ Rails.application.routes.draw do
   get "dossier",       to: "pages#dossier",       as: :dossier
   get "docket",        to: "pages#docket",        as: :docket
   get "snag",          to: "pages#snag",          as: :snag
+  scope "snag", as: "snag" do
+    resources :snags, only: %i[new create show]
+  end
   namespace :dossier do
     resource :profile, only: %i[show edit update]
     resources :cv_variants do

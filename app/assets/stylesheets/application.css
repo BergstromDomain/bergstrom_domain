@@ -1532,6 +1532,14 @@ textarea.form-control {
   gap: var(--space-sm);
 }
 
+/* An app landing page's call to action under its subtitle (app/views/pages/snag.html.erb) */
+.page-header__actions {
+  margin-top: var(--space-md);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
 /* Empty state */
 .empty-state {
   padding: var(--space-xl) var(--space-md);
