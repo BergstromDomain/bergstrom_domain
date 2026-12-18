@@ -57,10 +57,6 @@ no "resolved" section here, git history already has that record.
       while capturing guide images; the left-nav screenshots in
       `spec/features/guide_pages/story_guide_images_spec.rb` work around it by setting the nav's
       height to auto — remove that once fixed.
-- [ ] Dossier: regenerate the landing page image in Style 2 "Glass at night" (the prompt is in
-      `Change_-_Personal_andProfessional_apps.md`, Block 3), so it matches the dark Professional
-      theme; replace `docs/design/landing-pages/Dossier_Landingpage_Wide.png` and the hero image
-      the landing page uses (`app/assets/images/dossier-hero.png`).
 - [ ] Settings › Contacts: resolve the eager loading (Bullet) warning on the Contacts page
       (`ContactsController#index`, `app/controllers/contacts_controller.rb:9`). Reproduce with the
       n-plus-one-hunter subagent, fix the `includes`/`preload`, and add a two-record guard to
