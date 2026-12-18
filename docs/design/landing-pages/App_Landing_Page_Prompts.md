@@ -159,15 +159,16 @@ Its image is kept as `docs/design/landing-pages/Dossier_Landingpage_Wide_Light.p
 ---
 
 
-## Professional Coming Soon apps (proposed 2026-12-19)
+## Professional Coming Soon apps (2026-12-19)
 
 Five Professional apps for the home page's Coming Soon ring, one per skill Nik is building towards.
-Names and tag lines are proposals until Nik approves them. Every prompt follows the Professional
+Names and tag lines approved by Nik 2026-12-19 (P5 renamed AI Governance). Every prompt follows the Professional
 visual direction above (Dossier's "Glass at night"), with its own central motif so the five read as
-a set without looking alike. Save each image as `<Brand>_Landingpage_Wide.png`, 1983×793.
+a set without looking alike. Save each image under the name given in its section, 1983×793.
 
 ### P1. AI Evaluation — Evaluating LLM and AI systems (Professional)
-Tag line (proposal): Measure AI quality with test datasets, metrics and release thresholds.
+Tag line: Measure AI quality with test datasets, metrics and release thresholds.
+Save as: `docs/design/landing-pages/AI_Evaluation_Landingpage_Wide.png`
 
 > Create a modern, softly lit digital illustration representing **AI Evaluation, an application for testing and measuring the quality of AI and large language model systems**.
 >
@@ -180,7 +181,8 @@ Tag line (proposal): Measure AI quality with test datasets, metrics and release 
 > No text, letters, numbers, readable labels, axis values, logos, real UI screenshots, people, robots, brains, office scenes, bright neon, or busy backgrounds.
 
 ### P2. AI-Assisted Testing — Applying AI agents in test delivery, and leading their adoption (Professional)
-Tag line (proposal): Put AI agents to work in test delivery, and measure the gain.
+Tag line: Put AI agents to work in test delivery, and measure the gain.
+Save as: `docs/design/landing-pages/AI_Assisted_Testing_Landingpage_Wide.png`
 
 > Create a modern, softly lit digital illustration representing **AI-Assisted Testing, an application about using AI agents in software test delivery and helping a team adopt them**.
 >
@@ -193,7 +195,8 @@ Tag line (proposal): Put AI agents to work in test delivery, and measure the gai
 > No text, letters, numbers, readable labels, logos, real UI screenshots, people, robots, faces, office scenes, bright neon, or busy backgrounds.
 
 ### P3. Agentic Engineering — MCP, agentic frameworks and reviewing AI-generated code (Professional)
-Tag line (proposal): Connect AI agents to real tools with MCP, and review the code they write.
+Tag line: Connect AI agents to real tools with MCP, and review the code they write.
+Save as: `docs/design/landing-pages/Agentic_Engineering_Landingpage_Wide.png`
 
 > Create a modern, softly lit digital illustration representing **Agentic Engineering, an application about connecting AI agents to tools through the Model Context Protocol and critically reviewing AI-generated code**.
 >
@@ -206,7 +209,8 @@ Tag line (proposal): Connect AI agents to real tools with MCP, and review the co
 > No text, letters, numbers, readable code, labels, logos, real UI screenshots, people, robots, office scenes, bright neon, or busy backgrounds.
 
 ### P4. Continuous Quality — Modern automation in CI/CD, with quality gates (Professional)
-Tag line (proposal): Automate tests in the pipeline, and gate every release on evidence.
+Tag line: Automate tests in the pipeline, and gate every release on evidence.
+Save as: `docs/design/landing-pages/Continuous_Quality_Landingpage_Wide.png`
 
 > Create a modern, softly lit digital illustration representing **Continuous Quality, an application about test automation in CI/CD pipelines with quality gates**.
 >
@@ -218,10 +222,11 @@ Tag line (proposal): Automate tests in the pipeline, and gate every release on e
 >
 > No text, letters, numbers, readable labels, logos, real UI screenshots, people, factory or conveyor-belt machinery, office scenes, bright neon, or busy backgrounds.
 
-### P5. Responsible AI — Responsible AI governance and AI-adjusted test strategy (Professional)
-Tag line (proposal): Set the guardrails for using AI in testing, and plan with real gains.
+### P5. AI Governance — Responsible AI governance and AI-adjusted test strategy (Professional)
+Tag line: Set the guardrails for using AI in testing, and plan with real gains.
+Save as: `docs/design/landing-pages/AI_Governance_Landingpage_Wide.png`
 
-> Create a modern, softly lit digital illustration representing **Responsible AI, an application about governance, guardrails and standards for using AI in software testing**.
+> Create a modern, softly lit digital illustration representing **AI Governance, an application about governance, guardrails and standards for using AI in software testing**.
 >
 > Background: dark graphite (#111418) with a subtle, low radial glow of deep teal behind the centre. In the centre, a small, softly glowing core sits inside a translucent frosted-glass ring divided into four equal arcs, each arc a slightly different depth of glass, like four steps of a cycle; a thin teal (#3fb8af) line runs around the ring and joins the arcs. Around the ring, a wider, faint concentric guardrail of glass encloses it. On the left, a single glass document page with a small seal; on the right, a small, perfectly balanced glass scale and a simple glass padlock.
 >
