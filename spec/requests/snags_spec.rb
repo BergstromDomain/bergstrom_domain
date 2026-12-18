@@ -134,6 +134,8 @@ RSpec.describe "Snags", type: :request do
     it "Lets a content creator report too" do
       sign_in_as(charlie)
       expect { post snag_snags_path, params: snag_params }.to change(Snag, :count).by(1)
+      expect(Snag.last.user).to eq(charlie)
+      expect(response).to redirect_to(snag_snag_path(Snag.last))
     end
 
     it "Refuses a content creator and an admin whose Snag AppPermission revokes create" do

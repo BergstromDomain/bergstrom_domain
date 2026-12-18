@@ -1532,6 +1532,17 @@ textarea.form-control {
   gap: var(--space-sm);
 }
 
+/* Snag's Report A Snag form: a large Description box, so it reads as the place to write
+   (app/views/snags/new.html.erb). */
+.snag-description trix-editor {
+  min-height: 20rem;
+}
+
+.snag-description .form-hint {
+  display: block;
+  margin-bottom: var(--space-xs);
+}
+
 /* An app landing page's call to action under its subtitle (app/views/pages/snag.html.erb) */
 .page-header__actions {
   margin-top: var(--space-md);

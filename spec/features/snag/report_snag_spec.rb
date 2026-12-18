@@ -50,6 +50,15 @@ RSpec.describe "Report A Snag", type: :feature do
         expect(page).not_to have_text("Priority")
       end
     end
+
+    it "Gives the Description a large box to type in, with its hint above it", js: true do
+      sign_in_and_settle(uno)
+      visit new_snag_snag_path
+      editor = find("[data-testid='snag-description-field']", visible: true, wait: 10)
+
+      expect(page.evaluate_script("arguments[0].getBoundingClientRect().height", editor)).to be >= 280
+      expect(page).to have_selector("[data-testid='snag-description-hint']", text: "What did you do")
+    end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────

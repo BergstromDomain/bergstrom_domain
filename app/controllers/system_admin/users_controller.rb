@@ -20,8 +20,8 @@ module SystemAdmin
       redirect_to system_admin_user_path(@user), notice: "#{@user.first_name} #{@user.last_name} has been approved."
     end
 
-    # A user who has reported snags can't be removed (snags are never deleted), so they are
-    # suspended instead. The email goes only once the user is really gone.
+    # A user who has reported snags can't be removed (snags are never deleted): the admin is told
+    # to suspend them instead. The email goes only once the user is really gone.
     def reject
       @user = User.find(params[:id])
       unless @user.destroy

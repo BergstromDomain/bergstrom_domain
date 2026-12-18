@@ -203,6 +203,7 @@ RSpec.describe Policy do
         expect(policy.can_read?).to be true
       end
     end
+
     context "A snag (its reporter and admins only)" do
       let(:snag) { create(:snag, user: app_user) }
 
@@ -216,28 +217,6 @@ RSpec.describe Policy do
         expect(Policy.new(nil, snag).can_read?).to be false
         expect(Policy.new(create(:user), snag).can_read?).to be false
         expect(Policy.new(owner, snag).can_read?).to be false
-      end
-
-      it "Lets the reporter update their snag only while it's New, and admins any time" do
-        expect(Policy.new(app_user, snag).can_update?).to be true
-        snag.update!(status: "in_progress")
-        expect(Policy.new(app_user, snag).can_update?).to be false
-        [ admin, system_admin ].each do |user|
-          expect(Policy.new(user, snag).can_update?).to be(true), user.role
-        end
-      end
-
-      it "Never lets anyone update someone else's snag unless they are an admin" do
-        expect(Policy.new(owner, snag).can_update?).to be false
-        expect(Policy.new(nil, snag).can_update?).to be false
-      end
-
-      it "Lets no one delete a snag, not even its reporter or an admin" do
-        own = create(:snag, user: owner)
-        [ app_user, admin, system_admin ].each do |user|
-          expect(Policy.new(user, snag).can_delete?).to be(false), user.role
-        end
-        expect(Policy.new(owner, own).can_delete?).to be false
       end
     end
   end
@@ -417,6 +396,25 @@ RSpec.describe Policy do
 
   # ── can_update? ───────────────────────────────────────────────────────────
   describe "#can_update?" do
+    context "A snag (admins any time, its reporter while New)" do
+      let(:snag) { create(:snag, user: app_user) }
+
+      it "Lets the reporter update their snag only while it's New, and admins any time" do
+        expect(Policy.new(app_user, snag).can_update?).to be true
+        snag.update!(status: "in_progress")
+        expect(Policy.new(app_user, snag).can_update?).to be false
+        [ admin, system_admin ].each do |user|
+          expect(Policy.new(user, snag).can_update?).to be(true), user.role
+        end
+      end
+
+      it "Never lets anyone else update the snag unless they are an admin" do
+        expect(Policy.new(create(:user), snag).can_update?).to be false
+        expect(Policy.new(owner, snag).can_update?).to be false
+        expect(Policy.new(nil, snag).can_update?).to be false
+      end
+    end
+
     context "Role defaults, no override" do
       it "Returns false for a nil user" do
         policy = Policy.new(nil, owned_event)
@@ -493,6 +491,17 @@ RSpec.describe Policy do
 
   # ── can_delete? ───────────────────────────────────────────────────────────
   describe "#can_delete?" do
+    context "A snag (never deleted)" do
+      it "Lets no one delete a snag, not even its reporter or an admin" do
+        snag = create(:snag, user: app_user)
+        own = create(:snag, user: owner)
+        [ app_user, admin, system_admin ].each do |user|
+          expect(Policy.new(user, snag).can_delete?).to be(false), user.role
+        end
+        expect(Policy.new(owner, own).can_delete?).to be false
+      end
+    end
+
     context "Role defaults, no override" do
       it "Returns false for a nil user" do
         policy = Policy.new(nil, owned_event)

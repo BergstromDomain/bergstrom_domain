@@ -16,10 +16,10 @@
           data: { testid: "snag-summary-field" } %>
   </div>
 
-  <div class="form-group">
+  <div class="form-group snag-description">
     <%= f.label :description %>
+    <small class="form-hint" data-testid="snag-description-hint">What did you do, what did you expect, and what happened? Paste or drop a screenshot in if it helps.</small>
     <%= f.rich_text_area :description, data: { testid: "snag-description-field" } %>
-    <small class="form-hint">What did you do, what did you expect, and what happened? Paste or drop a screenshot in if it helps.</small>
   </div>
 
   <div class="form-group">
