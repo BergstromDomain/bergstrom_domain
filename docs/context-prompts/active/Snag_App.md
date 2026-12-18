@@ -295,6 +295,12 @@ in the Description (Q-D2).
 
 **Totals:** Happy 6 · Negative 14 · Alternative 6 · Edge 9 = **35**.
 
+### Review (Nik, 2026-12-19)
+* Agreed: H6, E2/E3, E4, E8, E9, the routes, and leaving Pat and Sue out.
+* N7: the form only exists for creating; Reporter, date and time, and Status (New) are set by the
+  system and are not on the form. N7 stays: it proves a hand-made request that adds those fields is
+  ignored, which the form alone can't show.
+
 ### Assumptions and open questions
 - Pat Pending and Sue Suspended aren't in the matrix: sign-in doesn't check `User#status` today (a
   site-wide gap), so they'd behave like Uno. Not a Snag test.
