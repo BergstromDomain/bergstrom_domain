@@ -8,7 +8,7 @@
 # TASK
 * Plan **Snag**, a defect tracker inside BergstromDomain: site users report what's wrong, and the
   site's admins triage and fix it.
-* **Category:** Personal (Nik, 2026-12-17, Q-B13 of `active/Change_-_Personal_andProfessional_apps.md`). In the Personal Apps menu, light theme.
+* **Category:** Personal (Nik, 2026-12-17, Q-B13 of `archive/Change_-_Personal_andProfessional_apps.md`). In the Personal Apps menu, light theme.
 * **Tag line:** Report what's wrong with the site and follow it to a fix. *(Proposal: draft, change freely.)*
 * Outline the development blocks; confirm each before starting it. TDD as usual, coverage above 95%.
 
