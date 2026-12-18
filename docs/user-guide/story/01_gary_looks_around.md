@@ -22,9 +22,9 @@ This User Guide is told by the people who use the site, one chapter each: Gary t
 
 The bar across the top is the same on every page. The mountain logo on the left brings you back here, and **Sign In** sits on the right.
 
-![The Personal Apps menu open in the top bar: Chronicle, Cookbook, Docket and Occasions, each with a line saying what it's for](images/gary_apps_menu.png)
+![The Personal Apps menu open in the top bar: Chronicle, Cookbook, Docket, Occasions and Snag, each with a line saying what it's for](images/gary_apps_menu.png)
 
-The site's apps are in two menus. **Personal Apps** has the apps for friends and family: Chronicle, Cookbook, Docket (to-do lists, just started) and Occasions. **Professional Apps** has Dossier, for careers and CVs. Under each app's name, a short line says what it's for. Each app has its own landing page and its own menu down the left-hand side.
+The site's apps are in two menus. **Personal Apps** has the apps for friends and family: Chronicle, Cookbook, Docket (to-do lists, just started), Occasions and Snag (for reporting what's wrong with the site, just started). **Professional Apps** has Dossier, for careers and CVs. Under each app's name, a short line says what it's for. Each app has its own landing page and its own menu down the left-hand side.
 
 ![The Info menu open in the top bar: About, Contact and User Guide](images/gary_info_menu.png)
 

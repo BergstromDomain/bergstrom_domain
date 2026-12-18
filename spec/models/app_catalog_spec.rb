@@ -10,7 +10,7 @@ RSpec.describe AppCatalog do
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
     it "Lists the Personal apps in brand order" do
-      expect(described_class.personal.map(&:brand)).to eq(%w[Chronicle Cookbook Docket Occasions])
+      expect(described_class.personal.map(&:brand)).to eq(%w[Chronicle Cookbook Docket Occasions Snag])
     end
 
     it "Lists Dossier as the only Professional app" do
@@ -58,7 +58,7 @@ RSpec.describe AppCatalog do
     end
 
     it "Lists all apps in brand order" do
-      expect(described_class.all.map(&:brand)).to eq(%w[Chronicle Cookbook Docket Dossier Occasions])
+      expect(described_class.all.map(&:brand)).to eq(%w[Chronicle Cookbook Docket Dossier Occasions Snag])
     end
   end
 

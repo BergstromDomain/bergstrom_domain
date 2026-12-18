@@ -32,13 +32,14 @@ RSpec.describe "Top Nav", type: :feature do
       end
     end
 
-    it "Shows Chronicle, Cookbook, Docket and Occasions in the 'Personal Apps' menu, each with its tag line" do
+    it "Shows Chronicle, Cookbook, Docket, Occasions and Snag in the 'Personal Apps' menu, each with its tag line" do
       click_button "Personal Apps"
       within("[data-testid='top-nav-personal-apps-menu']") do
         expect(page).to have_link(href: chronicle_path, text: "Write, publish, and share blog posts.")
         expect(page).to have_link(href: cookbook_path, text: "Collect, cook, and share your favourite recipes.")
         expect(page).to have_link(href: docket_path, text: "Make to-do lists, share them, and see what's due.")
         expect(page).to have_link(href: event_tracker_path, text: "Track people, events, and the connections between them.")
+        expect(page).to have_link(href: snag_path, text: "Report what's wrong with the site and follow it to a fix.")
       end
     end
 
@@ -70,8 +71,8 @@ RSpec.describe "Top Nav", type: :feature do
         end
       end
 
-      it "Lists the 'Personal Apps' in brand order: 'Chronicle', 'Cookbook', 'Docket', 'Occasions'" do
-        expect(menu_item_texts("top-nav-personal-apps")).to eq(%w[Chronicle Cookbook Docket Occasions])
+      it "Lists the 'Personal Apps' in brand order: 'Chronicle', 'Cookbook', 'Docket', 'Occasions', 'Snag'" do
+        expect(menu_item_texts("top-nav-personal-apps")).to eq(%w[Chronicle Cookbook Docket Occasions Snag])
       end
 
       it "Shows 'About' link in the 'Info' dropdown menu" do
@@ -348,7 +349,7 @@ RSpec.describe "Top Nav", type: :feature do
       sign_in_as(charlie)
       [ dossier_path, cookbook_path ].each do |path|
         visit path
-        expect(menu_item_texts("top-nav-personal-apps")).to eq(%w[Chronicle Cookbook Docket Occasions])
+        expect(menu_item_texts("top-nav-personal-apps")).to eq(%w[Chronicle Cookbook Docket Occasions Snag])
         expect(menu_item_texts("top-nav-professional-apps")).to eq(%w[Dossier])
       end
     end

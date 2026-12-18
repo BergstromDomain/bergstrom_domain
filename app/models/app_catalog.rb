@@ -33,7 +33,9 @@ module AppCatalog
     App.new(key: :dossier, brand: "Dossier", path_helper: :dossier_path, category: :professional,
             tagline: "Your whole career in one place, ready for any CV."),
     App.new(key: :event_tracker, brand: "Occasions", path_helper: :event_tracker_path, category: :personal,
-            tagline: "Track people, events, and the connections between them.")
+            tagline: "Track people, events, and the connections between them."),
+    App.new(key: :snag, brand: "Snag", path_helper: :snag_path, category: :personal,
+            tagline: "Report what's wrong with the site and follow it to a fix.")
   ].sort_by { |app| app.brand.downcase }.freeze
 
   def self.all = APPS

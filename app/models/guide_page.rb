@@ -31,6 +31,7 @@ class GuidePage < ApplicationRecord
     recipes:       "recipes",
     dossier:       "dossier",
     docket:        "docket",
+    snag:          "snag",
     admin:         "admin",
     system_admin:  "system_admin"
   }, validate: true
@@ -48,6 +49,7 @@ class GuidePage < ApplicationRecord
     "recipes"       => "Cookbook",
     "dossier"       => "Dossier",
     "docket"        => "Docket",
+    "snag"          => "Snag",
     "admin"         => "Admin",
     "system_admin"  => "System Admin"
   }.freeze

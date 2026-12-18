@@ -344,6 +344,37 @@ RSpec.describe Policy do
         expect(Policy.new(owner, :docket).can_create?).to be true
       end
     end
+
+    context "Snag (Content Creator and above)" do
+      it "Returns false for a guest" do
+        expect(Policy.new(nil, :snag).can_create?).to be false
+      end
+
+      it "Returns false for an app_user" do
+        expect(Policy.new(app_user, :snag).can_create?).to be false
+      end
+
+      it "Returns true for a content_creator, an admin and a system_admin" do
+        [ owner, admin, system_admin ].each do |user|
+          expect(Policy.new(user, :snag).can_create?).to be(true), user.role
+        end
+      end
+
+      it "Applies a Snag override, granting an app_user" do
+        create(:app_permission, user: app_user, app_name: "snag", can_create: true)
+        expect(Policy.new(app_user, :snag).can_create?).to be true
+      end
+
+      it "Applies a Snag override, revoking a content_creator" do
+        create(:app_permission, user: owner, app_name: "snag", can_create: false)
+        expect(Policy.new(owner, :snag).can_create?).to be false
+      end
+
+      it "Never applies another app's override to Snag" do
+        create(:app_permission, user: owner, app_name: "dossier", can_create: false)
+        expect(Policy.new(owner, :snag).can_create?).to be true
+      end
+    end
   end
 
   # ── can_update? ───────────────────────────────────────────────────────────

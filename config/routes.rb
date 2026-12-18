@@ -83,6 +83,7 @@ Rails.application.routes.draw do
   get "cookbook",      to: "pages#cookbook",      as: :cookbook
   get "dossier",       to: "pages#dossier",       as: :dossier
   get "docket",        to: "pages#docket",        as: :docket
+  get "snag",          to: "pages#snag",          as: :snag
   namespace :dossier do
     resource :profile, only: %i[show edit update]
     resources :cv_variants do

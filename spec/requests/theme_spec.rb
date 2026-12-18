@@ -28,8 +28,8 @@ RSpec.describe "Theme", type: :request do
       expect(theme).to eq("professional")
     end
 
-    it "Gives Chronicle, Cookbook, Docket and Occasions the Personal theme" do
-      [ chronicle_path, cookbook_path, docket_path, event_tracker_path ].each do |path|
+    it "Gives Chronicle, Cookbook, Docket, Occasions and Snag the Personal theme" do
+      [ chronicle_path, cookbook_path, docket_path, event_tracker_path, snag_path ].each do |path|
         get path
         expect(theme).to eq("personal"), "#{path} gave #{theme.inspect}"
       end

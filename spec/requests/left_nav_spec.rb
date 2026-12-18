@@ -74,6 +74,13 @@ RSpec.describe "Left Nav session state", type: :request do
       expect(current_session.reload.left_nav_section).to eq("docket")
     end
 
+    it "treats the Snag landing page as its own section" do
+      sign_in_as(user)
+      get snag_path
+
+      expect(current_session.reload.left_nav_section).to eq("snag")
+    end
+
     it "keeps Cookbook's reference-data pages in the Cookbook section" do
       sign_in_as(user)
 

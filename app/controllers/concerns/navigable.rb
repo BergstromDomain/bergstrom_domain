@@ -32,6 +32,7 @@ module Navigable
     return :dossier    if controller == "pages" && action == "dossier"
     return :dossier    if controller_path.start_with?("dossier/")
     return :docket     if controller == "pages" && action == "docket"
+    return :snag       if controller == "pages" && action == "snag"
 
     case controller
     when "events", "event_types", "people", "pages", "social_media_platforms",
