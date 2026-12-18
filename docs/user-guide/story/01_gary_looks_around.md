@@ -20,7 +20,7 @@ This User Guide is told by the people who use the site, one chapter each: Gary t
 
 ## The Top Bar
 
-The bar across the top is the same on every page. **Home** brings you back here, and **Sign In** sits on the right.
+The bar across the top is the same on every page. The mountain logo on the left brings you back here, and **Sign In** sits on the right.
 
 ![The Personal Apps menu open in the top bar: Chronicle, Cookbook and Occasions, each with a line saying what it's for](images/gary_apps_menu.png)
 
