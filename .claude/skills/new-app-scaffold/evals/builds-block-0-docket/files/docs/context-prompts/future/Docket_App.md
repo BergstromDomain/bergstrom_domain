@@ -1,5 +1,7 @@
 #TASK
 * Plan the development of 'Docket', a ToDo app to be integrated into BergstromDomain
+* **Category:** Personal *(Proposal: Change_-_Personal_andProfessional_apps.md)*. In the Personal Apps menu, light theme.
+* **Tag line:** Make to-do lists, share them, and see what's due. *(Proposal: draft, change freely.)*
 * Outline the main development blocks for developing the app. Before starting a new development block, summarise what you know and ask me to confirm and/or answer any design questions before progressing
 * Follow previously TDD methodology with clear tests, keeping the test coverage above 95%
 
