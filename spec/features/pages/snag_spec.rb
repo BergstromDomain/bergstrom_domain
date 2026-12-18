@@ -79,6 +79,7 @@ RSpec.describe "Snag", type: :feature do
     it "Is public: a guest sees it without signing in" do
       visit snag_path
       expect(page).to have_current_path(snag_path)
+      expect(page).to have_selector("h1.page-title", text: "Snag")
       expect(page).to have_link("Sign In", href: new_session_path)
     end
   end

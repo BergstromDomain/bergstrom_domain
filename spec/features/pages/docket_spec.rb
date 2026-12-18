@@ -43,6 +43,7 @@ RSpec.describe "Docket", type: :feature do
         expect(page).not_to have_link("Cookbook", href: cookbook_path)
         expect(page).not_to have_link("Dossier", href: dossier_path)
         expect(page).not_to have_link("Occasions", href: event_tracker_path)
+        expect(page).not_to have_link("Snag", href: snag_path)
       end
     end
 

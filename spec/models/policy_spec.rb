@@ -345,24 +345,17 @@ RSpec.describe Policy do
       end
     end
 
-    context "Snag (Content Creator and above)" do
+    # Snag's plan lets an App User report a snag (Snag_App.md, Permissions Matrix): that rule
+    # and its app_user examples come with Block 1's Policy change. Block 0 only maps :snag.
+    context "Snag (its own app name; App Users come with Block 1)" do
       it "Returns false for a guest" do
         expect(Policy.new(nil, :snag).can_create?).to be false
-      end
-
-      it "Returns false for an app_user" do
-        expect(Policy.new(app_user, :snag).can_create?).to be false
       end
 
       it "Returns true for a content_creator, an admin and a system_admin" do
         [ owner, admin, system_admin ].each do |user|
           expect(Policy.new(user, :snag).can_create?).to be(true), user.role
         end
-      end
-
-      it "Applies a Snag override, granting an app_user" do
-        create(:app_permission, user: app_user, app_name: "snag", can_create: true)
-        expect(Policy.new(app_user, :snag).can_create?).to be true
       end
 
       it "Applies a Snag override, revoking a content_creator" do
