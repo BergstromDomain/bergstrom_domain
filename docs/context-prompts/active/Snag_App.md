@@ -1,9 +1,9 @@
-> **How to use this doc:** answer under OPEN QUESTIONS. ⭐ = needed before Block 0. A blank `A:` means "take the Default".
+> **How to use this doc:** answer under OPEN QUESTIONS. ⭐ = needed before Block 1. A blank `A:` means "take the Default".
 
-> **Draft, 2026-12-16; converted to the App template 2026-12-18.** A first plan for an app where people report
-> defects on bergstromdomain.com, to look at later. new-app-scaffold Phase 1 turns it into the full plan; the
-> open questions at the end come first. Until Snag exists, defects use `templates/Defect_-_TEMPLATE.md` and
-> `docs/defect-log.md`.
+> **Plan, 2026-12-19.** Block 0 (scaffold and landing page) is done (PR #180). This revision merges Nik's
+> ideas of 2026-12-19 (who reports, where from, the fields, visibility, update, no delete) into the plan;
+> each is marked "(Nik, 2026-12-19)". Everything marked "Proposal:" is Claude's suggestion. Until Snag
+> holds them, defects stay in `templates/Defect_-_TEMPLATE.md`, `docs/defect-log.md` and the `*_ToDos.md` files.
 
 # TASK
 * Plan the development of **Snag**, a defect tracker app, integrated into BergstromDomain: site users report what's wrong, and the site's admins triage and fix it.
@@ -15,23 +15,53 @@
 * Outline the main development blocks for the app before writing any code.
 * **Confirmation gate:** before starting a new development block, summarise what you know so far (decisions made, assumptions carried forward) and ask me to confirm and/or answer any open design questions before progressing. Do not skip ahead to implementation on an unconfirmed block.
 * Follow existing project conventions without restating them here: TDD (Red → Green → Refactor), the four-section spec structure (Happy / Negative / Alternative / Edge), the `<App>: <type>: <description>` commit format, and the bundler-audit → brakeman → rubocop → rspec pre-push chain. Flag it explicitly if this app needs an exception to any of these.
-
 ---
 
 # APP DESCRIPTION
-Anyone signed in can report a snag on any page of the site: what they did, what they expected, what
-happened, with a screenshot. The report knows which app and page it came from. Admins triage it
-(Bug / Polish / Change / Won't fix), link it to the PR that fixes it, and the reporter sees the status.
+Snag is where people tell Nik what's wrong with the site, or what they'd like it to do, and follow
+their report until it's done.
 
-Later, the same list can hold the two other sources of defects that today live in documents:
-* **Manual testing** by the site owner (now `docs/UAT_Results.md` and `docs/test-results/<app>/round-N.md`);
-* **Review findings** from the subagents (now the PR body's "Review findings (not fixed)").
+**Who reports (Nik, 2026-12-19).** Only signed-in users can report a snag. Two exceptions:
+* **Claude Code, from the terminal.** While the site is being built, every ToDo and review finding that
+  today lives in a `*_ToDos.md` file goes into Snag too, so it is tracked in one place. Proposal: a rake
+  task that Claude (or Nik) runs as an operator, not a page; see Block 6 and Q-B4, Q-B5.
+* **A simplified report while creating an account** (e.g. "I couldn't sign up because…"). Parked for
+  Phase 2 (see DEFERRED).
+
+**Where to report from (Nik, 2026-12-19).**
+* From Snag itself: "Report A Snag" in Snag's left nav and on its landing page.
+* From a link on the home page.
+* Nik's question: wouldn't a "Report a bug" button on every page be messy? Proposal (Q-B1): not a
+  button, but one small "Report A Snag" text link in the global footer (`app/views/layouts/_footer.html.erb`),
+  which is already on every page and holds the site's small print (version, deploy date). It opens the
+  report form with the page and its app filled in, so the reporter doesn't have to say where they were.
+  The page itself stays uncluttered.
+
+**What a report holds (Nik, 2026-12-19; see DATA MODEL).** Summary, Description (with basic
+formatting), App (every app plus Core), Screenshot, Type (Bug / New Feature / Other); the system adds the
+Reporter, the date and time, and Status (New). Only admins see and set Priority. The reporter and the
+admins can comment on it, like comments in Chronicle and Cookbook, but no one else sees them.
+
+**Who sees what (Nik, 2026-12-19).** A user sees only the snags they reported ("My Snags"). Other users
+never see anyone else's snags, open or closed. Admin and Sys Admin see every snag in one list, which
+they can sort and filter.
+
+**Changing a report (Nik, 2026-12-19).** The reporter can change the fields they entered (Summary,
+Description, App, Type, Screenshot; when: Q-P1). Admin and Sys Admin can change everything except the
+Reporter and the date and time, which the system records.
+
+**Deleting (Nik, 2026-12-19).** Nothing is deleted: a snag that isn't going to be fixed is closed with a
+status (Q-D4), so the history and any metrics stay complete.
+
+**Later (from the 2026-12-16 draft).** The same list can hold manual-testing findings (now
+`docs/UAT_Results.md` and `docs/test-results/<app>/round-N.md`) and the subagents' review findings (now
+the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain_Feature_DORA_Metrics.md`).
 
 ---
 
 # DESIGN GUIDELINES
 - Use the existing Authentication and Authorisation model (global roles: Visitor, App User, Content Creator, Admin, System Admin).
-- Use the existing Data Classification model (Private / User's Circle / Public).
+- **Departure from the Data Classification model:** a snag is never public or shared with contacts. Only its reporter and the admins see it (Nik, 2026-12-19), so Snag has no `classification` column; `Policy#can_read?` for a Snag is "reporter, Admin or Sys Admin".
 - The app should have its own landing page, consistent with other apps' landing pages.
 - The app should have a left nav bar, consistent with other apps (see Left Navbar block).
 - Follow the established design system: the app's Category theme (Personal: light, daylight and dusk blue, pill buttons, rounded headings; Professional: dark, graphite and teal, square buttons), all colours as tokens in `application.css`, Lucide icons, `.show-panel` / `.resource-form` conventions — flag if this app needs a deliberate departure.
@@ -40,38 +70,74 @@ Later, the same list can hold the two other sources of defects that today live i
 - Page sizing: classify each of the app's resources as "normal" data (gets full-width New/Show/Edit pages) or "reference" data (gets narrow, centered New/Show/Edit pages, at the same width as its New/Edit form). New/Edit forms default narrow (`.resource-form` alone) — add `.resource-form--wide` for a normal-data resource. Show pages default full width (no wrapper) — wrap a reference-data resource's `.show-panel`s in `.page-content--half`. See rails-conventions' `references/views.md`, Page sizing.
 - Use the existing global Toast component for Create/Update/Delete/Publish feedback (`Toastable` concern in `app/controllers/concerns/toastable.rb`, `shared/_toast` partial) — don't invent ad hoc flash messages. See the Toasts development block below.
 - Pick one Lucide icon for the app itself (distinct from any per-item/taxonomy icons) — validate it exists in the installed `lucide-rails` set before committing to it. This app icon is what the Left Navbar's landing-page link and any future App Settings entry (see the User Settings feature) use; a mismatched or invalid icon name silently fails to render rather than raising. (Potential future improvement: derive this icon from the app's own landing-page image instead of picking one by hand.)
+- **App icon:** `bug` (Q-S2). Left nav icons checked free on 2026-12-19: `circle-plus` (Report A Snag), `inbox` (My Snags), `clipboard-list` (All Snags). `list-filter` is already used three times in the left nav, so the filter panel keeps its usual icon.
+- **Page sizing:** a Snag is normal data: full-width New/Show/Edit (`.resource-form--wide`). Snag has no reference data in the first version (App, Type, Status and Priority are fixed lists in code).
+- **Verb:** "Report" for a new snag ("Report A Snag"), not Write/Create/Add: reporting is what the user does (see Q-B2).
 
 ---
 
 # PERMISSIONS MATRIX
-*(First sketch.)*
+*(Proposal from Nik's rules of 2026-12-19. "Own" = a snag the user reported. Persona view in TEST DESIGN, Block 1.)*
 
 | Action | Visitor | App User | Content Creator | Admin | Sys Admin |
 |---|---|---|---|---|---|
 | View the landing page (Q-S3) | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Report a snag | ✘ (sign in) | ✔ | ✔ | ✔ | ✔ |
-| See own reports and their status | ✘ | ✔ | ✔ | ✔ | ✔ |
-| See everyone's reports | ✘ | ✘ | ✘ | ✔ | ✔ |
-| Triage, change status, link a PR | ✘ | ✘ | ✘ | ✔ | ✔ |
-| Delete (soft) | ✘ | ✘ | ✘ | ✔ | ✔ |
+| My Snags: list own snags | ✘ | ✔ | ✔ | ✔ | ✔ |
+| Show a snag | ✘ | own | own | ✔ | ✔ |
+| Edit Summary, Description, App, Type, Screenshot | ✘ | own (Q-P1) | own (Q-P1) | ✔ | ✔ |
+| See and set Priority | ✘ | ✘ | ✘ | ✔ | ✔ |
+| Change Status, Fixed In | ✘ | ✘ | ✘ | ✔ | ✔ |
+| Change Reporter, Reported At | ✘ | ✘ | ✘ | ✘ | ✘ |
+| Comment on a snag | ✘ | own | own | ✔ | ✔ |
+| All Snags: every snag, sort and filter | ✘ | ✘ | ✘ | ✔ | ✔ |
+| Delete a snag | ✘ | ✘ | ✘ | ✘ | ✘ |
+| Report from the terminal (rake task) | operator only: no web persona (Block 6) | | | | |
+
+* **Policy change (Block 1, recorded in `Snag_ToDos.md`):** today `Policy#can_create?` lets only Content
+  Creators and above create (`app/models/policy.rb:41-49`). Snag needs "any signed-in user" for `:snag`
+  and `Snag`; `AppPermission` can still take it away from one user.
+* `Policy#can_read?` / `can_update?` for a `Snag`: the reporter or an admin; there is no classification.
+  An app user who isn't the reporter gets "Not authorised." (or a 404: Q-P2).
+* Pat Pending and Sue Suspended: planned ✘ everywhere a sign-in is needed. Today sign-in doesn't check
+  `User#status` (a site-wide gap, see CLAUDE.md), so they'd be treated like Uno User until that is fixed.
+* Comments reuse `CommentsController`, which already checks `Policy#can_read?` on the commented record
+  (`app/controllers/comments_controller.rb:8`), so only the reporter and admins can comment.
 
 ---
 
 # DATA MODEL
-*(Proposal: first sketch; settle it before the CRUD blocks.)*
-* **Snag**: reporter, app (`app_name`), page URL, title, steps, expected, actual, screenshot,
-  severity (Blocker / Major / Minor / Cosmetic), kind (Bug / Polish / Change), status
-  (New / Triaged / Fixed / Won't fix / Duplicate), source (User / Manual testing / Review: subagent),
-  fixed_in (PR), soft delete.
-* **SnagComment**: or reuse the polymorphic `Comment` (Commentable).
+*(Proposal; settle before Block 1.)*
+
+**Snag** (`snags`), normal data, no soft delete (nothing is deleted):
+
+| Field | Column | Rules | Who sets it |
+|---|---|---|---|
+| Summary | `summary` string | required, one line, max 120 characters | reporter, admin |
+| Description | `has_rich_text :description` (ActionText, as Comments; Q-D1) | required; bold, bullets, links; screenshots pasted in (Q-D2) | reporter, admin |
+| App | `app` string | required; an `AppCatalog` key (`blog_posts`, `recipes`, `docket`, `dossier`, `event_tracker`, `snag`) or `core` (home page, sign-in and sign-up, About and Contact, Settings, User Guide, admin pages) | reporter (pre-filled from the page), admin |
+| Page | `page_url` string | optional; the path the report came from (footer link) | system |
+| Type | `kind` enum: `bug`, `new_feature`, `other` | required, default `bug`. (Not `type`: Rails keeps that column name for inheritance) | reporter, admin |
+| Status | `status` enum: `new`, `in_progress`, `blocked`, `done` (+ `wont_do`: Q-D4) | required, default `new` | admin |
+| Priority | `priority` enum (Q-D3) | optional; hidden from the reporter | admin |
+| Reporter | `user_id` → users | required; the signed-in user | system |
+| Reported at | `created_at` | required | system |
+| Source | `source` enum: `user`, `claude_code` (later `manual_test`, `review`) | required, default `user` | system |
+| Fixed in | `fixed_in` string | optional; a PR number or link | admin |
+
+* `include Commentable` (comments between reporter and admins). `CommentsController#set_commentable` finds
+  the record with `friendly.find`, and a Snag has no slug: Block 4 lets it find a Snag by id.
+* A snag is shown as **#42** (its id) in lists, toasts and titles. `to_toast_label`: `"Snag #42"`.
+* Indexes: `user_id`, `status`, `app`; `priority` for the admin list.
+* No `classification` (see DESIGN GUIDELINES) and no `deleted_at`.
 
 ---
 
 # DEVELOPMENT BLOCKS
-## Block 0: App scaffold (next, 2026-12-18: one of the five Personal apps for the home page ring)
+## Block 0: App scaffold (done)
 * As for every app (new-app-scaffold `references/block0-checklist.md`); no models.
 
-**Done 2026-12-19.** Decisions confirmed at the Block 0 gate:
+**Done 2026-12-19 (PR #180).** Decisions confirmed at the Block 0 gate:
 * Names (Q-S1 Option A): brand, commit prefix `Snag`, enum key `snag`, route `/snag`.
 * Icon (Q-S2): `bug`. Landing page public (Q-S3 Option A).
 * Category Personal, tag line "Report what's wrong with the site and follow it to a fix." in `AppCatalog`.
@@ -80,13 +146,52 @@ Later, the same list can hold the two other sources of defects that today live i
 * About cards ("Spotted Something Wrong?", "Follow It To A Fix", "A Better Site For Everyone") are a first draft for Nik to edit.
 * Not in `UserAppSetting::LIVE_APPS` until Snag has a setting of its own.
 
-0. Scaffold (new-app-scaffold Block 0).
-1. Report a snag: a "Report a snag" link in the footer or top bar that carries the current page and app.
-2. My snags: the reporter's list and status.
-3. Triage: the admins' list, filters by app, status and severity; status changes with a toast to the reporter.
-4. Fix link: `fixed_in` PR, and "Fixed" shown to the reporter.
-5. Import: today's defect log and UAT rounds, and ship-block's not-fixed review findings.
-6. Metrics: open defects per app, time to fix, and the change failure rate for DORA Metrics.
+## Block 1: Report a snag (`Snag: feat:`)
+* `Snag` model and migration (DATA MODEL), the Policy change for `:snag` (App User and above may create),
+  `SnagsController#new/create`.
+* Form: Summary, Description (Trix), App (dropdown, the reporter's choice), Type. Status, Reporter and
+  date are set by the system and not on the form. Button **Report A Snag**; toast "Snag #42 reported".
+* After reporting: the snag's Show page (Summary, Description, App, Type, Status, Reported at).
+* Entry points: Snag's left nav ACTIONS › Report A Snag (signed in), and a button on the landing page
+  (signed in; Gary sees "Sign in to report a snag").
+
+## Block 2: My Snags (`Snag: feat:`)
+* `/snag/snags/mine` (Proposal): the signed-in user's own snags, newest first, with Status; empty state.
+* Show page for the reporter: no Priority, no Fixed In. Someone else's snag: refused (Q-P2).
+* Edit own snag (Summary, Description, App, Type), within Q-P1's window; toast "Snag #42 updated".
+
+## Block 3: All Snags, for admins (`Snag: feat:`)
+* `/snag/snags`: every snag, sortable by date, status, priority, app; filtered by status, app, type,
+  priority, reporter (the site's existing Filter pattern).
+* Admin edit: everything except Reporter and Reported at, including Status, Priority, Fixed In.
+* Priority shown only in admin views.
+* **Blocks 1–3 make a usable first version (MVP).**
+
+## Block 4: Comments (`Snag: feat:`)
+* Reuse `Comment` / `Commentable` and `comments/_form` (Trix): the reporter and admins talk on the snag.
+* `CommentsController`: find a Snag by id; Policy refuses everyone else.
+
+## Block 5: Report from anywhere (`Main: feat:` for the footer, `Snag: feat:` for the form)
+* Footer link "Report A Snag" on every page (Q-B1), signed-in users only; it passes the current path,
+  and the form pre-selects the App from the page's section (`Navigable`'s `left_nav_section`, mapped to an
+  `AppCatalog` key; Core when it isn't an app page).
+* A link on the home page (with home page Block 3).
+
+## Block 6: Snags from Claude Code and the ToDo files (`Snag: feat:`)
+* A rake task, e.g. `bin/rails "snag:report[Summary,App,Type]"` with the description from a file, for
+  Claude Code in the terminal, with `source: claude_code` (Q-B4, Q-B5).
+* An import of today's `docs/context-prompts/active/*_ToDos.md` lines (one snag per `- [ ]` line), run
+  through the data-import skill: dry run, Nik's OK, then apply.
+
+## Left Navbar
+* **VIEWS:** Snag (landing page, `bug`); My Snags (`inbox`, signed in); All Snags (`clipboard-list`,
+  Admin and Sys Admin).
+* **ACTIONS** (signed in): Report A Snag (`circle-plus`).
+* **DOCUMENTATION:** How To (Snag's guide pages, else the User Guide link), as today.
+
+## Toasts
+* Report: "Snag #42 reported". Edit: "Snag #42 updated". Status change by an admin: "Snag #42 updated"
+  (Proposal: the reporter sees the new status on My Snags; no email until Phase 2).
 
 ---
 
@@ -106,10 +211,131 @@ Later, the same list can hold the two other sources of defects that today live i
 ---
 
 # DEFERRED / PHASE 2
-* Email notifications (waits for the PROD mail provider), public roadmap, voting, a GitHub issues sync.
+* A simplified report while creating an account, before the user can sign in (Nik, 2026-12-19).
+* Email the reporter when the status changes (waits for the production mail provider).
+* Status history on each snag (who changed what, when).
+* Manual-testing rounds and subagent review findings as sources (`manual_test`, `review`), and
+  ship-block writing its not-fixed findings straight into Snag instead of `*_ToDos.md`.
+* Metrics: open snags per app, time to fix, change failure rate (DORA Metrics plan).
+* Public roadmap, voting, a GitHub issues sync.
 
 # OPEN QUESTIONS
-## ⭐ Needed before Block 0
+## ⭐ Needed before Block 1
+
+**⭐ Q-B1. Where can a user report from?** (Nik's question: a button on every page would be messy.)
+* **Option A:** a small "Report A Snag" text link in the footer of every page, plus Snag's left nav,
+  its landing page and a home page link. The footer link fills in the page and the app.
+* **Option B:** only from Snag (left nav, landing page) and the home page link; the reporter picks the app.
+* **Option C:** a floating button in the corner of every page.
+
+Default: **Option A**: it's always one click away, it knows where the user was, and the footer is
+already small print, so pages don't get busier. (The footer link itself comes in Block 5.)
+
+A:
+
+**⭐ Q-B2. What do the link and button say?** (Reports include New Feature and Other, not only bugs.)
+* **Option A:** "Report A Snag".
+* **Option B:** "Report A Bug".
+* **Option C:** "Report An Issue".
+
+Default: **Option A**: it matches the app's name and covers features too.
+
+A:
+
+**⭐ Q-D1. Description editor** ("basic formatting: bold, bullet points").
+* **Option A:** the rich-text editor Comments already use (Trix / ActionText): bold, italics, bullets,
+  links, and images pasted or dropped in.
+* **Option B:** the Markdown editor from Chronicle and Cookbook.
+
+Default: **Option A**: it's what non-technical friends and family expect, and it can hold screenshots.
+
+A:
+
+**⭐ Q-D2. Screenshots.**
+* **Option A:** in the Description: paste or drop images into the editor, as many as needed.
+* **Option B:** a separate "Screenshot" upload field (one image) under the Description.
+* **Option C:** both.
+
+Default: **Option A**: one place for text and pictures, any number of them. (Either way Block 1 adds image
+uploads: the editor needs Active Storage's direct-upload JavaScript, which `config/importmap.rb` doesn't
+pin today, so images can't be dropped into Comments yet either.)
+
+A:
+
+**⭐ Q-D3. Priority values** (admins only).
+* **Option A:** Critical, High, Medium, Low.
+* **Option B:** P1, P2, P3, P4.
+* **Option C:** High, Medium, Low.
+
+Default: **Option A**: familiar from test management, and Critical stands out for "the site is broken".
+
+A:
+
+**⭐ Q-D4. Statuses.** Nik's list is New, In Progress, Blocked, Done.
+* **Option A:** those four only; a snag that won't be fixed is closed as Done with a comment saying why.
+* **Option B:** add **Won't Do** (closed without a fix: not reproducible, a duplicate, or declined).
+
+Default: **Option B**: Done then always means "fixed or built", which keeps the reporter's view honest
+and the later metrics right.
+
+A:
+
+**⭐ Q-P1. When can the reporter change their snag?**
+* **Option A:** only while it's New; after that they add a comment instead.
+* **Option B:** until it's Done (or Won't Do).
+* **Option C:** always.
+
+Default: **Option A**: once Nik has started on it, the report shouldn't change under him; new
+information goes in a comment, where he'll see it.
+
+A:
+
+## Can wait
+
+**Q-P2. (Block 2) A user opens someone else's snag by its URL.**
+* **Option A:** "Not authorised." and back to My Snags, like the rest of the site.
+* **Option B:** a 404, so they can't tell the snag exists.
+
+Default: **Option A**: the site's usual behaviour; snag numbers aren't secret.
+
+A:
+
+**Q-B3. (Block 3) Can an admin report a snag on someone's behalf** (e.g. something a friend mentioned in
+a message), with that friend as the Reporter?
+* **Option A:** no, the admin is the reporter and names the friend in the Description.
+* **Option B:** yes, admins can pick the Reporter when reporting.
+
+Default: **Option A**: Reporter stays "who pressed the button", as Nik's rule says.
+
+A:
+
+**Q-B4. (Block 6) How does Claude Code add snags?**
+* **Option A:** a rake task run in the terminal against the development database now; in production
+  Nik runs it (Claude never runs production commands).
+* **Option B:** an API endpoint with a personal token, so Claude can post to production directly.
+
+Default: **Option A**: no new way into the production site; an API can come later.
+
+A:
+
+**Q-B5. (Block 6) Who is the Reporter of a snag that Claude Code adds?**
+* **Option A:** Nik's own account, with Source "Claude Code".
+* **Option B:** a separate "Claude" user account.
+
+Default: **Option A**: no extra account to manage; Source shows where it came from.
+
+A:
+
+**Q-B6. (Block 6) Once the ToDo files are imported, which one is the master copy?**
+* **Option A:** Snag, from the import on; the `*_ToDos.md` files are retired.
+* **Option B:** the files, until Snag is in production; then Snag.
+
+Default: **Option B**: the development database can be reset, so the files stay the safe copy until
+production.
+
+A:
+
+## Answered before Block 0
 **⭐ Q-S1. Technical name, commit prefix and route** (replaces question 1 below).
 * **Option A:** the brand everywhere, like Dossier: prefix `Snag`, enum key `snag`, route `/snag`.
 * **Option B:** prefix `Defects`, key `defects`, route `/snag`.
@@ -137,10 +363,7 @@ A: Default taken: Option A (Nik, 2026-12-18).
 
 Question 2 below (own app or a footer feature) is answered: its own app in the Personal Apps menu (Nik, 2026-12-18).
 
-## Later blocks
-1. Technical name and commit prefix: `Defects`? (Needs a new `app_name` enum value, as every app does.)
-2. Is it its own app in the Personal Apps menu, or a site-wide feature in the footer plus an admin page? (If it is an app, it is Personal: see Category above.)
-3. May guests (Gary) report, with a captcha, or signed-in users only?
-4. Does a reporter see other people's reports (to avoid duplicates), or only their own?
-5. Do manual-testing and review findings move into Snag (step 5), or stay in documents?
-6. Screenshots: uploaded by the reporter, or captured by the page?
+**Earlier questions from the 2026-12-16 draft:** 1 (technical name) is Q-S1; 2 (own app) answered: its own
+Personal app; 3 (may guests report) answered: signed-in users only, sign-up report in Phase 2; 4 (see
+others' reports) answered: only your own; 5 (manual-testing and review findings) is Q-B6 and Phase 2;
+6 (screenshots) is Q-D2.
