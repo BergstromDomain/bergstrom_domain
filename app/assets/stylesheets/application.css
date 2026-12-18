@@ -44,50 +44,66 @@ input, button, textarea, select {
    ============================================================ */
 
 :root {
-  /* --- Navigation colours (dark sidebar + top bar) --- */
-  --color-nav-bg:              #1a1a2e;
-  --color-nav-text:            #f9fafb;
-  --color-nav-text-muted:      #9ca3af;
-  --color-nav-hover:           #2d2d4e;
-  --color-nav-border:          #3d3d5e;
-  --color-nav-h1:              #8b97a8;
-  --color-nav-h2:              #6b7a8d;
-  --color-nav-link:            #d1d9e0;
-  --color-nav-link-hover-bg:   rgba(255, 255, 255, 0.07);
-  --color-nav-link-hover:      #ffffff;
-  --color-nav-link-active-bg:  rgba(255, 255, 255, 0.12);
-  --color-nav-link-active:     #ffffff;
-  --color-footer-bg:           #1a1a2e;
-  --color-footer-text:         #9ca3af;
-  --color-primary:             #2563eb;   /* blue — primary form actions     */
-  --color-primary-dark:        #1d4ed8;   /* primary hover                   */
-  --color-primary-text:        #ffffff;   /* text on primary backgrounds     */
+  /* Personal theme (light, "Daylight and dusk blue"): the values below.
+     Professional theme (dark, "Graphite and teal"): the
+     [data-theme="professional"] block after :root, which overrides each colour
+     token on screen only, so a printed page is always light. Each page's
+     <body data-theme> comes from ThemeHelper#app_theme. Every colour on the
+     site is a token: spec/assets/theme_tokens_spec.rb checks that, that both
+     themes set every colour token, and that text stays readable (4.5:1). */
 
-  /* --- Content area — warm light palette --- */
-  --color-bg:                  #faf8f5;   /* warm off-white page background  */
+  /* --- Top bar and footer (dark in both themes) --- */
+  --color-nav-bg:              #1f2a3a;
+  --color-nav-text:            #f7f8fa;
+  --color-nav-text-muted:      #b4bccb;
+  --color-nav-hover:           #2c3a50;
+  --color-nav-border:          #3a4a63;
+  --color-footer-bg:           #1f2a3a;
+  --color-footer-text:         #b4bccb;
+
+  /* --- Buttons: primary (Save, Write, Create, Add), secondary (Back, Edit,
+         Cancel), danger (Delete) --- */
+  --color-primary:             #3a5a8c;   /* dusk blue                       */
+  --color-primary-dark:        #2e4a75;   /* primary hover                   */
+  --color-primary-text:        #ffffff;
+  --color-btn-secondary-bg:     #e8edf4;
+  --color-btn-secondary-hover:  #dbe4f2;
+  --color-btn-secondary-text:   #1f2733;
+  --color-btn-secondary-border: #e8edf4;
+  --color-btn-danger-bg:        #b3261e;
+  --color-btn-danger-hover:     #8f1e18;
+  --color-btn-danger-text:      #ffffff;
+
+  /* --- Left nav (light in Personal, while the top bar stays dark) --- */
+  --color-leftnav-bg:           #eef2f7;
+  --color-leftnav-text:         #1f2733;
+  --color-leftnav-heading:      #5f6a7c;
+  --color-leftnav-muted:        #5f6a7c;
+  --color-leftnav-active-bg:    #dbe4f2;
+  --color-leftnav-active-text:  #2a4670;
+  --color-leftnav-divider:      #dfe3ea;
+
+  /* --- Content area --- */
+  --color-bg:                  #f7f8fa;   /* page background                 */
   --color-surface:             #ffffff;   /* card / input surfaces           */
-  --color-surface-raised:      #f3f0eb;   /* hover states, subtle lift       */
-  --color-border:              #e2ddd6;   /* all content borders             */
-  --color-border-focus:        #b07d56;   /* focus rings                     */
+  --color-surface-raised:      #eef2f7;   /* hover states, subtle lift       */
+  --color-surface-hover:       #eef2f7;   /* top nav dropdown items          */
+  --color-border:              #dfe3ea;   /* all content borders             */
+  --color-border-focus:        #3a5a8c;   /* focus rings                     */
+  --color-secondary:           #7b8597;   /* quiet icons (password toggle)   */
 
-  --color-secondary:           #d9d3c9;   /* gray — cancel / secondary btns  */
-  --color-secondary-hover:     #c8c1b4;   /* secondary hover                 */
+  --color-text:                #1f2733;   /* alias used by typography block  */
+  --color-text-primary:        #1f2733;   /* headings and body copy          */
+  --color-text-secondary:      #5a6473;   /* labels, meta, placeholders      */
+  --color-text-muted:          #5a6473;   /* alias for legacy references     */
+  --color-text-inverse:        #f7f8fa;   /* text on dark/accent surfaces    */
 
-  --color-text:                #2c2825;   /* alias used by typography block  */
-  --color-text-primary:        #2c2825;   /* headings and body copy          */
-  --color-text-secondary:      #6b6460;   /* labels, meta, placeholders      */
-  --color-text-muted:          #6b6460;   /* alias for legacy references     */
-  --color-text-inverse:        #faf8f5;   /* text on dark/accent surfaces    */
+  --color-accent:              #3a5a8c;   /* links, highlights               */
+  --color-accent-light:        #e5ecf7;   /* accent tint — selected states   */
 
-  --color-accent:              #b07d56;   /* terracotta — primary action     */
-  --color-accent-text:         #faf8f5;   /* text on accent backgrounds      */
-  --color-accent-hover:        #8f6240;   /* accent hover                    */
-  --color-accent-dark:         #8f6240;   /* alias                           */
-  --color-accent-light:        #f0e6db;   /* accent tint — selected states   */
-
-  --color-danger:              #c0392b;   /* destructive actions             */
-  --color-danger-dark:         #992d22;   /* danger hover                    */
-  --color-danger-light:        #fbeae8;   /* danger tint                     */
+  --color-danger:              #b3261e;   /* destructive text and borders    */
+  --color-danger-dark:         #8f1e18;
+  --color-danger-light:        #fbeae8;
 
   --color-success:             #2e7d52;
   --color-success-dark:        #235f40;
@@ -99,15 +115,7 @@ input, button, textarea, select {
 
   --color-info:                var(--color-primary);       /* alias — semantic name for info UI */
   --color-info-dark:           var(--color-primary-dark);
-  --color-info-light:          #eff6ff;
-
-  --color-nav-sidebar-bg:  #2d3a4a;
-  --color-nav-muted:       rgba(255, 255, 255, 0.5);
-  --color-nav-hover:       rgba(255, 255, 255, 0.08);
-  --color-nav-text-active: #ffffff;
-
-  /* Kept for top-nav dropdown compatibility */
-  --color-surface-hover:       #f3f0eb;
+  --color-info-light:          #e5ecf7;
 
   /* --- Layout dimensions --- */
   --top-nav-height:            3.5rem;
@@ -119,6 +127,7 @@ input, button, textarea, select {
   --font-mono:                 ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
   --font-family-body:          system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-family-ui:            system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-family-heading:       ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
 
   --font-size-xs:              0.75rem;    /* 12px */
   --font-size-sm:              0.875rem;   /* 14px */
@@ -151,11 +160,92 @@ input, button, textarea, select {
   --radius-md:                 0.625rem;  /* 10px */
   --radius-lg:                 1rem;      /* 16px */
   --radius-full:               9999px;
+  --radius-button:             9999px;    /* pill-shaped in Personal         */
 
   /* --- Shadows --- */
   --shadow-xs:                 0 1px 2px rgba(44, 40, 37, 0.06);
   --shadow-sm:                 0 2px 6px rgba(44, 40, 37, 0.08);
   --shadow-md:                 0 4px 16px rgba(44, 40, 37, 0.10);
+  --shadow-popover:            0 4px 12px rgb(0 0 0 / 12%);
+}
+
+
+/* Professional theme (dark, "Graphite and teal"), for Professional apps
+   (Dossier). Screen only: printing uses the Personal values above. */
+@media screen {
+  [data-theme="professional"] {
+    color-scheme: dark;
+
+    --color-nav-bg:              #0b0d10;
+    --color-nav-text:            #e7e9ec;
+    --color-nav-text-muted:      #9aa3ae;
+    --color-nav-hover:           #1a1e24;
+    --color-nav-border:          #2e343d;
+    --color-footer-bg:           #0b0d10;
+    --color-footer-text:         #9aa3ae;
+
+    --color-primary:             #3fb8af;   /* teal                          */
+    --color-primary-dark:        #5cc9c1;   /* primary hover (lighter on dark) */
+    --color-primary-text:        #0b1414;
+    --color-btn-secondary-bg:     #232830;
+    --color-btn-secondary-hover:  #2e343d;
+    --color-btn-secondary-text:   #e7e9ec;
+    --color-btn-secondary-border: #39404a;
+    --color-btn-danger-bg:        #c0392b;
+    --color-btn-danger-hover:     #a93226;
+    --color-btn-danger-text:      #ffffff;
+
+    --color-leftnav-bg:           #0b0d10;
+    --color-leftnav-text:         #b9c0c9;
+    --color-leftnav-heading:      #8b94a0;
+    --color-leftnav-muted:        #6b7480;
+    --color-leftnav-active-bg:    #1a1e24;
+    --color-leftnav-active-text:  #6fd3cb;
+    --color-leftnav-divider:      #232830;
+
+    --color-bg:                  #111418;
+    --color-surface:             #1a1e24;
+    --color-surface-raised:      #232830;
+    --color-surface-hover:       #232830;
+    --color-border:              #2e343d;
+    --color-border-focus:        #6fd3cb;
+    --color-secondary:           #7d8693;
+
+    --color-text:                #e7e9ec;
+    --color-text-primary:        #e7e9ec;
+    --color-text-secondary:      #9aa3ae;
+    --color-text-muted:          #9aa3ae;
+    --color-text-inverse:        #111418;
+
+    --color-accent:              #6fd3cb;
+    --color-accent-light:        #1d3735;
+
+    --color-danger:              #f07167;
+    --color-danger-dark:         #ff8a80;
+    --color-danger-light:        #3a1f1d;
+
+    --color-success:             #4cc38a;
+    --color-success-dark:        #6fd3a0;
+    --color-success-light:       #17302a;
+
+    --color-warning:             #e0a43a;
+    --color-warning-dark:        #f0b95a;
+    --color-warning-light:       #3a2f17;
+
+    --color-info:                var(--color-primary);       /* aliases are resolved where they are declared, so repeat them here */
+    --color-info-dark:           var(--color-primary-dark);
+    --color-info-light:          #17302f;
+
+    --font-family-body:          "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --font-family-ui:            "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --font-family-heading:       "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --radius-button:             0.25rem;   /* square-ish in Professional    */
+
+    --shadow-xs:                 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-sm:                 0 2px 6px rgba(0, 0, 0, 0.45);
+    --shadow-md:                 0 4px 16px rgba(0, 0, 0, 0.5);
+    --shadow-popover:            0 4px 12px rgba(0, 0, 0, 0.5);
+  }
 }
 
 
@@ -174,7 +264,7 @@ h1, h2, h3, h4, h5, h6 {
   line-height: var(--line-height-tight);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  font-family: var(--font-family-ui);
+  font-family: var(--font-family-heading);
 }
 
 /* Page title — every view uses <h1 class="page-title"> */
@@ -182,6 +272,7 @@ h1, h2, h3, h4, h5, h6 {
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
+  font-family: var(--font-family-heading);
   margin: 0;
 }
 
@@ -515,7 +606,7 @@ code, pre {
    ========================================================================== */
 
 .left-nav {
-  background-color: var(--color-nav-sidebar-bg);
+  background-color: var(--color-leftnav-bg);
   width: 220px;
   height: 100vh;
   padding: var(--space-md) 0;
@@ -531,7 +622,7 @@ code, pre {
   align-items: center;
   background: none;
   border: none;
-  color: var(--color-nav-text);
+  color: var(--color-leftnav-text);
   cursor: pointer;
 }
 
@@ -551,7 +642,7 @@ code, pre {
 
 .left-nav__restore:hover,
 .left-nav__collapse:hover {
-  color: var(--color-nav-text-active);
+  color: var(--color-leftnav-active-text);
 }
 
 /* .site-shell--nav-collapsed (see application.html.erb/left_nav_controller.js)
@@ -588,7 +679,7 @@ code, pre {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--color-leftnav-heading);
   margin: var(--space-md) 0 0 0;  /* was 0 top — add large top margin */
 }
 
@@ -642,7 +733,7 @@ code, pre {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-nav-muted);
+  color: var(--color-leftnav-muted);
   opacity: 0.7;
   margin: var(--space-xs) 0 0 0;
 }
@@ -659,7 +750,7 @@ code, pre {
   align-items: center;
   gap: 8px;
   padding: var(--space-xs) var(--space-md) var(--space-xs) calc(var(--space-md) + 36px);  /* was +24px */
-  color: var(--color-nav-text);
+  color: var(--color-leftnav-text);
   text-decoration: none;
   font-size: 0.85rem;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -674,8 +765,8 @@ code, pre {
 
 .left-nav-link:hover,
 .left-nav-link:focus {
-  background-color: var(--color-nav-hover);
-  color: var(--color-nav-text-active);
+  background-color: var(--color-leftnav-active-bg);
+  color: var(--color-leftnav-active-text);
 }
 
 .left-nav-link:hover svg,
@@ -686,7 +777,7 @@ code, pre {
 /* Divider between sections */
 .left-nav-divider {
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--color-leftnav-divider);
   margin: var(--space-sm) var(--space-md);
 }
 
@@ -868,7 +959,7 @@ code, pre {
   font-weight: var(--font-weight-semibold);
   font-family: var(--font-family-ui);
   line-height: 1;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-button);
   border: 1px solid transparent;
   cursor: pointer;
   text-decoration: none;
@@ -901,28 +992,28 @@ code, pre {
 }
 
 .btn-secondary {
-  background-color: var(--color-primary);
-  color: var(--color-primary-text);
-  border-color: var(--color-primary);
+  background-color: var(--color-btn-secondary-bg);
+  color: var(--color-btn-secondary-text);
+  border-color: var(--color-btn-secondary-border);
   box-shadow: var(--shadow-xs);
 }
 
 .btn-secondary:hover {
-  background-color: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-  color: var(--color-primary-text);
+  background-color: var(--color-btn-secondary-hover);
+  border-color: var(--color-btn-secondary-border);
+  color: var(--color-btn-secondary-text);
 }
 
 .btn-danger {
-  background-color: var(--color-primary);
-  color: var(--color-primary-text);
-  border-color: var(--color-primary);
+  background-color: var(--color-btn-danger-bg);
+  color: var(--color-btn-danger-text);
+  border-color: var(--color-btn-danger-bg);
 }
 
 .btn-danger:hover {
-  background-color: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-  color: var(--color-primary-text);
+  background-color: var(--color-btn-danger-hover);
+  border-color: var(--color-btn-danger-hover);
+  color: var(--color-btn-danger-text);
 }
 
 /* The "|" separator between button groups */
@@ -2089,7 +2180,7 @@ textarea.form-control {
 .show-panel--info {
   display: flex;
   gap: var(--space-sm);
-  background-color: var(--color-info-bg, #eff6ff);
+  background-color: var(--color-info-light);
   border-color: var(--color-primary);
   font-size: 0.9rem;
   line-height: 1.6;
@@ -2148,7 +2239,7 @@ textarea.form-control {
 
 /* ── Email verification icons ─────────────────────────────────────── */
 .email-verified {
-  color: var(--color-success, #16a34a);
+  color: var(--color-success);
   display: inline-flex;
   align-items: center;
   margin-left: var(--space-2xs);
@@ -3592,7 +3683,7 @@ textarea.form-control {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow-popover);
 }
 
 .info-tip:hover .info-tip__text,
