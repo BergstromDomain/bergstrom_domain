@@ -125,9 +125,8 @@ Wide-format prompts for the applications in the app suite. Each app is **Persona
 ## x. Dossier — Professional Portfolio & CV (Professional)
 @docs/design/landing-pages/Dossier_Landingpage_Wide.png
 
-Style 2, "Glass at night" (chosen 2026-12-17, `Change_-_Personal_andProfessional_apps.md`). Save
-the image as `docs/design/landing-pages/Dossier_Landingpage_Wide.png` and
-`app/assets/images/dossier-hero.png`.
+Style 2, "Glass at night" (chosen 2026-12-17, `Change_-_Personal_andProfessional_apps.md`),
+generated 2026-12-18; also served as `app/assets/images/dossier-hero.png`.
 
 > Create a modern, softly lit digital illustration representing **Dossier, a personal professional portfolio and CV management application**.
 >
@@ -140,6 +139,8 @@ the image as `docs/design/landing-pages/Dossier_Landingpage_Wide.png` and
 > No text, letters, numbers, readable labels, logos, real UI screenshots, people, office scenes, bright neon, or busy backgrounds.
 
 ### Previous Dossier prompt (light, before the Professional theme)
+
+Its image is kept as `docs/design/landing-pages/Dossier_Landingpage_Wide_Light.png`.
 
 > Create a clean, modern editorial vector illustration representing **Dossier, a personal professional portfolio and CV management application**.
 >
