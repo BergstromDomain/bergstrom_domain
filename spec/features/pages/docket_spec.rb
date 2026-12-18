@@ -46,7 +46,7 @@ RSpec.describe "Docket", type: :feature do
       end
     end
 
-    it "Shows an App User the views but no Actions section" do
+    it "Shows an App User the views and no Actions section (Block 0 has none for anyone)" do
       sign_in_as(uno)
       visit docket_path
       within("[data-testid='left-nav']") do
@@ -69,7 +69,7 @@ RSpec.describe "Docket", type: :feature do
       sign_in_as(charlie)
       visit docket_path
       expect(page).to have_selector("h1.page-title", text: "Docket")
-      expect(page).not_to have_css("body[data-theme='professional']")
+      expect(page).to have_css("body[data-theme='personal']")
     end
   end
 

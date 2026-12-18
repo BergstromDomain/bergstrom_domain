@@ -53,6 +53,7 @@
 
 | Action | Visitor | App User | Content Creator | Admin | Sys Admin |
 |---|---|---|---|---|---|
+| View the landing page (Q-P2) | ✔ | ✔ | ✔ | ✔ | ✔ |
 | View todo lists | ✘ | own (owner) | own (owner) | ✔ | ✔ |
 | Create a todo list | ✘ | ? (Q-P1) | ✔ | ✔ | ✔ |
 | Edit, delete a list they own (sole or shared) | ✘ | ? (Q-P1) | ✔ | ✔ | ✔ |
