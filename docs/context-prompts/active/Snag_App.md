@@ -71,7 +71,7 @@ Later, the same list can hold the two other sources of defects that today live i
 ## Block 0: App scaffold (next, 2026-12-18: one of the five Personal apps for the home page ring)
 * As for every app (new-app-scaffold `references/block0-checklist.md`); no models.
 
-**Done 2026-12-19.** Decisions confirmed at the Block 0 gate:
+**Done 2026-12-19 (PR #180).** Decisions confirmed at the Block 0 gate:
 * Names (Q-S1 Option A): brand, commit prefix `Snag`, enum key `snag`, route `/snag`.
 * Icon (Q-S2): `bug`. Landing page public (Q-S3 Option A).
 * Category Personal, tag line "Report what's wrong with the site and follow it to a fix." in `AppCatalog`.
