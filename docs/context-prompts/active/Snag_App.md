@@ -232,6 +232,18 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
   `AppCatalog` key; Core when it isn't an app page).
 * A link on the home page (with home page Block 3).
 
+**Built 2026-12-20 on `feature/snag-report-anywhere`** (Nik agreed the test design, "Build"):
+* `Snag.app_for_path`: the path's route → controller → app (`APP_FOR_PAGE`, `APP_FOR_CONTROLLER`,
+  `dossier/*`); Core otherwise. `Snag.local_path` + `normalizes :page_url`: a path on this site only, no
+  query string or fragment, max 500 (`PAGE_URL_MAX_LENGTH`).
+* `SnagsController#new` reads `from`, chooses the App, keeps the page (hidden field; "Reported from" under
+  the App); `page_url` is permitted on create only. The snag's page shows Page as a link, or "—".
+* Footer: `FooterHelper#show_snag_report_link?` (signed in, Policy `can_create?` on `:snag`, not on the
+  report form) and `snag_report_link_path`; the link sits at the end of the Version/Deployed row.
+* Found in the build: the form's hidden field shows the value as given, not the normalized one, so `new`
+  cleans `from` itself before building the snag.
+* The home page link waits for home page Block 3.
+
 ## Block 6: Snags from Claude Code and the ToDo files (`Snag: feat:`)
 * A rake task, e.g. `bin/rails "snag:report[Summary,App,Type]"` with the description from a file, for
   Claude Code in the terminal, with `source: claude_code` (Q-B4, Q-B5).
@@ -616,6 +628,84 @@ panel goes under the snag's details, as on a Blog Post or Recipe.
 - No new Policy examples: who may read a Snag is already tested, and comments reuse it.
 - Reply-to-a-reply flattening, Trix formatting and the Edit/Reply toggles are already covered by the
   Chronicle and Cookbook comment specs; not repeated here.
+
+
+## Block 5: Report from anywhere
+
+### Scope
+Resource: Snag. Action: **Create**, reached from a new place: a small "Report A Snag" text link in the
+footer of every page (Q-B1, Option A). The form opens with the **App** chosen from the page the user was on,
+and the snag keeps that page (`page_url`, a column since Block 1, unused until now). Show changes: the
+snag's page shows **Page**. Not in this block: the home page link (with home page Block 3), List, Edit and
+Delete (unchanged).
+
+**Proposals in this design** (say if any is wrong):
+* **The link:** "Report A Snag" in the footer's build row, for signed-in users who may report (Policy
+  `can_create?` on `:snag`, so a revoked Snag AppPermission hides it too). Not on the report form itself.
+  It goes to `/snag/snags/new?from=<the page's path>`.
+* **The path only, no query string** (`/blog-posts?category=7` → `/blog-posts`): filters and tokens don't
+  belong in a report. Max 500 characters.
+* **The App is worked out on the server from the path**, not from the left nav: the path is matched to the
+  controller that serves it, and that controller to an app (Occasions, Chronicle, Cookbook, Dossier, Docket,
+  Snag). Everything else (home, About, Contact, Settings, User Guide, sign-in, admin pages, a path that
+  doesn't exist) is **Core**. Reason: the left nav section can't be used, because it calls the home page
+  "Occasions".
+* **The reporter can still change the App** before sending; the form says "Reported from <path>" under
+  the App so they know where it came from.
+* **Only a path on this site is kept**: it must start with one "/"; a full URL (`https://…`, `//…`) or
+  anything else is dropped quietly (the snag is still saved, without a Page). Never editable afterwards,
+  by the reporter or an admin (the system sets it).
+* **Page on the snag's page** for the reporter and admins, as a link to that path; "—" when there's none.
+* Commits: `Main: feat:` for the footer link, `Snag: feat:` for the form and the page (Block 5 heading).
+
+### Persona × action matrix
+| Action | Gary | Uno, Ulrika | Charlie, Chris, Curtis | Adam | Sam |
+|---|---|---|---|---|---|
+| Footer "Report A Snag" link | not shown | ✔ | ✔ | ✔ | ✔ |
+| ... with Snag reporting revoked (AppPermission) | — | not shown | not shown | — | — (bypasses AppPermission) |
+| Form opens with the page's App and "Reported from" | sign in | ✔ | ✔ | ✔ | ✔ |
+| Page on the snag's page | — | own snag | own snag | ✔ | ✔ |
+| Change Page afterwards | — | ✘ (ignored) | ✘ (ignored) | ✘ (ignored) | ✘ (ignored) |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Opens the report form from a recipe with Cookbook chosen and the page named | Charlie | a recipe | its page › footer "Report A Snag" | the form; App Cookbook selected; "Reported from /recipes/<slug>" | feature · spec/features/snag/report_from_anywhere_spec.rb |
+| H2 | Saves the page the snag was reported from | Uno | — | POST a snag with page_url "/recipes/pasta" | saved with that page_url | request · spec/requests/snags_spec.rb |
+| H3 | Works out each app from a path | — | — | `Snag.app_for_path` on /events/1, /blog-posts/x, /recipes/x, /dossier/engagements, /docket, /snag/snags/mine, / , /settings | event_tracker, blog_posts, recipes, dossier, docket, snag, core, core | model · spec/models/snag_spec.rb |
+| H4 | Shows the Page on the snag's page, to the reporter and to an admin | Uno, then Adam (one example each) | Uno's snag with page_url "/recipes/pasta" | visit its page | Page "/recipes/pasta", a link | feature · spec/features/snag/report_from_anywhere_spec.rb |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Shows Gary no Report A Snag link in the footer | Gary | — | visit the home page | no link | request · spec/requests/footer_spec.rb |
+| N2 | Hides the footer link from someone whose Snag reporting is revoked | Uno | AppPermission snag, can_create false | visit the home page | no link | request · footer_spec |
+| N3 | Drops a Page that isn't a path on this site, and still saves the snag | Uno | — | POST page_url "https://evil.example/x", then "//evil.example", then "javascript:alert(1)" (one model example) | snag saved; page_url blank | model · snag_spec, request · snags_spec |
+| N4 | Never changes the Page on an edit, from the reporter or an admin | Uno, Adam | Uno's New snag, page_url "/recipes/pasta" | PATCH page_url "/dossier" | still "/recipes/pasta" | request · snags_spec |
+| N5 | Ignores a `from` that isn't a path on this site | Uno | — | GET new?from=https://evil.example/x | no "Reported from"; the hidden Page empty; default App | request · snags_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Opens the form from Snag's left nav with no page and the usual App | Uno | — | GET new (no from) | no "Reported from"; no Page | request · snags_spec |
+| A2 | Keeps the reporter's own App choice over the page's | Uno | — | POST page_url "/recipes/pasta", app "dossier" | app dossier, page_url kept | request · snags_spec |
+| A3 | Keeps the page and the App when the form comes back with an error | Uno | — | POST a blank Summary with page_url "/recipes/pasta", app "recipes" | 422; "Reported from /recipes/pasta"; Cookbook still selected | request · snags_spec |
+| A4 | Drops the query string from the page | — | — | page_url "/blog-posts?category=7" | "/blog-posts" | model · snag_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Calls a page that doesn't exist Core, and keeps it | — | — | `app_for_path("/no-such-page")`; save with it | core; page_url kept | model · snag_spec |
+| E2 | Drops a Page over 500 characters | — | — | page_url "/" + 600 × "a" | blank | model · snag_spec |
+| E3 | Leaves the footer link off the report form itself | Uno | — | visit Report A Snag | no footer link | request · footer_spec |
+| E4 | Shows "—" for Page when the snag has none | Uno | Uno's snag with no page_url | visit its page | Page "—" | feature · report_from_anywhere_spec |
+
+**Totals:** Happy 4 · Negative 5 · Alternative 4 · Edge 4 = **17**.
+
+### Assumptions
+- Pat Pending and Sue Suspended left out, as in Blocks 1–4.
+- The home page link waits for home page Block 3; the footer link is on the home page already.
+- No migration: `page_url` exists (Block 1).
 
 ---
 

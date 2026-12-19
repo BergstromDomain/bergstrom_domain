@@ -19,6 +19,23 @@ RSpec.describe "Snags", type: :request do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Saves the page a snag was reported from" do
+      sign_in_as(uno)
+      post snag_snags_path, params: { snag: snag_params[:snag].merge(page_url: "/recipes/pasta") }
+
+      expect(Snag.last.page_url).to eq("/recipes/pasta")
+    end
+
+    it "Opens the report form from a page with its app chosen and the page named" do
+      sign_in_as(uno)
+      get new_snag_snag_path(from: "/recipes/pasta")
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("select[name='snag[app]'] option[selected]")["value"]).to eq("recipes")
+      expect(page.at_css("input[type='hidden'][name='snag[page_url]']")["value"]).to eq("/recipes/pasta")
+      expect(page.at_css("[data-testid='snag-reported-from']").text).to include("/recipes/pasta")
+    end
+
     it "Creates Uno's snag and redirects to it with a toast" do
       sign_in_as(uno)
       expect { post snag_snags_path, params: snag_params }.to change(Snag, :count).by(1)
@@ -85,6 +102,42 @@ RSpec.describe "Snags", type: :request do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Saves the snag but drops a Page that isn't a path on this site" do
+      sign_in_as(uno)
+
+      expect { post snag_snags_path, params: { snag: snag_params[:snag].merge(page_url: "https://evil.example/x") } }
+        .to change(Snag, :count).by(1)
+      expect(Snag.last.page_url).to be_nil
+    end
+
+    context "when a Page is sent with an edit" do
+      let(:unos_snag) { create(:snag, user: uno, page_url: "/recipes/pasta") }
+
+      it "Never changes it for the reporter" do
+        sign_in_as(uno)
+        patch snag_snag_path(unos_snag), params: { snag: { summary: "Still broken", page_url: "/dossier" } }
+
+        expect(unos_snag.reload).to have_attributes(summary: "Still broken", page_url: "/recipes/pasta")
+      end
+
+      it "Never changes it for an admin" do
+        sign_in_as(adam)
+        patch snag_snag_path(unos_snag), params: { snag: { summary: "Still broken", page_url: "/dossier" } }
+
+        expect(unos_snag.reload).to have_attributes(summary: "Still broken", page_url: "/recipes/pasta")
+      end
+    end
+
+    it "Ignores a starting page that isn't a path on this site" do
+      sign_in_as(uno)
+      get new_snag_snag_path(from: "https://evil.example/recipes/x")
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("[data-testid='snag-reported-from']")).to be_nil
+      expect(page.at_css("input[type='hidden'][name='snag[page_url]']")["value"].to_s).to be_empty
+      expect(page.at_css("select[name='snag[app]'] option[selected]")).to be_nil
+    end
+
     it "Sends Gary to sign in from the New page" do
       get new_snag_snag_path
       expect(response).to redirect_to(new_session_path)
@@ -337,6 +390,33 @@ RSpec.describe "Snags", type: :request do
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Opens the form from the left nav with no page and nothing chosen for the App" do
+      sign_in_as(uno)
+      get new_snag_snag_path
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("[data-testid='snag-reported-from']")).to be_nil
+      expect(page.at_css("select[name='snag[app]'] option[selected]")).to be_nil
+    end
+
+    it "Keeps the reporter's own App choice over the page's" do
+      sign_in_as(uno)
+      post snag_snags_path, params: { snag: snag_params[:snag].merge(page_url: "/recipes/pasta", app: "dossier") }
+
+      expect(Snag.last).to have_attributes(app: "dossier", page_url: "/recipes/pasta")
+    end
+
+    it "Keeps the page and the App when the form comes back with an error" do
+      sign_in_as(uno)
+      post snag_snags_path, params: { snag: snag_params[:snag].merge(summary: "", page_url: "/recipes/pasta") }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("[data-testid='snag-reported-from']").text).to include("/recipes/pasta")
+      expect(page.at_css("input[type='hidden'][name='snag[page_url]']")["value"]).to eq("/recipes/pasta")
+      expect(page.at_css("select[name='snag[app]'] option[selected]")["value"]).to eq("recipes")
+    end
+
     it "Reports a New Feature about Core" do
       sign_in_as(uno)
       post snag_snags_path, params: { snag: snag_params[:snag].merge(app: "core", kind: "new_feature") }

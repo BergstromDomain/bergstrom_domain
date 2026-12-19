@@ -50,6 +50,12 @@
         <h3 class="show-meta-cell__label">Reported</h3>
         <p class="show-meta-cell__value" data-testid="snag-reported-at"><%= l(@snag.created_at, format: :long) %></p>
       </div>
+      <div class="show-meta-cell">
+        <h3 class="show-meta-cell__label">Page</h3>
+        <p class="show-meta-cell__value" data-testid="snag-page">
+          <%= @snag.page_url.present? ? link_to(@snag.page_url, @snag.page_url) : "—" %>
+        </p>
+      </div>
     </div>
   </div>
 </div>

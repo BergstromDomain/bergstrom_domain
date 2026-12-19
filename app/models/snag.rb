@@ -10,6 +10,7 @@ class Snag < ApplicationRecord
 
   SUMMARY_MAX_LENGTH = 120
   FIXED_IN_MAX_LENGTH = 100
+  PAGE_URL_MAX_LENGTH = 500
   OPEN_STATUSES = %w[new in_progress blocked].freeze
   SORT_COLUMNS = %w[number status priority app reported].freeze
   CORE_APP = "core".freeze
@@ -28,6 +29,9 @@ class Snag < ApplicationRecord
 
   normalizes :summary, with: ->(summary) { summary.strip }
   normalizes :fixed_in, with: ->(fixed_in) { fixed_in.strip.presence }
+  # The page a snag was reported from (Block 5): only a path on this site is kept; anything else is
+  # dropped, never an error, because the reporter didn't type it.
+  normalizes :page_url, with: ->(page_url) { Snag.local_path(page_url) }
 
   validates :summary, presence: true, length: { maximum: SUMMARY_MAX_LENGTH }
   validates :description, presence: true
@@ -41,6 +45,42 @@ class Snag < ApplicationRecord
   end
 
   def self.app_keys = app_options.map(&:last)
+
+  # Which app a page belongs to, from the controller that serves its path (Block 5). Not from the left
+  # nav section, which calls the home page Occasions. Pages outside the apps, and paths that don't
+  # exist, are Core.
+  APP_FOR_PAGE = {
+    "pages#event_tracker" => "event_tracker", "pages#chronicle" => "blog_posts", "pages#cookbook" => "recipes",
+    "pages#dossier" => "dossier", "pages#docket" => "docket", "pages#snag" => "snag"
+  }.freeze
+  APP_FOR_CONTROLLER = {
+    "event_tracker" => %w[events event_types people people_events people_events_exports people_events_imports
+                          social_media_platforms],
+    "blog_posts" => %w[blog_posts blog_categories blog_exports blog_imports],
+    "recipes" => %w[recipes cuisines food_types languages recipe_exports],
+    "snag" => %w[snags]
+  }.flat_map { |app, controllers| controllers.map { |controller| [ controller, app ] } }.to_h.freeze
+
+  def self.app_for_path(path)
+    local = local_path(path)
+    return CORE_APP if local.nil?
+
+    route = Rails.application.routes.recognize_path(local)
+    app = APP_FOR_PAGE["#{route[:controller]}##{route[:action]}"] || APP_FOR_CONTROLLER[route[:controller]]
+    app ||= "dossier" if route[:controller].start_with?("dossier/")
+    app_keys.include?(app) ? app : CORE_APP
+  rescue ActionController::RoutingError
+    CORE_APP
+  end
+
+  # A path on this site, without its query string or fragment, or nil: it must start with exactly one
+  # "/" (not "//" or "/\", which browsers read as another site) and have no spaces.
+  def self.local_path(value)
+    path = value.to_s.strip.split(/[?#]/, 2).first.to_s
+    return nil unless path.match?(%r{\A/(?![/\\])[^\s\\]*\z}) && path.length <= PAGE_URL_MAX_LENGTH
+
+    path
+  end
 
   # My Snags (Block 2): newest first; the number breaks a tie between snags reported at the same moment.
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
