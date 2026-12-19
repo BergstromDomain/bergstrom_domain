@@ -13,7 +13,7 @@ class Snag < ApplicationRecord
 
   has_rich_text :description
 
-  enum :kind,     { bug: "bug", new_feature: "new_feature", other: "other" }, default: :bug
+  enum :kind,     { bug: "bug", new_feature: "new_feature", other: "other" }, default: :bug, validate: true
   enum :status,   { new: "new", in_progress: "in_progress", blocked: "blocked", done: "done", wont_do: "wont_do" },
                   default: :new, prefix: :status
   enum :priority, { critical: "critical", high: "high", medium: "medium", low: "low" }, default: :medium, prefix: :priority
@@ -33,9 +33,18 @@ class Snag < ApplicationRecord
 
   def self.app_keys = app_options.map(&:last)
 
+  # My Snags (Block 2): newest first; the number breaks a tie between snags reported at the same moment.
+  scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+
   def app_label
     app == CORE_APP ? "Core" : AppCatalog.fetch(app).brand
   end
+
+  def status_label
+    status_wont_do? ? "Won't Do" : status.humanize.titleize
+  end
+
+  def kind_label = kind.humanize.titleize
 
   def to_toast_label = "Snag ##{id}"
 end

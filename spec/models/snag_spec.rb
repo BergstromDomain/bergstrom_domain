@@ -126,8 +126,10 @@ RSpec.describe Snag, type: :model do
       expect(stubbed.to_toast_label).to eq("Snag ##{stubbed.id}")
     end
 
-    it "Refuses an unknown Type, Status or Priority value" do
-      expect { snag.kind = "urgent" }.to raise_error(ArgumentError)
+    it "Refuses an unknown Type as a validation error, and an unknown Status or Priority value" do
+      snag.kind = "urgent"
+      expect(snag).not_to be_valid
+      expect(snag.errors[:kind]).to include("is not included in the list")
       expect { snag.status = "urgent" }.to raise_error(ArgumentError)
       expect { snag.priority = "urgent" }.to raise_error(ArgumentError)
     end
@@ -135,6 +137,19 @@ RSpec.describe Snag, type: :model do
     it "Lists the App choices as every catalogue app in brand order, then Core" do
       expect(Snag.app_options.map(&:last)).to eq(AppCatalog.all.map { |a| a.key.to_s } + [ "core" ])
       expect(Snag.app_options.last.first).to start_with("Core")
+    end
+
+    it "Orders snags reported at the same moment by number, newest first" do
+      moment = Time.zone.local(2026, 12, 19, 12, 0)
+      older = create(:snag, created_at: moment)
+      newer = create(:snag, created_at: moment)
+      earliest = create(:snag, created_at: moment - 1.day)
+      expect(Snag.newest_first).to eq([ newer, older, earliest ])
+    end
+
+    it "Names each Status for people, with Won't Do spelt properly" do
+      labels = Snag.statuses.keys.map { |status| Snag.new(status: status).status_label }
+      expect(labels).to eq([ "New", "In Progress", "Blocked", "Done", "Won't Do" ])
     end
   end
 end

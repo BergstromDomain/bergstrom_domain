@@ -31,6 +31,9 @@ en:
   hello: "Hello world"
   activerecord:
     attributes:
+      # The Snag form labels the kind column "Type" ("type" is reserved by Rails).
+      snag:
+        kind: "Type"
       # Nested ingredient errors read "Quantity can't be blank" rather than
       # "Ingredient sections ingredients quantity can't be blank".
       recipe/ingredient_sections/ingredients:

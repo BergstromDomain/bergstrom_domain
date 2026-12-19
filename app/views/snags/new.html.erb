@@ -5,43 +5,4 @@
   <p class="page-header__subtitle">Tell us what's wrong, or what you'd like the site to do. Only you and the site's admins will see it.</p>
 </div>
 
-<%= form_with model: @snag, url: snag_snags_path, class: "resource-form resource-form--wide", data: { testid: "snag-form" } do |f| %>
-  <%= render "dossier/shared/form_errors", record: @snag, noun: "snag" %>
-
-  <div class="form-group">
-    <%= f.label :summary %>
-    <%= f.text_field :summary, maxlength: Snag::SUMMARY_MAX_LENGTH,
-          placeholder: "One line: what's wrong?",
-          class: "form-control #{'form-control--error' if @snag.errors[:summary].any?}",
-          data: { testid: "snag-summary-field" } %>
-  </div>
-
-  <div class="form-group snag-description">
-    <%= f.label :description %>
-    <small class="form-hint" data-testid="snag-description-hint">What did you do, what did you expect, and what happened? Paste or drop a screenshot in if it helps.</small>
-    <%= f.rich_text_area :description, data: { testid: "snag-description-field" } %>
-  </div>
-
-  <div class="form-group">
-    <%= f.label :app, "App" %>
-    <%= f.select :app, Snag.app_options, { include_blank: false },
-          class: "form-control #{'form-control--error' if @snag.errors[:app].any?}",
-          data: { testid: "snag-app-field" } %>
-  </div>
-
-  <div class="form-group">
-    <%= f.label :kind, "Type" %>
-    <%= f.select :kind, Snag.kinds.keys.map { |kind| [ kind.humanize.titleize, kind ] }, {},
-          class: "form-control", data: { testid: "snag-kind-field" } %>
-  </div>
-
-  <div class="form-actions">
-    <%= link_to snag_path, class: "btn btn-secondary" do %>
-      <%= lucide_icon("arrow-left", size: 16) %> Back
-    <% end %>
-    <%= f.button type: :submit, class: "btn btn-primary",
-          data: { testid: "snag-submit", turbo_submits_with: "Reporting…" } do %>
-      <%= lucide_icon("circle-plus", size: 16) %> Report A Snag
-    <% end %>
-  </div>
-<% end %>
+<%= render "form", snag: @snag, back_path: snag_path %>
