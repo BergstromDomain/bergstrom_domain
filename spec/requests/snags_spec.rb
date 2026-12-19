@@ -19,6 +19,16 @@ RSpec.describe "Snags", type: :request do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Loads Trix's stylesheet on the Report and Edit forms, so the Description box looks like a box" do
+      sign_in_as(uno)
+
+      get new_snag_snag_path
+      expect(Nokogiri::HTML(response.body).at_css("link[rel='stylesheet'][href*='actiontext']")).to be_present
+
+      get edit_snag_snag_path(create(:snag, user: uno))
+      expect(Nokogiri::HTML(response.body).at_css("link[rel='stylesheet'][href*='actiontext']")).to be_present
+    end
+
     it "Saves the page a snag was reported from" do
       sign_in_as(uno)
       expect { post snag_snags_path, params: { snag: snag_params[:snag].merge(page_url: "/recipes/pasta") } }

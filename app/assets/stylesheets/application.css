@@ -1542,6 +1542,20 @@ textarea.form-control {
    (app/views/snags/new.html.erb). */
 .snag-description trix-editor {
   min-height: 20rem;
+  /* A visible box to type in (Nik, Snag Block 6): the same surface, border and focus ring as .form-control. */
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
+  padding: var(--space-sm);
+  line-height: var(--line-height-relaxed);
+}
+
+.snag-description trix-editor:focus {
+  outline: none;
+  border-color: var(--color-border-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .snag-description .form-hint {

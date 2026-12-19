@@ -1,0 +1,97 @@
+# spec/lib/tasks/snag_rake_spec.rb
+
+require "rails_helper"
+require "rake"
+
+# Snag Block 6: the terminal side of Snag. `snag:report` is how Claude Code reports a snag (Q-B4);
+# `snag:import_todos` turns the open ToDo items into snags, planned first (DRY_RUN=1) and then applied.
+RSpec.describe "rake snag" do
+  let!(:sam) { create(:user, :system_admin) }
+  let(:dir) { Pathname(Dir.mktmpdir) }
+
+  before(:all) { Rails.application.load_tasks unless Rake::Task.task_defined?("snag:report") }
+  after { FileUtils.rm_rf(dir) }
+
+  def with_env(env)
+    allow(ENV).to receive(:[]).and_call_original
+    env.each { |key, value| allow(ENV).to receive(:[]).with(key).and_return(value) }
+  end
+
+  def run_task(name, *args, env: {})
+    with_env(env)
+    task = Rake::Task[name]
+    task.reenable
+    task.invoke(*args)
+  end
+
+  let(:description_file) { dir.join("description.txt").tap { |path| path.write("First paragraph.\n\nSecond paragraph.") } }
+
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
+    it "Reports a snag from the terminal and prints where it is" do
+      expect { run_task("snag:report", "The Save button does nothing", "recipes", env: { "DESCRIPTION_FILE" => description_file.to_s }) }
+        .to output(%r{\ASnag #\d+ reported: /snag/snags/\d+\n\z}).to_stdout
+
+      expect(Snag.last).to have_attributes(user: sam, source: "claude_code", app: "recipes", kind: "bug")
+    end
+
+    it "Plans the ToDo import without saving, then applies it, writing plan.json and log.json" do
+      todos = dir.join("Docket_ToDos.md").tap { |path| path.write("- [ ] One.\n- [ ] Two.\n") }
+      plan = dir.join("work/plan.json")
+      log = dir.join("work/log.json")
+
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s, "DRY_RUN" => "1", "OUT" => plan.to_s }) }
+        .to output(/create 2/).to_stdout
+      expect(Snag.count).to eq(0)
+      expect(JSON.parse(plan.read)["rows"].size).to eq(2)
+
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s, "OUT" => log.to_s }) }
+        .to output(/created 2/).to_stdout
+      expect(Snag.source_todo_file.count).to eq(2)
+      expect(JSON.parse(log.read)["rows"].map { |row| row["snag_id"] }).to eq(Snag.order(:id).ids)
+    end
+  end
+
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
+    it "Says why and exits with a failure when the reporter email is unknown, saving nothing" do
+      expect {
+        run_task("snag:report", "Broken", "recipes",
+                 env: { "DESCRIPTION_FILE" => description_file.to_s, "REPORTER_EMAIL" => "nobody@example.com" })
+      }.to raise_error(SystemExit) { |exit| expect(exit.success?).to be(false) }
+        .and output(/No user with the email nobody@example.com/).to_stderr
+      expect(Snag.count).to eq(0)
+    end
+
+    it "Exits with a failure when the description file is missing" do
+      expect { run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => dir.join("none.txt").to_s }) }
+        .to raise_error(SystemExit) { |exit| expect(exit.success?).to be(false) }
+        .and output(/DESCRIPTION_FILE/).to_stderr
+    end
+  end
+
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Takes the Type from the task and keeps the description's paragraphs" do
+      expect {
+        run_task("snag:report", "Add a print view", "core", "new_feature", env: { "DESCRIPTION_FILE" => description_file.to_s })
+      }.to output(/reported/).to_stdout
+
+      snag = Snag.last
+      expect(snag.kind).to eq("new_feature")
+      expect(snag.description.to_plain_text).to include("First paragraph.", "Second paragraph.")
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    it "Stops the import with the item named when one can't become a snag" do
+      todos = dir.join("Snag_ToDos.md").tap { |path| path.write("- [ ] Fine.\n- [ ] **``**\n") }
+
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s }) }
+        .to raise_error(SystemExit)
+        .and output(/Snag_ToDos\.md line 2/).to_stderr
+      expect(Snag.count).to eq(0)
+    end
+  end
+end
