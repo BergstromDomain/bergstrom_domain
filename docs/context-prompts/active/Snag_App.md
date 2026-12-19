@@ -158,7 +158,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Entry points: Snag's left nav ACTIONS › Report A Snag (signed in), and a button on the landing page
   (signed in; Gary sees "Sign in to report a snag").
 
-**Built 2026-12-19 on `feature/snag-report`:**
+**Done 2026-12-19 (PR #181).** Built on `feature/snag-report`:
 * `snags` table (migration `20261218231138`), `Snag` model with `has_rich_text :description`; enums use
   prefixes (`status_new?`, `priority_medium?`, `source_user?`) because `new` and `user` clash with Rails
   methods. A user can't be removed while they have snags (`restrict`).
