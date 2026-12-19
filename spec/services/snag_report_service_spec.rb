@@ -48,6 +48,12 @@ RSpec.describe SnagReportService do
       sam.destroy!
 
       expect { report }.to raise_error(SnagReportService::Error, /No reporter/)
+      expect(Snag.count).to eq(0)
+    end
+
+    it "Refuses a Type it doesn't know" do
+      expect { report(kind: "feature") }.to raise_error(SnagReportService::Error, /Type is not included in the list/)
+      expect(Snag.count).to eq(0)
     end
 
     it "Refuses a reporter email nobody has" do
@@ -60,7 +66,7 @@ RSpec.describe SnagReportService do
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
     it "Uses the reporter email when given" do
-      expect(report(reporter_email: adam.email_address).user).to eq(adam)
+      expect(report(reporter_email: " #{adam.email_address.upcase} ").user).to eq(adam)
     end
 
     it "Takes the Type and keeps the description's paragraphs" do
@@ -74,6 +80,12 @@ RSpec.describe SnagReportService do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Takes the first System Admin when there are several" do
+      create(:user, :system_admin)
+
+      expect(report.user).to eq(sam)
+    end
+
     it "Refuses a Summary over 120 characters rather than cutting it" do
       expect { report(summary: "a" * 121) }
         .to raise_error(SnagReportService::Error, /Summary is too long/)

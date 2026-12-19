@@ -53,6 +53,9 @@ RSpec.describe SnagTodoImportService do
       snags = Snag.order(:id).to_a
       expect(snags.size).to eq(4)
       expect(snags.map(&:source).uniq).to eq([ "todo_file" ])
+      expect(snags.map { |snag| [ snag.app, snag.kind, snag.priority ] }).to eq([
+        %w[blog_posts other medium], %w[blog_posts bug medium], %w[blog_posts bug high], %w[blog_posts bug low]
+      ])
       expect(snags.map(&:user).uniq).to eq([ sam ])
       expect(log.map { |row| row[:snag_id] }).to eq(snags.map(&:id))
       expect(snags.second.description.to_plain_text).to include("Fix: refuse it.", "Imported from Chronicle_ToDos.md")
@@ -70,8 +73,46 @@ RSpec.describe SnagTodoImportService do
     it "Skips items already imported, so a second run adds nothing" do
       service(chronicle).apply!
 
-      expect(service(chronicle).plan.map { |row| row[:decision] }.uniq).to eq([ "skip" ])
+      rows = service(chronicle).plan
+      expect(rows.map { |row| row[:decision] }.uniq).to eq([ "skip" ])
+      expect(rows.first[:reason]).to eq("already imported as Snag ##{Snag.order(:id).first.id}")
       expect { service(chronicle).apply! }.not_to change(Snag, :count)
+    end
+
+    it "Refuses a checkbox line it can't read instead of dropping it" do
+      file = write("Snag_ToDos.md", <<~MD)
+        - [ ] Readable.
+        * [ ] Star bullet.
+        1. [ ] Numbered.
+        - Plain bullet
+          - [ ] Under a plain bullet.
+        - [x] Done.
+          - [ ] Under a done item.
+      MD
+
+      rows = service(file).plan
+      expect(rows.map { |row| [ row[:line], row[:decision] ] })
+        .to eq([ [ 1, "create" ], [ 2, "refuse" ], [ 3, "refuse" ], [ 5, "refuse" ], [ 7, "refuse" ] ])
+      expect(rows.second[:reason]).to include("can't read")
+    end
+
+    it "Refuses a file it has no app for, rather than guessing Core" do
+      file = write("Gallery_ToDos.md", "- [ ] Albums.\n")
+
+      expect(service(file).plan.first).to include(decision: "refuse", reason: "no app for the file Gallery_ToDos.md")
+    end
+
+    it "Names every item that can't become a snag when it refuses to apply" do
+      file = write("Snag_ToDos.md", "- [ ] **``**\n* [ ] Star bullet.\n")
+
+      expect { service(file).apply! }.to raise_error(SnagTodoImportService::Error, /line 1: .*; Snag_ToDos\.md line 2: /)
+      expect(Snag.count).to eq(0)
+    end
+
+    it "Refuses to plan when there is no reporter" do
+      sam.destroy!
+
+      expect { service(chronicle).plan }.to raise_error(SnagReportService::Error, /No reporter/)
     end
 
     it "Saves nothing when one item can't become a snag, and names the file and line" do
@@ -113,17 +154,37 @@ RSpec.describe SnagTodoImportService do
         - [ ] [2] Five.
         - [ ] LOW Six.
         - [ ] [5] / MEDIUM Seven.
+        - [ ] [10] Eight.
+        - [ ] [8] Nine.
+        - [ ] [7] Ten.
+        - [ ] [4] Eleven.
       MD
 
       expect(service(file).plan.map { |row| row[:priority] })
-        .to eq(%w[critical critical high medium low low medium])
-      expect(service(file).plan.map { |row| row[:summary] }.last).to eq("Seven.")
+        .to eq(%w[critical critical high medium low low medium high high medium low])
+      expect(service(file).plan.map { |row| row[:summary] }[6]).to eq("Seven.")
     end
 
     it "Strips Markdown marks and the severity tag from the Summary" do
       file = write("Snag_ToDos.md", "- [ ] MEDIUM `app/x.rb:8` (as of abc): **Something** breaks. Fix: mend it.\n")
 
       expect(service(file).plan.first[:summary]).to eq("app/x.rb:8 (as of abc): Something breaks.")
+    end
+
+    it "Makes one snag of the same item written twice in one run" do
+      file = write("Snag_ToDos.md", "- [ ] The same finding.\n- [ ] The same finding.\n")
+
+      rows = service(file).plan
+      expect(rows.map { |row| row[:decision] }).to eq(%w[create skip])
+      expect(rows.last[:reason]).to eq("same as Snag_ToDos.md line 1")
+    end
+
+    it "Ends an item at a blank line" do
+      file = write("Docket_ToDos.md", "- [ ] One.\n\n  indented after a blank line\n")
+
+      rows = service(file).plan
+      expect(rows.size).to eq(1)
+      expect(rows.first[:description]).not_to include("indented after a blank line")
     end
 
     it "Plans nothing for a file with no open items" do

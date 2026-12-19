@@ -38,12 +38,17 @@ namespace :snag do
     else
       puts "created #{counts.fetch('create', 0)}, skipped #{counts.fetch('skip', 0)}"
     end
+    rows.select { |row| row[:decision] == "skip" }.each { |row| puts "  skipped #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
 
     if ENV["OUT"].present?
-      out = Pathname(ENV["OUT"])
-      out.dirname.mkpath
-      out.write(JSON.pretty_generate(dry_run: dry_run, written_at: Time.current.iso8601, rows: rows))
-      puts "Wrote #{out}"
+      begin
+        out = Pathname(ENV["OUT"])
+        out.dirname.mkpath
+        out.write(JSON.pretty_generate(dry_run: dry_run, written_at: Time.current.iso8601, rows: rows))
+        puts "Wrote #{out}"
+      rescue SystemCallError => e
+        abort "#{dry_run ? 'Planned' : "#{counts.fetch('create', 0)} snags saved"}, but OUT could not be written: #{e.message}"
+      end
     end
   end
 end

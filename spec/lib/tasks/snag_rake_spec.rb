@@ -12,9 +12,12 @@ RSpec.describe "rake snag" do
   before(:all) { Rails.application.load_tasks unless Rake::Task.task_defined?("snag:report") }
   after { FileUtils.rm_rf(dir) }
 
+  TASK_ENV = %w[DESCRIPTION_FILE REPORTER_EMAIL FILES DRY_RUN OUT].freeze
+
+  # Every key the tasks read is stubbed (nil unless given), so a developer's shell can't change the result.
   def with_env(env)
     allow(ENV).to receive(:[]).and_call_original
-    env.each { |key, value| allow(ENV).to receive(:[]).with(key).and_return(value) }
+    TASK_ENV.each { |key| allow(ENV).to receive(:[]).with(key).and_return(env[key]) }
   end
 
   def run_task(name, *args, env: {})
@@ -63,6 +66,15 @@ RSpec.describe "rake snag" do
       expect(Snag.count).to eq(0)
     end
 
+    it "Stops the import with the item named when one can't become a snag, saving nothing" do
+      todos = dir.join("Snag_ToDos.md").tap { |path| path.write("- [ ] Fine.\n- [ ] **``**\n") }
+
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s }) }
+        .to raise_error(SystemExit) { |exit| expect(exit.success?).to be(false) }
+        .and output(/Snag_ToDos\.md line 2/).to_stderr
+      expect(Snag.count).to eq(0)
+    end
+
     it "Exits with a failure when the description file is missing" do
       expect { run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => dir.join("none.txt").to_s }) }
         .to raise_error(SystemExit) { |exit| expect(exit.success?).to be(false) }
@@ -85,13 +97,11 @@ RSpec.describe "rake snag" do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Stops the import with the item named when one can't become a snag" do
-      todos = dir.join("Snag_ToDos.md").tap { |path| path.write("- [ ] Fine.\n- [ ] **``**\n") }
+    it "Says there is nothing to import when no file has an open item" do
+      todos = dir.join("Docket_ToDos.md").tap { |path| path.write("# Docket ToDos\n") }
 
-      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s }) }
-        .to raise_error(SystemExit)
-        .and output(/Snag_ToDos\.md line 2/).to_stderr
-      expect(Snag.count).to eq(0)
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s, "DRY_RUN" => "1" }) }
+        .to output("nothing to import\n").to_stdout
     end
   end
 end

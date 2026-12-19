@@ -11,8 +11,8 @@
 class SnagReportService
   class Error < StandardError; end
 
-  def self.call(summary:, description:, app:, kind: "bug", reporter_email: nil, source: :claude_code)
-    snag = reporter(reporter_email).snags.new(summary: summary, app: app, kind: kind, source: source,
+  def self.call(summary:, description:, app:, kind: "bug", reporter_email: nil, source: :claude_code, priority: "medium")
+    snag = reporter(reporter_email).snags.new(summary: summary, app: app, kind: kind, source: source, priority: priority,
                                                description: description_html(description))
     raise Error, snag.errors.full_messages.to_sentence unless snag.save
 

@@ -811,8 +811,8 @@ reach them before still reaches (Blocks 1–2); the two rake tasks have no web p
 white background, dark mode) is a manual check.
 
 ### Assumptions
-- The import's fixtures live under `spec/fixtures/files/todos/`, not the real ToDo files, so the specs don't
-  change when the files do.
+- The import's specs write their own ToDo files to a temporary folder, never the real ones, so the specs
+  don't change when the files do.
 - The real import (108 open items today) is run after the merge, per the data-import skill, and its plan
   goes to Nik before `apply`.
 
