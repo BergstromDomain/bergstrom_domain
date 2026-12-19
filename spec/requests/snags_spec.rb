@@ -143,6 +143,36 @@ RSpec.describe "Snags", type: :request do
         expect(snag.reload.summary).to eq("The Save button does nothing")
       end
 
+      it "Hides another user's snag from a content creator's Edit and Update too (404)" do
+        sign_in_as(charlie)
+        get edit_snag_snag_path(snag)
+        expect(response).to have_http_status(:not_found)
+
+        patch snag_snag_path(snag), params: edit_params
+        expect(response).to have_http_status(:not_found)
+        expect(snag.reload.summary).to eq("The Save button does nothing")
+      end
+
+      it "Refuses a content creator's edit of their own snag once it's Blocked" do
+        own = create(:snag, user: charlie, status: :blocked)
+        sign_in_as(charlie)
+        get edit_snag_snag_path(own)
+        expect(response).to redirect_to(snag_snag_path(own))
+
+        patch snag_snag_path(own), params: edit_params
+        expect(response).to redirect_to(snag_snag_path(own))
+        expect(flash[:alert]).to eq("Not authorised.")
+        expect(own.reload.summary).to eq("The Save button does nothing")
+      end
+
+      it "Refuses an unknown Type with the form and an error, not a crash" do
+        sign_in_as(uno)
+        patch snag_snag_path(snag), params: { snag: { kind: "urgent" } }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).to include("Type is not included in the list")
+        expect(snag.reload.kind).to eq("bug")
+      end
+
       it "Refuses the reporter's Edit page once the snag is In Progress" do
         snag.update!(status: :in_progress)
         sign_in_as(uno)
@@ -231,16 +261,22 @@ RSpec.describe "Snags", type: :request do
       sign_in_as(sam)
       expect { post snag_snags_path, params: snag_params }.to change(Snag, :count).by(1)
     end
+
     context "when an admin edits, or the reporter moves the snag (Block 2)" do
       let(:snag) { create(:snag, user: uno) }
 
-      it "Lets an admin and a system admin edit someone else's New snag, keeping Uno as the Reporter" do
-        [ adam, sam ].each do |user|
-          sign_in_as(user)
-          patch snag_snag_path(snag), params: { snag: { summary: "Edited by #{user.first_name}" } }
-          expect(response).to redirect_to(snag_snag_path(snag))
-          expect(snag.reload).to have_attributes(summary: "Edited by #{user.first_name}", user: uno)
-        end
+      it "Lets an admin edit someone else's New snag, keeping Uno as the Reporter" do
+        sign_in_as(adam)
+        patch snag_snag_path(snag), params: { snag: { summary: "Edited by an admin" } }
+        expect(response).to redirect_to(snag_snag_path(snag))
+        expect(snag.reload).to have_attributes(summary: "Edited by an admin", user: uno)
+      end
+
+      it "Lets a system admin edit someone else's New snag, keeping Uno as the Reporter" do
+        sign_in_as(sam)
+        patch snag_snag_path(snag), params: { snag: { summary: "Edited by a system admin" } }
+        expect(response).to redirect_to(snag_snag_path(snag))
+        expect(snag.reload).to have_attributes(summary: "Edited by a system admin", user: uno)
       end
 
       it "Lets an admin edit a snag that is In Progress" do
@@ -250,6 +286,8 @@ RSpec.describe "Snags", type: :request do
         expect(response).to have_http_status(:ok)
 
         patch snag_snag_path(snag), params: { snag: { summary: "Admin tidied the summary" } }
+        expect(response).to redirect_to(snag_snag_path(snag))
+        expect(flash[:success]).to eq("Snag ##{snag.id} has been successfully updated")
         expect(snag.reload).to have_attributes(summary: "Admin tidied the summary", status: "in_progress")
       end
 

@@ -3,7 +3,8 @@ require "rails_helper"
 
 # Snag Block 2: the reporter edits their own snag while it's New (Snag_App.md, Q-P1 and TEST DESIGN Block 2).
 RSpec.describe "Edit A Snag", type: :feature do
-  let(:uno) { create(:user) }
+  let(:uno)  { create(:user) }
+  let(:adam) { create(:user, :admin) }
   let(:snag) { create(:snag, user: uno, app: "recipes", kind: :bug) }
 
   # Trix is driven through its own API (see spec/features/snag/report_snag_spec.rb).
@@ -74,6 +75,19 @@ RSpec.describe "Edit A Snag", type: :feature do
       expect(page).to have_current_path(snag_snag_path(snag))
       expect(page).to have_selector("[data-testid='snag-summary']", text: "The Save button does nothing")
       expect(snag.reload.summary).to eq("The Save button does nothing")
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    it "Shows an admin the Edit button on someone else's In Progress snag, without the reporter's note" do
+      snag.update!(status: :in_progress)
+      sign_in_as(adam)
+      visit snag_snag_path(snag)
+
+      expect(page).to have_selector("[data-testid='snag-details']")
+      expect(page).to have_link("Edit", href: edit_snag_snag_path(snag))
+      expect(page).not_to have_selector("[data-testid='snag-edit-locked']")
     end
   end
 end

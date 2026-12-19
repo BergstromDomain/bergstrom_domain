@@ -126,8 +126,10 @@ RSpec.describe Snag, type: :model do
       expect(stubbed.to_toast_label).to eq("Snag ##{stubbed.id}")
     end
 
-    it "Refuses an unknown Type, Status or Priority value" do
-      expect { snag.kind = "urgent" }.to raise_error(ArgumentError)
+    it "Refuses an unknown Type as a validation error, and an unknown Status or Priority value" do
+      snag.kind = "urgent"
+      expect(snag).not_to be_valid
+      expect(snag.errors[:kind]).to include("is not included in the list")
       expect { snag.status = "urgent" }.to raise_error(ArgumentError)
       expect { snag.priority = "urgent" }.to raise_error(ArgumentError)
     end

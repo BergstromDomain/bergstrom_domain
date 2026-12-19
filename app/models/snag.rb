@@ -13,7 +13,7 @@ class Snag < ApplicationRecord
 
   has_rich_text :description
 
-  enum :kind,     { bug: "bug", new_feature: "new_feature", other: "other" }, default: :bug
+  enum :kind,     { bug: "bug", new_feature: "new_feature", other: "other" }, default: :bug, validate: true
   enum :status,   { new: "new", in_progress: "in_progress", blocked: "blocked", done: "done", wont_do: "wont_do" },
                   default: :new, prefix: :status
   enum :priority, { critical: "critical", high: "high", medium: "medium", low: "low" }, default: :medium, prefix: :priority

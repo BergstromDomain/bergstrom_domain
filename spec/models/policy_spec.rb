@@ -413,6 +413,16 @@ RSpec.describe Policy do
         expect(Policy.new(owner, snag).can_update?).to be false
         expect(Policy.new(nil, snag).can_update?).to be false
       end
+
+      it "Ignores a Snag override for updates: only New decides for the reporter" do
+        create(:app_permission, user: app_user, app_name: "snag", can_update: true)
+        snag.update!(status: "in_progress")
+        expect(Policy.new(app_user, snag).can_update?).to be false
+
+        AppPermission.find_by(user: app_user, app_name: "snag").update!(can_update: false)
+        snag.update!(status: "new")
+        expect(Policy.new(app_user, snag).can_update?).to be true
+      end
     end
 
     context "Role defaults, no override" do
