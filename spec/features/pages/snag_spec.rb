@@ -71,6 +71,13 @@ RSpec.describe "Snag", type: :feature do
         expect(page).not_to have_selector("[data-testid='left-nav-actions-h2']")
       end
     end
+
+    it "Doesn't show Gary the My Snags link" do
+      visit snag_path
+      expect(page).to have_selector("[data-testid='left-nav-snag-h3']")
+      expect(page).not_to have_link("My Snags")
+      expect(page).not_to have_link(href: mine_snag_snags_path)
+    end
   end
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
@@ -97,6 +104,14 @@ RSpec.describe "Snag", type: :feature do
       expect(page).to have_current_path(snag_path)
       expect(page).to have_selector("h1.page-title", text: "Snag")
       expect(page).to have_link("Sign In", href: new_session_path)
+    end
+
+    it "Shows the left nav's My Snags link to every signed-in user, admins included" do
+      [ uno, create(:user, :admin) ].each do |user|
+        sign_in_as(user)
+        visit snag_path
+        within("[data-testid='left-nav']") { expect(page).to have_link("My Snags", href: mine_snag_snags_path) }
+      end
     end
   end
 end

@@ -1,0 +1,79 @@
+# spec/features/snag/edit_snag_spec.rb
+require "rails_helper"
+
+# Snag Block 2: the reporter edits their own snag while it's New (Snag_App.md, Q-P1 and TEST DESIGN Block 2).
+RSpec.describe "Edit A Snag", type: :feature do
+  let(:uno) { create(:user) }
+  let(:snag) { create(:snag, user: uno, app: "recipes", kind: :bug) }
+
+  # Trix is driven through its own API (see spec/features/snag/report_snag_spec.rb).
+  def set_trix(selector, text)
+    field = find(selector, visible: true, wait: 10)
+    page.execute_script(<<~JS, field["id"], text)
+      const editor = document.getElementById(arguments[0]).editor
+      editor.setSelectedRange([0, editor.getDocument().toString().length])
+      editor.insertString(arguments[1])
+    JS
+    expect(page).to have_field(field["input"], type: :hidden, with: /#{Regexp.escape(text)}/, wait: 10)
+  end
+
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
+    it "Edits their own New snag and lands on its page with a toast", js: true do
+      sign_in_and_settle(uno)
+      visit snag_snag_path(snag)
+      js_click("snag-edit")
+      expect(page).to have_selector("h1.page-title", text: "Edit Snag ##{snag.id}", wait: 10)
+
+      fill_in "Summary", with: "Saving a recipe loses the photo"
+      set_trix("[data-testid='snag-description-field']", "The photo disappears after I press Save.")
+      select "Dossier", from: "App"
+      select "Other", from: "Type"
+      js_click("snag-update")
+
+      expect(page).to have_selector("[data-testid='flash-success']",
+                                    text: "Snag ##{snag.id} has been successfully updated", wait: 10)
+      expect(page).to have_current_path(snag_snag_path(snag))
+      within("[data-testid='snag-details']") do
+        expect(page).to have_selector("[data-testid='snag-summary']", text: "Saving a recipe loses the photo")
+        expect(page).to have_text("The photo disappears after I press Save.")
+        expect(page).to have_selector("[data-testid='snag-app']", text: "Dossier")
+        expect(page).to have_selector("[data-testid='snag-kind']", text: "Other")
+      end
+    end
+
+    it "Shows the Edit button on the reporter's New snag" do
+      sign_in_as(uno)
+      visit snag_snag_path(snag)
+      expect(page).to have_link("Edit", href: edit_snag_snag_path(snag))
+      expect(page).not_to have_selector("[data-testid='snag-edit-locked']")
+    end
+  end
+
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
+    it "Hides the Edit button once the snag isn't New, and says why" do
+      snag.update!(status: :done)
+      sign_in_as(uno)
+      visit snag_snag_path(snag)
+
+      expect(page).to have_selector("[data-testid='snag-details']")
+      expect(page).not_to have_link("Edit")
+      expect(page).to have_selector("[data-testid='snag-edit-locked']", text: "You can change a snag only while it's New.")
+    end
+  end
+
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Leaves the snag as it was when the reporter goes Back from Edit" do
+      sign_in_as(uno)
+      visit edit_snag_snag_path(snag)
+      fill_in "Summary", with: "Not saved"
+      click_link "Back"
+
+      expect(page).to have_current_path(snag_snag_path(snag))
+      expect(page).to have_selector("[data-testid='snag-summary']", text: "The Save button does nothing")
+      expect(snag.reload.summary).to eq("The Save button does nothing")
+    end
+  end
+end

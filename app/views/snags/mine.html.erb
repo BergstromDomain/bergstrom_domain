@@ -1,0 +1,50 @@
+<div class="page-header">
+  <div class="page-header__top">
+    <h1 class="page-title">My Snags</h1>
+  </div>
+  <p class="page-header__subtitle">The snags you've reported, newest first. Only you and the site's admins see them.</p>
+</div>
+
+<% if @snags.any? %>
+  <div class="data-table-wrapper">
+    <table class="data-table" data-testid="my-snags-table">
+      <colgroup>
+        <col style="width: 4.5rem;">
+        <col>
+        <col style="width: 9rem;">
+        <col style="width: 8rem;">
+        <col style="width: 8rem;">
+        <col style="width: 11rem;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Summary</th>
+          <th>App</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Reported</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @snags.each do |snag| %>
+          <tr data-testid="my-snag-row">
+            <td>#<%= snag.id %></td>
+            <td><%= link_to snag.summary, snag_snag_path(snag), class: "data-table__name-link" %></td>
+            <td><%= snag.app_label %></td>
+            <td><%= snag.kind_label %></td>
+            <td data-testid="my-snag-status"><%= snag.status_label %></td>
+            <td><%= l(snag.created_at.to_date, format: :long) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="empty-state" data-testid="my-snags-empty">
+    <p>You haven't reported any snags yet.</p>
+    <%= link_to new_snag_snag_path, class: "btn btn-primary" do %>
+      <%= lucide_icon("circle-plus", size: 16) %> Report A Snag
+    <% end %>
+  </div>
+<% end %>

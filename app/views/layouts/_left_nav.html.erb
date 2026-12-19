@@ -799,7 +799,7 @@
 
   <% elsif @left_nav_section == :snag %>
 
-    <%# ── Views (later blocks add the reports) ────────────────────────── %>
+    <%# ── Views (All Snags for admins comes in Block 3) ───────────────── %>
     <div class="left-nav-section<%= ' left-nav-section--collapsed' if left_nav_section_collapsed?('views') %>">
       <h2 class="left-nav-h2" data-testid="left-nav-views-h2">
         <%= lucide_icon("eye", size: 14) %> Views
@@ -811,6 +811,12 @@
       <%= link_to snag_path, class: "left-nav-link" do %>
         <%= lucide_icon("bug", size: 15) %>
         <span>Snag</span>
+      <% end %>
+      <% if current_user %>
+        <%= link_to mine_snag_snags_path, class: "left-nav-link" do %>
+          <%= lucide_icon("inbox", size: 15) %>
+          <span>My Snags</span>
+        <% end %>
       <% end %>
       </div>
     </div>
