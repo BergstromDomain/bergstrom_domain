@@ -618,6 +618,17 @@ RSpec.describe "Eager loading", type: :request do
 
       expect(response).to have_http_status(:ok)
     end
+
+    it "Loads a snag's comments, with each author and the replies, without N+1 queries" do
+      snag = create(:snag)
+      first = create(:comment, commentable: snag, user: snag.user, body: "It happens on my phone too.")
+      create(:comment, commentable: snag, user: adam, parent: first, body: "Which phone?")
+      create(:comment, commentable: snag, user: adam, body: "Fixed, please check.")
+
+      without_n_plus_one_queries { get snag_snag_path(snag) }
+
+      expect(response).to have_http_status(:ok)
+    end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────

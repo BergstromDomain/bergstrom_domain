@@ -42,15 +42,6 @@ RSpec.describe "Comment Blog Post", type: :feature do
     expect(page).to have_field(field["input"], type: :hidden, with: /#{Regexp.escape(text)}/, wait: 10)
   end
 
-  # `within(scope) { click_button(...) }` re-resolves `scope` and the button
-  # inside it right when the block runs — same class of staleness this file
-  # already works around for `find` right after a JS-driven reveal (see
-  # sign_in_and_settle/set_trix above): finding the exact scoped element
-  # directly, rather than through `within`, is what's proven reliable here.
-  def click_submit_within(scope_selector)
-    find("#{scope_selector} input[type='submit']", visible: true).click
-  end
-
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
     it "Posts a top-level comment and shows the correct count", js: true do
@@ -86,7 +77,7 @@ RSpec.describe "Comment Blog Post", type: :feature do
       find("[data-testid='reply-link-#{thread.id}']").click
       set_trix("[data-testid='reply-toggle-#{thread.id}'] [data-testid='comment-body-field']", "A reply!")
 
-      click_submit_within("[data-testid='reply-toggle-#{thread.id}']")
+      js_click("comment-submit-#{thread.id}")
 
       expect(page).to have_selector("[data-testid='comments-count']", text: "2 comments in 1 thread", wait: 10)
       expect(page).to have_selector("[data-testid='reply-#{thread.reload.replies.last.id}']")
@@ -180,7 +171,7 @@ RSpec.describe "Comment Blog Post", type: :feature do
         text: "Original text", wait: 10)
       set_trix("[data-testid='edit-toggle-#{comment.id}'] [data-testid='comment-body-field']", "Updated text")
 
-      click_submit_within("[data-testid='edit-toggle-#{comment.id}']")
+      js_click("comment-update-#{comment.id}")
 
       # Confirm the post-submit navigation has actually landed (the old
       # edit form is gone) before checking the new body text — a resource-

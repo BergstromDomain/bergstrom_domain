@@ -1,4 +1,4 @@
-<%# The comment threads under a Blog Post or Recipe. Locals: commentable. %>
+<%# The comment threads under a Blog Post, Recipe or Snag. Locals: commentable. %>
 <div class="show-panel" data-testid="comments-panel">
   <h2 class="show-panel__heading" data-testid="comments-count">
     <%= pluralize(commentable.comments_count, "comment") %> in
@@ -10,7 +10,7 @@
   <% end %>
 
   <div class="comments-list">
-    <% commentable.comments.threads_ordered.includes(:user, replies: :user).each do |thread| %>
+    <% commentable.comments.threads_ordered.includes(:user, :rich_text_body, replies: %i[user rich_text_body]).each do |thread| %>
       <%= render "comments/comment", comment: thread, commentable: commentable %>
       <% thread.replies.each do |reply| %>
         <%= render "comments/comment", comment: reply, commentable: commentable, reply: true %>

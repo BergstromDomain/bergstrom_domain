@@ -70,14 +70,14 @@ RSpec.describe "Edit A Snag", type: :feature do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
-    it "Hides the Edit button once the snag isn't New, and says why" do
+    it "Hides the Edit button once the snag isn't New, says why and points to the comments" do
       snag.update!(status: :done)
       sign_in_as(uno)
       visit snag_snag_path(snag)
 
       expect(page).to have_selector("[data-testid='snag-details']")
       expect(page).not_to have_link("Edit")
-      expect(page).to have_selector("[data-testid='snag-edit-locked']", text: "You can change a snag only while it's New.")
+      expect(page).to have_selector("[data-testid='snag-edit-locked']", text: "You can change a snag only while it's New. Add a comment below instead.")
     end
 
     it "Doesn't show the reporter Fixed In on their snag's page" do

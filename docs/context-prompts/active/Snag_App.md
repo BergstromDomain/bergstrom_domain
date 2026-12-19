@@ -198,7 +198,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Priority shown only in admin views.
 * **Blocks 1–3 make a usable first version (MVP).**
 
-**Built 2026-12-19 on `feature/snag-all-snags`** (Nik agreed the test design's proposals, "Build"):
+**Done 2026-12-19 (PR #183).** Built on `feature/snag-all-snags` (Nik agreed the test design's proposals, "Build"):
 * `/snag/snags` (`snags#index`), admins and sys admins only; anyone else is sent to My Snags with "Not
   authorised.". Left nav VIEWS › All Snags (`clipboard-list`) for admins.
 * Columns #, Summary, App, Type, Status, Priority, Reporter, Reported. Filters (Basic only, no SQL tab):
@@ -212,6 +212,16 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 ## Block 4: Comments (`Snag: feat:`)
 * Reuse `Comment` / `Commentable` and `comments/_form` (Trix): the reporter and admins talk on the snag.
 * `CommentsController`: find a Snag by id; Policy refuses everyone else.
+
+**Built 2026-12-20 on `feature/snag-comments`** (Nik agreed the test design, "Build"; Q-B7 Option B):
+* `snags.comments_count` (migration; `Comment`'s counter cache); `Snag` includes `Commentable`.
+* Route `POST /snag/snags/:snag_id/comments`; `resolve("Snag")` so `redirect_to snag` reaches the snag's
+  page; the comment form builds a Snag's URL itself (`[:snag, snag, :comments]`).
+* `CommentsController`: someone else's snag is a 404 (looked up among the user's own; admins any); no
+  comment on a snag is deleted, not even by an admin (Q-B7); a reply's parent must be on the same record,
+  else 404 (for Blog Posts and Recipes too).
+* The comments panel under the snag's details; the locked note adds "Add a comment below instead."; the
+  shared panel loads comment bodies with the comments (an N+1 on every commentable, found here).
 
 ## Block 5: Report from anywhere (`Main: feat:` for the footer, `Snag: feat:` for the form)
 * Footer link "Report A Snag" on every page (Q-B1), signed-in users only; it passes the current path,
@@ -524,6 +534,86 @@ at any status (Block 1); All Snags is guarded by "admin or sys admin" (`can_admi
 - No new Policy examples: admins' `can_update?` on a Snag is already tested; All Snags uses `can_administer?`.
 - No email to the reporter when the status changes (Phase 2, DEFERRED); the reporter sees it on My Snags.
 
+
+## Block 4: Comments
+
+### Scope
+Resource: Comment on a Snag (the existing `Comment` / `Commentable`, threads with flat replies, Trix body).
+Actions: **Create** (a comment or a reply), **List** (the comments panel on the snag's page), **Edit** (your
+own comment), **Delete** (see Q-B7). Who: the snag's reporter and the admins, nobody else. No new page: the
+panel goes under the snag's details, as on a Blog Post or Recipe.
+
+**What the build needs** (found reading the code):
+* `Comment` keeps a counter (`counter_cache: true`), so `snags` gets `comments_count integer NOT NULL
+  DEFAULT 0` (one migration; a constant default, safe on a table with rows).
+* Snag's routes live under `/snag` and the landing page is already called `snag`, so Rails' automatic URLs
+  for a Snag (`redirect_to @snag`, `[snag, :comments]`) point at the wrong place. Proposal: a `resolve
+  "Snag"` route and an explicit comments URL for the form, so `CommentsController` and the shared partials
+  work unchanged for Chronicle and Cookbook.
+
+**Proposals in this design** (say if any is wrong):
+* **Someone else's snag is a 404 for comments too**, as for the snag itself (Q-P2): `CommentsController`
+  looks a Snag up among the user's own (admins: any), so Ulrika can't tell from a refused comment that
+  snag #42 exists.
+* **Comments stay open on a closed snag** (Done, Won't Do): "it's still broken" belongs there.
+* **The reporter's "locked" note** on a snag that isn't New gains "Add a comment below instead."
+* **A reply's parent must be on the same snag**: today `resolve_parent` accepts any comment id, so a forged
+  reply could hang off a comment on another record. The fix (look the parent up on this record) also
+  applies to Blog Posts and Recipes.
+* No email when someone comments (Phase 2, with the status emails); no comment count on My Snags or All
+  Snags for now.
+
+### Persona × action matrix
+| Action | Gary | Uno (reporter) | Ulrika, Charlie (not the reporter) | Adam | Sam |
+|---|---|---|---|---|---|
+| See the comments on Uno's snag | sign in | ✔ | 404 (the snag's page already is) | ✔ | ✔ |
+| Comment or reply on Uno's snag | sign in | ✔ | 404, nothing saved | ✔ | ✔ |
+| Edit a comment | sign in | own comment | 404 (review: a redirect to the snag would show it exists) | own comment (admins may by URL, as today) | as Adam |
+| Delete a comment (Q-B7 default) | sign in | ✘, no Delete button | ✘ | ✘, no Delete button | ✘ |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Posts a comment on their own snag and sees it with their name | Uno | Uno's In Progress snag | its page › type in the comment box › Post | back on the snag's page; "1 comment in 1 thread"; Uno's name and the text | feature js · spec/features/snag/comment_snag_spec.rb |
+| H2 | Replies to the reporter on their snag | Adam | Uno's snag with Uno's comment | POST a reply (parent = Uno's comment) | saved as a reply by Adam; redirected to the snag's page | request · spec/requests/snag_comments_spec.rb |
+| H3 | Shows the reporter the admin's reply under their comment | Uno | Uno's comment, Adam's reply | visit the snag's page | the thread with Adam's reply under it, "2 comments in 1 thread" | feature · comment_snag_spec |
+| H4 | Comments on any snag | Sam | Uno's snag | POST a comment | saved; redirected to the snag's page | request · snag_comments_spec |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Sends Gary to sign in when he posts a comment | Gary | Uno's snag | POST a comment | redirected to sign in; no comment | request · snag_comments_spec |
+| N2 | Doesn't find someone else's snag for an app user's comment | Ulrika | Uno's snag | POST a comment | 404; no comment | request · snag_comments_spec |
+| N3 | Doesn't find someone else's snag for a content creator's comment | Charlie | Uno's snag | POST a comment | 404; no comment | request · snag_comments_spec |
+| N4 | Refuses an empty comment and says why | Uno | Uno's snag | POST a blank body | back on the snag's page, "Body can't be blank"; no comment | request · snag_comments_spec |
+| N5 | Refuses to let someone else edit the reporter's comment | Ulrika | Uno's comment on his snag | PATCH the comment | "Not authorised."; text unchanged | request · snag_comments_spec |
+| N6 | Never deletes a comment on a snag, not even the author's or an admin's (Q-B7) | Uno, then Adam (one example each) | Uno's comment | DELETE the comment | refused, "Not authorised."; comment kept | request · snag_comments_spec |
+| N7 | Shows no Delete button on a snag's comments (Q-B7) | Adam | Uno's comment | visit the snag's page | no Delete on it | feature · comment_snag_spec |
+| N8 | Doesn't hang a reply off a comment from another snag | Uno | Uno's snag; Sam's snag with Sam's comment | POST a reply to Uno's snag with Sam's comment as parent | refused (404) or saved as a top-level comment on Uno's snag, never a reply to Sam's | request · snag_comments_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Edits their own comment | Uno | Uno's comment | PATCH a new body | updated; back on the snag's page | request · snag_comments_spec |
+| A2 | Comments on their own closed snag | Uno | Uno's Done snag | POST a comment | saved | request · snag_comments_spec |
+| A3 | Points the reporter to the comments when the snag can't be edited | Uno | Uno's In Progress snag | visit its page | "You can change a snag only while it's New. Add a comment below instead." | feature · spec/features/snag/edit_snag_spec.rb |
+| A4 | Still lets Chronicle readers delete their own comment (Q-B7 is Snag only) | Charlie | Charlie's comment on a Blog Post | DELETE it | deleted, as today | request · snag_comments_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Shows an empty comments panel with the comment box on a snag with none | Uno | Uno's snag | visit its page | "0 comments in 0 threads" and the box | feature · comment_snag_spec |
+| E2 | Counts a snag's comments | — | a snag | add a comment and a reply | `comments_count` 2; a new snag starts at 0 | model · spec/models/snag_spec.rb |
+| E3 | Loads a snag's comments without N+1 queries | Adam | Uno's snag with comments from Uno and Adam, one reply | GET the snag's page | no Bullet warning | request · spec/requests/eager_loading_spec.rb |
+
+**Totals:** Happy 4 · Negative 8 · Alternative 4 · Edge 3 = **19**.
+
+### Assumptions
+- Pat Pending and Sue Suspended left out, as in Blocks 1–3.
+- No new Policy examples: who may read a Snag is already tested, and comments reuse it.
+- Reply-to-a-reply flattening, Trix formatting and the Edit/Reply toggles are already covered by the
+  Chronicle and Cookbook comment specs; not repeated here.
+
 ---
 
 # OPEN QUESTIONS
@@ -598,6 +688,15 @@ information goes in a comment, where he'll see it.
 A: Option A, only while New; after that, comments (Nik, 2026-12-19).
 
 ## Can wait
+
+**Q-B7. (Block 4) May a comment on a snag be deleted?**
+* **Option A:** as in Chronicle and Cookbook: the author or an admin deletes it.
+* **Option B:** nobody deletes one; the author can still edit theirs. The conversation stays as the
+  snag's history, like the snag itself ("nothing deleted").
+
+Default: **Option B**: it follows your rule that nothing in Snag is deleted.
+
+A: Option B (Nik, 2026-12-20). Nik agreed the rest of the Block 4 design ("Build").
 
 **Q-P2. (Block 2) A user opens someone else's snag by its URL.**
 * **Option A:** "Not authorised." and back to My Snags, like the rest of the site.

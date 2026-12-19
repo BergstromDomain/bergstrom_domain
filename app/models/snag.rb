@@ -3,8 +3,11 @@
 # A user's report of something wrong with the site, or something they'd like it to do. Seen only
 # by its reporter and the admins (no classification), and never deleted: a snag that won't be
 # fixed is closed as Won't Do. The Reporter, the date, Status (New) and Priority (Medium) are
-# set by the system; only admins change Status and Priority (Snag_App.md, Block 1).
+# set by the system; only admins change Status and Priority (Snag_App.md, Block 1). The reporter
+# and the admins talk on it in comments (Block 4), which are never deleted either.
 class Snag < ApplicationRecord
+  include Commentable
+
   SUMMARY_MAX_LENGTH = 120
   FIXED_IN_MAX_LENGTH = 100
   OPEN_STATUSES = %w[new in_progress blocked].freeze
