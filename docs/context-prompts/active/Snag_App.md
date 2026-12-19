@@ -213,7 +213,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Reuse `Comment` / `Commentable` and `comments/_form` (Trix): the reporter and admins talk on the snag.
 * `CommentsController`: find a Snag by id; Policy refuses everyone else.
 
-**Built 2026-12-20 on `feature/snag-comments`** (Nik agreed the test design, "Build"; Q-B7 Option B):
+**Done 2026-12-20 (PR #185).** Built on `feature/snag-comments` (Nik agreed the test design, "Build"; Q-B7 Option B):
 * `snags.comments_count` (migration; `Comment`'s counter cache); `Snag` includes `Commentable`.
 * Route `POST /snag/snags/:snag_id/comments`; `resolve("Snag")` so `redirect_to snag` reaches the snag's
   page; the comment form builds a Snag's URL itself (`[:snag, snag, :comments]`).
@@ -222,6 +222,9 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
   else 404 (for Blog Posts and Recipes too).
 * The comments panel under the snag's details; the locked note adds "Add a comment below instead."; the
   shared panel loads comment bodies with the comments (an N+1 on every commentable, found here).
+* Review round 1: editing or deleting someone else's snag comment is a 404 too (a redirect to the snag
+  would show it exists); a reply to a deleted comment says so; no comment param is a 400; comment submit
+  buttons have test ids (`comment-submit-<parent|top>`, `comment-update-<id>`).
 
 ## Block 5: Report from anywhere (`Main: feat:` for the footer, `Snag: feat:` for the form)
 * Footer link "Report A Snag" on every page (Q-B1), signed-in users only; it passes the current path,
