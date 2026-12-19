@@ -1,33 +1,34 @@
-# Intent: Snag Block 3 (All Snags, for admins)
+# Intent: Home page redesign (logo, tab icon, app cards, 3D carousel)
 
 * **Updated:** 2026-12-19
-* **Plan doc:** `docs/context-prompts/active/Snag_App.md` (TEST DESIGN, Block 3)
-* **Branch:** `feature/snag-all-snags`. The home page redesign continues on
-  `feature/main-professional-coming-soon` (its own intent there).
+* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Feature_Home_Page.md`
+  (mockup: `docs/design/home-page/Home_Page_Mockup.html`)
+* **Branch:** Block 1 merged PR #178; Docket and Snag Block 0 PRs #179, #180; Block 2 on
+  `feature/main-professional-coming-soon` (2026-12-19)
 
 ## Goal
-Admins see every snag in All Snags, filter it by Status, App, Type, Priority and Reporter, sort it, and set a
-snag's Status, Priority and Fixed In.
+The home page introduces Nik and every app in the Personal and Professional styles, the top bar's Home
+link is the Mountain Stream logo, and the browser tab shows it too.
 
 ## Why now
-* Nik wants the site's ToDos and defects tracked in Snag while the site is being built; Blocks 1-3 make
-  the first usable version.
+* Nik's redesign (`tmp/bergstrom_home_page.zip`) was waiting for the Personal and Professional split
+  (PRs #175–#177); today's tab icon is a placeholder red circle.
 
 ## In scope
-* Block 3: `/snag/snags` (All Snags, admins only, starts at the open snags), filters and sortable headings,
-  the admin edit fields (Status, Priority, Fixed In), Fixed In on the page for admins, Back to All Snags.
+* Block 1: Mountain Stream logo (Swedish colours) as the Home link, logo only; tab icon.
+* Block 2: `AppCatalog::UPCOMING` (planned Personal and Professional apps) with a rule spec; 960×540 app thumbnails.
+* Block 3: the new home page: hero, dark Professional band, 3D carousel (Q-B10), Join band; Gary's guide.
 
 ## Out of scope
-* Comments (4), the footer link (5), Claude Code and ToDo import (6), emails on status change (Phase 2),
-  paging.
+* Phone home-screen icon, web app manifest, reading plan docs at runtime, any app's own pages.
 
 ## Done when
-* The 28 cases in TEST DESIGN, Block 3 pass: Adam filters and sorts All Snags and sets a status; Uno and
-  Charlie are refused All Snags; a reporter's forged Status is ignored.
-* All CI green; Nik has used All Snags in the browser. Blocks 1-3 make Snag's first usable version.
+* Every page's top bar shows the logo linking to `/` with `aria-label="Home"`, and `<head>` links the new
+  icon (top nav and request specs).
+* Gary sees every built app with its tag line, and the Coming Soon apps from `AppCatalog::UPCOMING` (home spec).
+* All CI green; Nik has checked the page at desktop and phone width, signed in and out.
 
 ## Constraints
-* **Permissions:** All Snags = admins and sys admins only; Status, Priority, Fixed In = admins only;
-  update = reporter while New, admins always (`Policy#can_update?`, unchanged); nobody deletes.
-* **Data:** no migration.
-* **Privacy:** a snag is never public: reporter and admins only.
+* **Permissions:** none change; `pages#home` stays public.
+* **Data:** no data changes, no migration.
+* **Privacy:** Nik's own photos (climbing, portrait) go on a public page by his choice.
