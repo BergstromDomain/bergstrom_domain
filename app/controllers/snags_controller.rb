@@ -87,7 +87,8 @@ class SnagsController < ApplicationController
 
   def snag_params
     fields = %i[summary description app kind]
-    fields += %i[status priority fixed_in] if current_user.can_administer?
+    # A new snag always starts New and Medium (Block 1), even an admin's: the admin fields are for edits.
+    fields += %i[status priority fixed_in] if action_name == "update" && current_user.can_administer?
     params.expect(snag: fields)
   end
 end

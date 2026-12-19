@@ -43,7 +43,8 @@ class Snag < ApplicationRecord
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
   # All Snags (Block 3). Status starts at the open ones (New, In Progress, Blocked); "all" shows every
-  # status. A value that isn't a known one is ignored, so a hand-made URL can't break the page.
+  # status. A value that isn't a known one (or a Reporter with no snags) is ignored, so a hand-made URL
+  # can't break the page or filter on something the dropdowns can't show.
   def self.filtered(status: nil, app: nil, kind: nil, priority: nil, user_id: nil)
     scope = all
     scope = if status == "all" then scope
@@ -53,12 +54,13 @@ class Snag < ApplicationRecord
     scope = scope.where(app: app) if app_keys.include?(app)
     scope = scope.where(kind: kind) if kinds.key?(kind)
     scope = scope.where(priority: priority) if priorities.key?(priority)
-    scope = scope.where(user_id: user_id) if user_id.to_s.match?(/\A\d+\z/)
+    scope = scope.where(user_id: user_id) if user_id.to_s.match?(/\A\d+\z/) && exists?(user_id: user_id)
     scope
   end
 
   # Status sorts in workflow order, Priority from Critical down, App by its name (Core last); ties are
-  # broken newest first. Unknown columns fall back to the date.
+  # broken newest first. Unknown columns fall back to the date; a stored value no longer in its list
+  # (an app that was retired) ranks after all the known ones.
   def self.sorted_by(column, direction)
     dir = direction == "asc" ? "ASC" : "DESC"
     order_sql =
@@ -74,7 +76,7 @@ class Snag < ApplicationRecord
 
   def self.rank_sql(column, values)
     whens = values.each_with_index.map { |value, index| "WHEN #{connection.quote(value)} THEN #{index}" }
-    "CASE snags.#{column} #{whens.join(' ')} END"
+    "CASE snags.#{column} #{whens.join(' ')} ELSE #{values.size} END"
   end
   private_class_method :rank_sql
 

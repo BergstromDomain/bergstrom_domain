@@ -286,6 +286,45 @@ RSpec.describe "Snags", type: :request do
         expect(snag.reload.status).to eq("new")
       end
 
+      it "Refuses an unknown Priority from the admin form, with the form again" do
+        sign_in_as(adam)
+        patch snag_snag_path(snag), params: { snag: { priority: "urgent" } }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).to include("Priority is not included in the list")
+        expect(snag.reload.priority).to eq("medium")
+      end
+
+      it "Refuses a Fixed In over 100 characters from the admin form, marking the field" do
+        sign_in_as(adam)
+        patch snag_snag_path(snag), params: { snag: { fixed_in: "a" * 101 } }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).to include("Fixed in is too long")
+        expect(Nokogiri::HTML(response.body).at_css("input[name='snag[fixed_in]']")["class"]).to include("form-control--error")
+        expect(snag.reload.fixed_in).to be_nil
+      end
+
+      it "Ignores Status, Priority and Fixed In when an admin reports a new snag" do
+        sign_in_as(adam)
+        post snag_snags_path, params: { snag: snag_params[:snag].merge(status: "done", priority: "critical", fixed_in: "#1") }
+        expect(Snag.last).to have_attributes(user: adam, status: "new", priority: "medium", fixed_in: nil)
+      end
+
+      it "Ignores Status, Priority and Fixed In sent by a content creator on their own snag" do
+        own = create(:snag, user: charlie)
+        sign_in_as(charlie)
+        patch snag_snag_path(own), params: { snag: { summary: "Charlie's new summary", status: "done",
+                                                     priority: "critical", fixed_in: "#1" } }
+        expect(own.reload).to have_attributes(summary: "Charlie's new summary", status: "new",
+                                              priority: "medium", fixed_in: nil)
+      end
+
+      it "Ignores a Reporter filter for someone who has reported nothing, rather than showing an empty list" do
+        create(:snag, summary: "An open snag")
+        sign_in_as(adam)
+        get snag_snags_path(user_id: ulrika.id)
+        expect(summaries_in_order(response.body)).to eq([ "An open snag" ])
+      end
+
       it "Never changes the Reporter or the Reported date from the admin form" do
         reported_at = snag.created_at
         sign_in_as(adam)
@@ -408,12 +447,13 @@ RSpec.describe "Snags", type: :request do
       end
 
       it "Clears Fixed In by saving it empty" do
-        snag = create(:snag, fixed_in: "#183")
+        snag = create(:snag, fixed_in: "PR-XYZ")
         sign_in_as(adam)
         patch snag_snag_path(snag), params: { snag: { fixed_in: "" } }
         expect(snag.reload.fixed_in).to be_nil
         follow_redirect!
-        expect(response.body).not_to include("#183")
+        expect(response.body).not_to include("PR-XYZ")
+        expect(Nokogiri::HTML(response.body).at_css("[data-testid='snag-fixed-in']").text.strip).to eq("—")
       end
 
       it "Lets an admin re-open a Done snag, which the reporter may then edit again" do

@@ -178,6 +178,9 @@ RSpec.describe Snag, type: :model do
       expect(Snag.sorted_by("app", "asc")).to eq([ critical, low, medium_b, medium_a ])
       expect(Snag.sorted_by("reported", "asc")).to eq([ low, critical, medium_a, medium_b ])
       expect(Snag.sorted_by("number", "desc")).to eq([ medium_b, medium_a, critical, low ])
+
+      low.update_column(:app, "retired_app")
+      expect(Snag.sorted_by("app", "asc").last).to eq(low)
     end
 
     it "Filters to the open snags by default, and ignores unknown filter values" do

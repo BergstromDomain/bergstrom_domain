@@ -57,6 +57,25 @@ RSpec.describe "All Snags", type: :feature do
       expect(rows.size).to eq(1)
       expect(page).to have_link("The one")
     end
+
+    it "Sorts by clicking the Priority heading, then back, keeping the filters" do
+      create(:snag, summary: "Blocked low", status: :blocked, priority: :low)
+      create(:snag, summary: "Blocked critical", status: :blocked, priority: :critical)
+      create(:snag, summary: "New high", status: :new, priority: :high)
+      sign_in_as(adam)
+      visit snag_snags_path
+      select "Blocked", from: "Status"
+      click_button "Apply Filters"
+
+      click_link "Priority"
+      expect(page).to have_link("Priority ▲")
+      expect(all("[data-testid='all-snag-summary']").map(&:text)).to eq([ "Blocked critical", "Blocked low" ])
+      expect(page).to have_select("Status", selected: "Blocked")
+
+      click_link "Priority ▲"
+      expect(page).to have_link("Priority ▼")
+      expect(all("[data-testid='all-snag-summary']").map(&:text)).to eq([ "Blocked low", "Blocked critical" ])
+    end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
@@ -96,6 +115,19 @@ RSpec.describe "All Snags", type: :feature do
       expect(page).to have_current_path(snag_snag_path(snag))
       click_link "Back"
       expect(page).to have_current_path(snag_snags_path)
+    end
+
+    it "Keeps the sort when filters are applied" do
+      create(:snag, summary: "Low bug", priority: :low, kind: :bug)
+      create(:snag, summary: "Critical bug", priority: :critical, kind: :bug)
+      create(:snag, summary: "A wish", priority: :high, kind: :new_feature)
+      sign_in_as(adam)
+      visit snag_snags_path
+      click_link "Priority"
+
+      select "Bug", from: "Type"
+      click_button "Apply Filters"
+      expect(all("[data-testid='all-snag-summary']").map(&:text)).to eq([ "Critical bug", "Low bug" ])
     end
   end
 

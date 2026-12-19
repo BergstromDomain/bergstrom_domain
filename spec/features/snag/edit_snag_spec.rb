@@ -81,13 +81,14 @@ RSpec.describe "Edit A Snag", type: :feature do
     end
 
     it "Doesn't show the reporter Fixed In on their snag's page" do
-      snag.update!(status: :done, fixed_in: "#183")
+      snag.update!(status: :done, fixed_in: "PR-XYZ")
       sign_in_as(uno)
       visit snag_snag_path(snag)
 
       expect(page).to have_selector("[data-testid='snag-status']", text: "Done")
       expect(page).not_to have_text("Fixed In")
-      expect(page).not_to have_text("#183")
+      expect(page).not_to have_text("PR-XYZ")
+      expect(page).not_to have_selector("[data-testid='snag-fixed-in']")
     end
   end
 

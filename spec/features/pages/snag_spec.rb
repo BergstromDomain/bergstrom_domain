@@ -55,6 +55,12 @@ RSpec.describe "Snag", type: :feature do
       visit snag_path
       within("[data-testid='left-nav']") { expect(page).to have_link("All Snags", href: snag_snags_path) }
     end
+
+    it "Shows the All Snags link to a system admin" do
+      sign_in_as(create(:user, :system_admin))
+      visit snag_path
+      within("[data-testid='left-nav']") { expect(page).to have_link("All Snags", href: snag_snags_path) }
+    end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
