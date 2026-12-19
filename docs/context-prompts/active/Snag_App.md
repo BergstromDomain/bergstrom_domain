@@ -232,7 +232,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
   `AppCatalog` key; Core when it isn't an app page).
 * A link on the home page (with home page Block 3).
 
-**Built 2026-12-20 on `feature/snag-report-anywhere`** (Nik agreed the test design, "Build"):
+**Done 2026-12-20 (PR #186).** Built on `feature/snag-report-anywhere` (Nik agreed the test design, "Build"):
 * `Snag.app_for_path`: the path's route → controller → app (`APP_FOR_PAGE`, `APP_FOR_CONTROLLER`,
   `dossier/*`); Core otherwise. `Snag.local_path` + `normalizes :page_url`: a path on this site only, no
   query string or fragment, max 500 (`PAGE_URL_MAX_LENGTH`).
@@ -243,8 +243,18 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Found in the build: the form's hidden field shows the value as given, not the normalized one, so `new`
   cleans `from` itself before building the snag.
 * The home page link waits for home page Block 3.
+* Review round 1: the snag's page links Page only if it is still a local path (`Snag.local_path` in the
+  view); specs for every landing page and an app table that names only routed controllers.
 
 ## Block 6: Snags from Claude Code and the ToDo files (`Snag: feat:`)
+* **Change (Nik, 2026-12-20, from manual testing of Block 5; `tmp/screenshots/DescriptionField.png`):** the
+  Description box is still not obvious as the place to type. Give the editor a visible border and a white
+  background. Found with it: the toolbar shows as plain text buttons ("Bold", "Italic"…) instead of icons,
+  because the Snag form never loads Trix's stylesheet (`stylesheet_link_tag "actiontext"`, which
+  `comments/_form.html.erb` loads through `content_for :head`). Load it on the Snag form (or once in the
+  layout for every Trix editor), then style `.snag-description trix-editor` (border, white background,
+  padding) in `application.css`. Spec: the form page links the actiontext stylesheet. Check the edit form,
+  the comment box under a snag, and dark mode.
 * A rake task, e.g. `bin/rails "snag:report[Summary,App,Type]"` with the description from a file, for
   Claude Code in the terminal, with `source: claude_code` (Q-B4, Q-B5).
 * An import of today's `docs/context-prompts/active/*_ToDos.md` lines (one snag per `- [ ]` line), run
