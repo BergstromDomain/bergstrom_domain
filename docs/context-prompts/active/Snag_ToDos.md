@@ -15,3 +15,8 @@ Open to-dos for the Snag app: review findings not fixed, and anything to remembe
 ## Review findings not fixed: feature/snag-my-snags (2026-12-19)
 - [ ] MEDIUM `app/controllers/snags_controller.rb:58` (as of 39983b3): a reporter refused because their snag isn't New gets the site's usual "Not authorised.", which sounds wrong to the person who reported it; the page they land on does say "You can change a snag only while it's New.". Fix (if wanted): give the reporter that sentence as the alert and keep "Not authorised." for others. Kept as the site's convention for now. (silent-failure-hunter)
 - [ ] [6 structure] `spec/features/snag/edit_snag_spec.rb` (as of 39983b3): `set_trix` is copied from report_snag_spec.rb. Fix: move it to `spec/support/trix_helper.rb` and use it from both. (test-code-reviewer)
+
+## Review findings not fixed: feature/snag-all-snags (2026-12-19)
+- [ ] [4] `app/views/snags/index.html.erb:84` (as of b8e1c86): when every snag is Done or Won't Do, the default All Snags view (Open, nothing chosen) says "No snags match these filters.". Fix: say "No open snags." when no filter was chosen, with an Edge Case in all_snags_spec. (pr-test-analyzer)
+- [ ] [3] `app/views/snags/_form.html.erb:32` (as of b8e1c86): nothing checks that an admin's Report A Snag form leaves out Status, Priority and Fixed In (the server ignores them on create, which is tested). Fix: a request example, GET new as Adam, no such fields. (pr-test-analyzer)
+- [ ] [2] `spec/models/snag_spec.rb:153` (as of b8e1c86): "Refuses a Fixed In over 100 characters" is in Edge Cases; the design has it as N7. Fix: move it to Negative Path. (pr-test-analyzer)
