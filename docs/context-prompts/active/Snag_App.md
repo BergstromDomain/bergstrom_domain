@@ -179,6 +179,18 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Edit own snag (Summary, Description, App, Type) while it's New (Q-P1); after that the Edit button is
   gone and the reporter comments instead; toast "Snag #42 updated".
 
+**Built 2026-12-19 on `feature/snag-my-snags`** (Nik agreed the test design's proposals, "Build"):
+* Routes `/snag/snags/mine` (`mine_snag_snags_path`), `/snag/snags/:id/edit` and `PATCH /snag/snags/:id`;
+  `/snag/snags` stays free for All Snags.
+* My Snags: #, Summary, App, Type, Status, Reported; newest first (`Snag.newest_first`, the number breaks
+  ties); empty state with Report A Snag; left nav VIEWS › My Snags (`inbox`) for signed-in users.
+* Edit shares the Report form (`snags/_form`); button Update Snag ("Updating…"); toast
+  "Snag #42 has been successfully updated" (Toastable's `toast_updated`). Admins use the same Edit on any
+  snag, any status, until Block 3 adds their fields.
+* A reporter's snag that isn't New: no Edit button, "You can change a snag only while it's New."; the Edit
+  URL redirects to the snag with "Not authorised.". Back on a snag goes to My Snags.
+* `Snag#status_label` spells Won't Do with its apostrophe (it showed "Wont Do" before).
+
 ## Block 3: All Snags, for admins (`Snag: feat:`)
 * `/snag/snags`: every snag, sortable by date, status, priority, app; filtered by status, app, type,
   priority, reporter (the site's existing Filter pattern).
@@ -325,6 +337,94 @@ in the Description (Q-D2).
 - Image upload (H6) is a request spec: Trix's attach button needs a real file dialog, which Capybara
   can't drive reliably. The feature spec only checks the editor has its attach button.
 - Routes (Proposal): `/snag/snags/new`, `/snag/snags/:id` (no slug). My Snags and All Snags come later.
+
+## Block 2: My Snags and editing your own
+
+### Scope
+Resource: Snag. Actions in this block: **List** (My Snags: the signed-in user's own snags) and **Edit**
+(edit, update: Summary, Description, App, Type). Show changes: an Edit button when the user may edit, and
+Back goes to My Snags. Not in this block: All Snags and the admin fields (Status, Priority, Fixed In: Block
+3), Comments (Block 4), Create (Block 1, unchanged), Delete (never). States: Status New (the reporter may
+edit) and every other status (the reporter may not). `Policy#can_update?` for a Snag already says "admins
+any time, the reporter only while New" (Block 1), so its Policy examples exist; this block only uses it.
+
+**Proposals in this design** (say if any is wrong):
+* Routes: `/snag/snags/mine` (My Snags, `mine_snag_snags_path`), `/snag/snags/:id/edit` and `PATCH
+  /snag/snags/:id`. `/snag/snags` itself stays free for All Snags in Block 3.
+* My Snags columns: **#**, **Summary** (links to the snag), **App**, **Type**, **Status**, **Reported**
+  (date); newest first. No Priority. An admin's My Snags shows only their own snags too: everyone's is All
+  Snags (Block 3).
+* Empty state: "You haven't reported any snags yet." with a Report A Snag button.
+* Edit uses the Report form's fields (one `_form` partial); its button is **Update Snag** (as Update
+  Recipe), disabled while saving ("Updating…"). Toast: Toastable's `toast_updated`, so the words are
+  "Snag #42 has been successfully updated", like every other edit on the site (the plan's "Snag #42
+  updated" was a shorthand).
+* Admins can already use this Edit on anyone's snag at any status (the Policy allows it); Block 3 adds
+  Status, Priority and Fixed In to their form.
+* When the reporter's snag is no longer New, its page has no Edit button and says "You can change a snag
+  only while it's New." Opening the Edit URL anyway: back to the snag's page with "Not authorised.".
+* A Snag AppPermission still only affects reporting (create), not editing your own: the Policy's Snag line
+  comes before the AppPermission check today.
+
+### Persona × action matrix
+| Action | Gary | Uno (reporter) | Ulrika, Charlie (not the reporter) | Adam | Sam |
+|---|---|---|---|---|---|
+| My Snags (link in left nav VIEWS) | link not shown; URL → sign in | ✔ own only | ✔ own only | ✔ own only | ✔ own only |
+| Edit / Update Uno's New snag | sign in | ✔ | 404 | ✔ | ✔ |
+| Edit / Update Uno's In Progress snag | sign in | "Not authorised.", unchanged | 404 | ✔ | ✔ |
+| Edit button on Uno's snag page | — | ✔ while New; then not shown, with the note | 404 | ✔ | ✔ |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Lists the user's own snags, newest first, with their App, Type, Status and date | Uno | 2 of Uno's snags, a day apart | left nav › My Snags | both rows, the newer first; #, Summary link, App, Type, Status, Reported | feature · spec/features/snag/my_snags_spec.rb |
+| H2 | Edits their own New snag and lands on its page with a toast | Uno | Uno's New snag | its page › Edit › change Summary, Description, App, Type › Update Snag | the snag's page shows the new values; toast "Snag #N has been successfully updated" | feature js (Trix) · spec/features/snag/edit_snag_spec.rb |
+| H3 | Shows the Edit button on the reporter's New snag | Uno | Uno's New snag | visit its page | Edit button to the Edit page | feature · edit_snag_spec |
+| H4 | Updates the four fields the reporter may change | Uno | Uno's New snag | PATCH summary, description, app, kind | saved; redirect to its page | request · spec/requests/snags_spec.rb |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Sends Gary to sign in from My Snags | Gary | — | GET mine | redirected to sign in | request · snags_spec |
+| N2 | Sends Gary to sign in from Edit, and doesn't update | Gary | Uno's snag | GET edit; PATCH | sign in; snag unchanged | request · snags_spec |
+| N3 | Hides another user's snag from Edit and Update (404) | Ulrika | Uno's New snag | GET edit; PATCH | 404; snag unchanged | request · snags_spec |
+| N4 | Refuses the reporter's Edit page once the snag is In Progress | Uno | Uno's In Progress snag | GET edit | its page, "Not authorised." | request · snags_spec |
+| N5 | Refuses the reporter's update once the snag is In Progress (a form opened while it was New) | Uno | Uno's In Progress snag | PATCH | "Not authorised."; snag unchanged | request · snags_spec |
+| N6 | Hides the Edit button once the snag isn't New, and says why | Uno | Uno's Done snag | visit its page | no Edit button; "You can change a snag only while it's New." | feature · edit_snag_spec |
+| N7 | Leaves other users' snags out of My Snags | Uno | Uno's and Ulrika's snags | visit My Snags | Uno's only | feature · my_snags_spec |
+| N8 | Shows an admin only their own snags on My Snags | Adam | Uno's snag, none of Adam's | visit My Snags | empty state; Uno's not listed | feature · my_snags_spec |
+| N9 | Refuses an edit with a blank Summary or Description, keeping the form | Uno | Uno's New snag | PATCH each blank | 422, the Edit form, "Summary can't be blank" / "Description can't be blank"; unchanged | request · snags_spec |
+| N10 | Ignores forged Status, Priority, Reporter, Source and Fixed In on update | Uno | Ulrika exists | PATCH with status done, priority critical, user_id Ulrika, source claude_code, fixed_in "#1" | still New, Medium, Uno's, source user, no Fixed In | request · snags_spec |
+| N11 | Doesn't show Gary the My Snags link | Gary | — | visit /snag | no My Snags link | feature · spec/features/pages/snag_spec.rb |
+| N12 | Shows no Priority on My Snags | Uno | Uno's snag, priority high | visit My Snags | no Priority column or value | feature · my_snags_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Opens a snag from My Snags and goes Back to the list | Charlie | Charlie's snag | My Snags › its Summary › Back | the snag's page, then My Snags | feature · my_snags_spec |
+| A2 | Lets an admin and a sys admin edit someone else's New snag | Adam, Sam | Uno's New snag | PATCH | saved; Reporter still Uno | request · snags_spec |
+| A3 | Lets an admin edit a snag that is In Progress | Adam | Uno's In Progress snag | GET edit; PATCH | 200; saved | request · snags_spec |
+| A4 | Leaves the snag as it was when the reporter goes Back from Edit | Uno | Uno's New snag | Edit › change Summary › Back | the snag's page, old Summary | feature · edit_snag_spec |
+| A5 | Moves a snag to Core and to New Feature | Uno | Uno's New Cookbook bug | PATCH app core, kind new_feature | its page says Core, New Feature | request · snags_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Shows an empty state with Report A Snag when the user has no snags | Uno | none | visit My Snags | "You haven't reported any snags yet."; Report A Snag button | feature · my_snags_spec |
+| E2 | Lists snags of every status, Done and Won't Do included | Uno | one snag per status | visit My Snags | 5 rows, each with its Status | request · snags_spec |
+| E3 | Orders snags reported at the same moment by number, newest first | — | 2 snags, same created_at | `Snag.newest_first` | higher id first | model · spec/models/snag_spec.rb |
+| E4 | Keeps a pasted screenshot when the snag is edited | Uno | Uno's New snag with an image in the Description | PATCH the Summary with the Description as the form sends it | the image is still attached and shown | request · snags_spec |
+| E5 | Fills the Edit form with the snag's values, Core selected | Uno | Uno's New snag, app core | GET edit | fields hold the values; Core selected; button "Update Snag" disabled while saving | request · snags_spec |
+| E6 | Treats `/snag/snags/mine` as My Snags, not a snag numbered "mine" | Uno | — | GET mine | My Snags page (not a 404) | request · snags_spec |
+| E7 | Shows the left nav's My Snags link to every signed-in user | Uno, Adam | — | visit /snag | VIEWS › My Snags | feature · pages/snag_spec |
+
+**Totals:** Happy 4 · Negative 12 · Alternative 5 · Edge 7 = **28**.
+
+### Assumptions
+- Pat Pending and Sue Suspended are left out, as in Block 1 (sign-in doesn't check status yet).
+- No new Policy examples: `can_update?` for a Snag (reporter while New, admins always, others never) was
+  specified and tested in Block 1 (`spec/models/policy_spec.rb`, `#can_update?` › Snag).
+- No N+1 guard: My Snags shows no associated records (no Description, no reporter name).
 
 ---
 

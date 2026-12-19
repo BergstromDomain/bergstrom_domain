@@ -4,6 +4,7 @@ require "rails_helper"
 RSpec.describe "Snag", type: :feature do
   let(:uno)     { create(:user) }
   let(:charlie) { create(:user, :content_creator) }
+  let(:adam)    { create(:user, :admin) }
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
@@ -71,6 +72,13 @@ RSpec.describe "Snag", type: :feature do
         expect(page).not_to have_selector("[data-testid='left-nav-actions-h2']")
       end
     end
+
+    it "Doesn't show Gary the My Snags link" do
+      visit snag_path
+      expect(page).to have_selector("[data-testid='left-nav-snag-h3']")
+      expect(page).not_to have_link("My Snags")
+      expect(page).not_to have_link(href: mine_snag_snags_path)
+    end
   end
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
@@ -97,6 +105,18 @@ RSpec.describe "Snag", type: :feature do
       expect(page).to have_current_path(snag_path)
       expect(page).to have_selector("h1.page-title", text: "Snag")
       expect(page).to have_link("Sign In", href: new_session_path)
+    end
+
+    it "Shows the left nav's My Snags link to an app user" do
+      sign_in_as(uno)
+      visit snag_path
+      within("[data-testid='left-nav']") { expect(page).to have_link("My Snags", href: mine_snag_snags_path) }
+    end
+
+    it "Shows the left nav's My Snags link to an admin" do
+      sign_in_as(adam)
+      visit snag_path
+      within("[data-testid='left-nav']") { expect(page).to have_link("My Snags", href: mine_snag_snags_path) }
     end
   end
 end

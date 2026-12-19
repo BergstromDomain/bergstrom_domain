@@ -24,11 +24,11 @@
       </div>
       <div class="show-meta-cell">
         <h3 class="show-meta-cell__label">Type</h3>
-        <p class="show-meta-cell__value" data-testid="snag-kind"><%= @snag.kind.humanize.titleize %></p>
+        <p class="show-meta-cell__value" data-testid="snag-kind"><%= @snag.kind_label %></p>
       </div>
       <div class="show-meta-cell">
         <h3 class="show-meta-cell__label">Status</h3>
-        <p class="show-meta-cell__value" data-testid="snag-status"><%= @snag.status.humanize.titleize %></p>
+        <p class="show-meta-cell__value" data-testid="snag-status"><%= @snag.status_label %></p>
       </div>
       <% if @admin_view %>
         <div class="show-meta-cell">
@@ -50,8 +50,17 @@
   </div>
 </div>
 
+<% if !@can_edit && @snag.user == current_user %>
+  <p class="form-hint" data-testid="snag-edit-locked">You can change a snag only while it's New.</p>
+<% end %>
+
 <div class="show-panel show-panel--actions">
-  <%= link_to snag_path, class: "btn btn-secondary" do %>
+  <%= link_to mine_snag_snags_path, class: "btn btn-secondary" do %>
     <%= lucide_icon("arrow-left", size: 16) %> Back
+  <% end %>
+  <% if @can_edit %>
+    <%= link_to edit_snag_snag_path(@snag), class: "btn btn-secondary", data: { testid: "snag-edit" } do %>
+      <%= lucide_icon("pencil", size: 16) %> Edit
+    <% end %>
   <% end %>
 </div>
