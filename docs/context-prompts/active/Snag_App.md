@@ -179,7 +179,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Edit own snag (Summary, Description, App, Type) while it's New (Q-P1); after that the Edit button is
   gone and the reporter comments instead; toast "Snag #42 updated".
 
-**Built 2026-12-19 on `feature/snag-my-snags`** (Nik agreed the test design's proposals, "Build"):
+**Done 2026-12-19 (PR #182).** Built on `feature/snag-my-snags` (Nik agreed the test design's proposals, "Build"):
 * Routes `/snag/snags/mine` (`mine_snag_snags_path`), `/snag/snags/:id/edit` and `PATCH /snag/snags/:id`;
   `/snag/snags` stays free for All Snags.
 * My Snags: #, Summary, App, Type, Status, Reported; newest first (`Snag.newest_first`, the number breaks
