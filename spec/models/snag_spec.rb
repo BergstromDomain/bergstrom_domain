@@ -6,6 +6,40 @@ RSpec.describe Snag, type: :model do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Works out the app a page belongs to from its path" do
+      expect({
+        "/events/1" => Snag.app_for_path("/events/1"),
+        "/blog-posts/a-post" => Snag.app_for_path("/blog-posts/a-post"),
+        "/recipes/pasta" => Snag.app_for_path("/recipes/pasta"),
+        "/dossier/engagements" => Snag.app_for_path("/dossier/engagements"),
+        "/docket" => Snag.app_for_path("/docket"),
+        "/snag/snags/mine" => Snag.app_for_path("/snag/snags/mine"),
+        "/" => Snag.app_for_path("/"),
+        "/settings" => Snag.app_for_path("/settings")
+      }).to eq(
+        "/events/1" => "event_tracker", "/blog-posts/a-post" => "blog_posts", "/recipes/pasta" => "recipes",
+        "/dossier/engagements" => "dossier", "/docket" => "docket", "/snag/snags/mine" => "snag",
+        "/" => "core", "/settings" => "core"
+      )
+    end
+
+    it "Gives every app's landing page its own app" do
+      paths = %w[/event_tracker /chronicle /cookbook /dossier /docket /snag]
+      expect(paths.map { |path| Snag.app_for_path(path) })
+        .to eq(%w[event_tracker blog_posts recipes dossier docket snag])
+    end
+
+    it "Names only controllers the routes really have in its app table" do
+      routed = Rails.application.routes.routes.filter_map { |route| route.defaults[:controller] }.uniq
+      expect(Snag::APP_FOR_CONTROLLER.keys - routed).to be_empty
+    end
+
+    it "Keeps the page a snag was reported from" do
+      snag.page_url = "/recipes/pasta"
+      snag.save!
+      expect(snag.reload.page_url).to eq("/recipes/pasta")
+    end
+
     it "Is valid with a Summary, a Description, an App and a Reporter" do
       expect(snag).to be_valid
     end
@@ -23,6 +57,14 @@ RSpec.describe Snag, type: :model do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Drops a Page that isn't a path on this site, and stays valid" do
+      [ "https://evil.example/x", "//evil.example/x", "/\\evil.example", "javascript:alert(1)", "recipes/pasta" ].each do |bad|
+        snag.page_url = bad
+        expect(snag.page_url).to be_nil, "kept #{bad.inspect}"
+        expect(snag).to be_valid
+      end
+    end
+
     it "Refuses a snag without a Summary" do
       snag.summary = ""
       expect(snag).not_to be_valid
@@ -66,6 +108,11 @@ RSpec.describe Snag, type: :model do
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Drops the query string and the fragment from the Page" do
+      snag.page_url = "/blog-posts?category=7#top"
+      expect(snag.page_url).to eq("/blog-posts")
+    end
+
     it "Accepts Core as the App" do
       snag.app = "core"
       expect(snag).to be_valid
@@ -96,6 +143,23 @@ RSpec.describe Snag, type: :model do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Calls a page that doesn't exist Core, and keeps its path" do
+      expect(Snag.app_for_path("/no-such-page")).to eq("core")
+      snag.page_url = "/no-such-page"
+      expect(snag.page_url).to eq("/no-such-page")
+    end
+
+    it "Calls a missing or outside page Core" do
+      expect([ nil, "", "https://evil.example/recipes/x" ].map { |path| Snag.app_for_path(path) }).to all(eq("core"))
+    end
+
+    it "Drops a Page over 500 characters, and keeps one of exactly 500" do
+      snag.page_url = "/" + ("a" * 500)
+      expect(snag.page_url).to be_nil
+      snag.page_url = "/" + ("a" * 499)
+      expect(snag.page_url.length).to eq(500)
+    end
+
     it "Counts its comments and replies, starting at none" do
       saved = create(:snag)
       expect(saved.comments_count).to eq(0)

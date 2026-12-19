@@ -21,7 +21,11 @@
     <%= f.select :app, Snag.app_options, { include_blank: false },
           class: "form-control #{'form-control--error' if snag.errors[:app].any?}",
           data: { testid: "snag-app-field" } %>
+    <% if snag.page_url.present? && !snag.persisted? %>
+      <small class="form-hint" data-testid="snag-reported-from">Reported from <%= snag.page_url %></small>
+    <% end %>
   </div>
+  <%= f.hidden_field :page_url unless snag.persisted? %>
 
   <div class="form-group">
     <%= f.label :kind, "Type" %>

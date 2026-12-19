@@ -50,6 +50,14 @@
         <h3 class="show-meta-cell__label">Reported</h3>
         <p class="show-meta-cell__value" data-testid="snag-reported-at"><%= l(@snag.created_at, format: :long) %></p>
       </div>
+      <div class="show-meta-cell">
+        <h3 class="show-meta-cell__label">Page</h3>
+        <p class="show-meta-cell__value" data-testid="snag-page">
+          <%# local_path again: a value written past the model (an import, SQL) is never linked. %>
+          <% page_path = Snag.local_path(@snag.page_url) %>
+          <%= page_path ? link_to(page_path, page_path) : "—" %>
+        </p>
+      </div>
     </div>
   </div>
 </div>

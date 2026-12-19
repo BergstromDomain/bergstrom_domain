@@ -5,7 +5,7 @@
 # (Policy, :snag); a user only ever finds their own snags (another user's number is a 404), admins
 # find any. The reporter may edit only while the snag is New, admins any time (Policy#can_update?).
 # The Reporter, the date and the Source are never taken from the form; Status, Priority and Fixed In
-# only from an admin.
+# only from an admin; the Page (Block 5) only when the snag is reported.
 class SnagsController < ApplicationController
   include Navigable
 
@@ -27,8 +27,14 @@ class SnagsController < ApplicationController
     @snags = current_user.snags.newest_first
   end
 
+  # From the footer's "Report A Snag" (Block 5), `from` is the page the user was on: the snag keeps it,
+  # and its app is chosen for them (they can change it).
   def new
-    @snag = Snag.new
+    # local_path here, not only the model's normalizer: a form field shows the value as it was given
+    # (before normalizing), so an outside URL in `from` would otherwise reach the hidden field.
+    page_url = Snag.local_path(params[:from])
+    @snag = Snag.new(page_url: page_url)
+    @snag.app = Snag.app_for_path(page_url) if page_url
   end
 
   def create
@@ -87,6 +93,8 @@ class SnagsController < ApplicationController
 
   def snag_params
     fields = %i[summary description app kind]
+    # The page is the system's, set once from the footer link; never changed by an edit.
+    fields += %i[page_url] if action_name == "create"
     # A new snag always starts New and Medium (Block 1), even an admin's: the admin fields are for edits.
     fields += %i[status priority fixed_in] if action_name == "update" && current_user.can_administer?
     params.expect(snag: fields)
