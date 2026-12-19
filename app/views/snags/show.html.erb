@@ -33,7 +33,11 @@
       <% if @admin_view %>
         <div class="show-meta-cell">
           <h3 class="show-meta-cell__label">Priority</h3>
-          <p class="show-meta-cell__value" data-testid="snag-priority"><%= @snag.priority.humanize %></p>
+          <p class="show-meta-cell__value" data-testid="snag-priority"><%= @snag.priority_label %></p>
+        </div>
+        <div class="show-meta-cell">
+          <h3 class="show-meta-cell__label">Fixed In</h3>
+          <p class="show-meta-cell__value" data-testid="snag-fixed-in"><%= @snag.fixed_in.presence || "—" %></p>
         </div>
       <% end %>
     </div>
@@ -55,7 +59,7 @@
 <% end %>
 
 <div class="show-panel show-panel--actions">
-  <%= link_to mine_snag_snags_path, class: "btn btn-secondary" do %>
+  <%= link_to @admin_view ? snag_snags_path : mine_snag_snags_path, class: "btn btn-secondary" do %>
     <%= lucide_icon("arrow-left", size: 16) %> Back
   <% end %>
   <% if @can_edit %>

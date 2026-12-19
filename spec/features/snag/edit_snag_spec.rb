@@ -43,6 +43,23 @@ RSpec.describe "Edit A Snag", type: :feature do
       end
     end
 
+    it "Lets an admin set a snag's Status, Priority and Fixed In, landing on its page with a toast" do
+      sign_in_as(adam)
+      visit snag_snag_path(snag)
+      click_link "Edit"
+
+      select "In Progress", from: "Status"
+      select "High", from: "Priority"
+      fill_in "Fixed In", with: "PR #183"
+      click_button "Update Snag"
+
+      expect(page).to have_current_path(snag_snag_path(snag))
+      expect(page).to have_selector("[data-testid='flash-success']", text: "Snag ##{snag.id} has been successfully updated")
+      expect(page).to have_selector("[data-testid='snag-status']", text: "In Progress")
+      expect(page).to have_selector("[data-testid='snag-priority']", text: "High")
+      expect(page).to have_selector("[data-testid='snag-fixed-in']", text: "PR #183")
+    end
+
     it "Shows the Edit button on the reporter's New snag" do
       sign_in_as(uno)
       visit snag_snag_path(snag)
@@ -61,6 +78,17 @@ RSpec.describe "Edit A Snag", type: :feature do
       expect(page).to have_selector("[data-testid='snag-details']")
       expect(page).not_to have_link("Edit")
       expect(page).to have_selector("[data-testid='snag-edit-locked']", text: "You can change a snag only while it's New.")
+    end
+
+    it "Doesn't show the reporter Fixed In on their snag's page" do
+      snag.update!(status: :done, fixed_in: "PR-XYZ")
+      sign_in_as(uno)
+      visit snag_snag_path(snag)
+
+      expect(page).to have_selector("[data-testid='snag-status']", text: "Done")
+      expect(page).not_to have_text("Fixed In")
+      expect(page).not_to have_text("PR-XYZ")
+      expect(page).not_to have_selector("[data-testid='snag-fixed-in']")
     end
   end
 

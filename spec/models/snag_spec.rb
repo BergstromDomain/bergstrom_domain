@@ -126,12 +126,15 @@ RSpec.describe Snag, type: :model do
       expect(stubbed.to_toast_label).to eq("Snag ##{stubbed.id}")
     end
 
-    it "Refuses an unknown Type as a validation error, and an unknown Status or Priority value" do
+    it "Refuses an unknown Type, Status or Priority as a validation error" do
       snag.kind = "urgent"
       expect(snag).not_to be_valid
       expect(snag.errors[:kind]).to include("is not included in the list")
-      expect { snag.status = "urgent" }.to raise_error(ArgumentError)
-      expect { snag.priority = "urgent" }.to raise_error(ArgumentError)
+      snag.status = "urgent"
+      snag.priority = "urgent"
+      expect(snag).not_to be_valid
+      expect(snag.errors[:status]).to include("is not included in the list")
+      expect(snag.errors[:priority]).to include("is not included in the list")
     end
 
     it "Lists the App choices as every catalogue app in brand order, then Core" do
@@ -145,6 +148,49 @@ RSpec.describe Snag, type: :model do
       newer = create(:snag, created_at: moment)
       earliest = create(:snag, created_at: moment - 1.day)
       expect(Snag.newest_first).to eq([ newer, older, earliest ])
+    end
+
+    it "Refuses a Fixed In over 100 characters" do
+      snag.fixed_in = "a" * 101
+      expect(snag).not_to be_valid
+      expect(snag.errors[:fixed_in]).to be_present
+      snag.fixed_in = "a" * 100
+      expect(snag).to be_valid
+    end
+
+    it "Strips spaces from Fixed In and keeps it optional" do
+      snag.fixed_in = "  #183  "
+      expect(snag.fixed_in).to eq("#183")
+      snag.fixed_in = ""
+      expect(snag.fixed_in).to be_nil
+      expect(snag).to be_valid
+    end
+
+    it "Sorts by Priority and Status rank, App by name, ties newest first" do
+      low = create(:snag, priority: :low, status: :done, app: "snag")
+      critical = create(:snag, priority: :critical, status: :blocked, app: "blog_posts")
+      medium_a = create(:snag, priority: :medium, status: :new, app: "core")
+      medium_b = create(:snag, priority: :medium, status: :new, app: "core")
+
+      expect(Snag.sorted_by("priority", "asc")).to eq([ critical, medium_b, medium_a, low ])
+      expect(Snag.sorted_by("priority", "desc")).to eq([ low, medium_b, medium_a, critical ])
+      expect(Snag.sorted_by("status", "asc")).to eq([ medium_b, medium_a, critical, low ])
+      expect(Snag.sorted_by("app", "asc")).to eq([ critical, low, medium_b, medium_a ])
+      expect(Snag.sorted_by("reported", "asc")).to eq([ low, critical, medium_a, medium_b ])
+      expect(Snag.sorted_by("number", "desc")).to eq([ medium_b, medium_a, critical, low ])
+
+      low.update_column(:app, "retired_app")
+      expect(Snag.sorted_by("app", "asc").last).to eq(low)
+    end
+
+    it "Filters to the open snags by default, and ignores unknown filter values" do
+      open_snag = create(:snag, status: :in_progress)
+      done = create(:snag, status: :done)
+
+      expect(Snag.filtered).to contain_exactly(open_snag)
+      expect(Snag.filtered(status: "all")).to contain_exactly(open_snag, done)
+      expect(Snag.filtered(status: "done")).to contain_exactly(done)
+      expect(Snag.filtered(status: "urgent", app: "nonsense", kind: "x", priority: "y")).to contain_exactly(open_snag)
     end
 
     it "Names each Status for people, with Won't Do spelt properly" do
