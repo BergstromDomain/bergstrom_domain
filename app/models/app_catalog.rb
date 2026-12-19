@@ -13,6 +13,10 @@
 # docs/design/landing-pages/<plan>_Landingpage_Wide.png). The site doesn't read
 # those files; spec/models/app_catalog_upcoming_spec.rb does, and fails when
 # this list and the docs disagree.
+#
+# Every app in both lists has a home page card image, app/assets/images/<thumbnail>
+# (app-thumbnails/<slug>.jpg, a 960×540 centre crop of its landing image);
+# spec/models/app_catalog_thumbnails_spec.rb checks each one is there.
 module AppCatalog
   CATEGORIES = %i[personal professional].freeze
 
@@ -28,6 +32,10 @@ module AppCatalog
 
       super
     end
+
+    def slug = brand.downcase
+
+    def thumbnail = "app-thumbnails/#{slug}.jpg"
   end
 
   APPS = [
@@ -56,6 +64,8 @@ module AppCatalog
     end
 
     def slug = plan.downcase
+
+    def thumbnail = "app-thumbnails/#{slug}.jpg"
   end
 
   UPCOMING = [

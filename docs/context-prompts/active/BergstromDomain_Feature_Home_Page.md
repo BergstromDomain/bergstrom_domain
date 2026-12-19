@@ -180,7 +180,14 @@ Blocks 1–3 make the finished page. Block 1 alone is already visible on every p
   `active/` and the landing images and names any app to add or remove. Today: 8 Personal (Gallery,
   Logbook, Meeple, Relay, Songbook, Tasting, Verse, Voyage) and 2 Professional (AI Evaluation, AI-Assisted
   Testing; Agentic Engineering, Continuous Quality and AI Governance join as their images arrive).
-  Thumbnails still to do, once all five Professional images exist.
+  Agentic Engineering, Continuous Quality and AI Governance joined 2026-12-19 (5 Professional).
+* Done 2026-12-19: thumbnails in `app/assets/images/app-thumbnails/<slug>.jpg`, 960×540 centre crops
+  (resize to fill, then crop) of all 19 landing images, including the dark Dossier one. Named by slug, not
+  by key as first planned: a built app's `slug` is its brand in lower case (`chronicle`, not `blog_posts`),
+  an upcoming app's its plan name, so both lists use one scheme and match the mockup's names; `App#thumbnail`
+  and `Upcoming#thumbnail` give the asset path. `spec/models/app_catalog_thumbnails_spec.rb`: every app has
+  its thumbnail, 960×540, none unused. The crop trims the ends of the widest compositions (AI Governance's
+  padlock, Continuous Quality's final check badge).
 
 ## Block 2a: Docket Block 0 (`Docket: feat:`, new-app-scaffold Phase 2, own PR)
 ## Block 2b: Snag Block 0 (`Snag: feat:`, new-app-scaffold Phase 2, own PR; needs `Snag_Landingpage_Wide.png`)
