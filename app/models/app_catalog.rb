@@ -33,7 +33,7 @@ module AppCatalog
       super
     end
 
-    def slug = brand.downcase
+    def slug = brand.downcase.gsub(/[^a-z0-9]+/, "_")
 
     def thumbnail = "app-thumbnails/#{slug}.jpg"
   end

@@ -44,15 +44,27 @@ RSpec.describe "AppCatalog thumbnails" do
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
-    it "Uses the same name for an app whose brand has a space or a hyphen" do
-      expect(AppCatalog.upcoming.map(&:thumbnail)).to all(match(%r{\Aapp-thumbnails/[a-z_]+\.jpg\z}))
+    it "Names every thumbnail in lower case with underscores" do
+      expect(every_app.map(&:thumbnail)).to all(match(%r{\Aapp-thumbnails/[a-z_]+\.jpg\z}))
+    end
+
+    it "Names a Coming Soon app's thumbnail after its plan, whatever its brand" do
+      AppCatalog.upcoming.each do |app|
+        expect(app.thumbnail).to eq("app-thumbnails/#{app.plan.downcase}.jpg")
+      end
+    end
+
+    it "Gives a built app whose brand has a space or a hyphen an underscore name, as it had when upcoming" do
+      app = AppCatalog::App.new(key: :photo_albums, brand: "AI-Assisted Testing", path_helper: :root_path,
+                                category: :professional, tagline: "Put AI agents to work in test delivery.")
+      expect(app.thumbnail).to eq("app-thumbnails/ai_assisted_testing.jpg")
     end
   end
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
     it "Makes every thumbnail 960×540" do
-      wrong = every_app.select(&->(app) { thumbnail_file(app).exist? }).filter_map do |app|
+      wrong = every_app.select { |app| thumbnail_file(app).exist? }.filter_map do |app|
         image = Vips::Image.new_from_file(thumbnail_file(app).to_s)
         "#{app.brand} is #{image.width}×#{image.height}" unless [ image.width, image.height ] == [ 960, 540 ]
       end

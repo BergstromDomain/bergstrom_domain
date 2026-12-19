@@ -18,6 +18,11 @@ RSpec.describe "AppCatalog upcoming apps" do
       category = text[/^\* \*\*Category:\*\* (Personal|Professional)/, 1]
       image = Rails.root.join("docs/design/landing-pages/#{plan}_Landingpage_Wide.png")
 
+      # A doc that mentions a Tag line, or meets the rule, must parse: otherwise a reworded line would
+      # silently drop the app from the rule instead of failing here.
+      raise "#{plan}_App.md mentions a Tag line that doesn't parse" if tagline.nil? && text.match?(/Tag line:/i)
+      raise "#{plan}_App.md has a Tag line but no 'should be named **Brand**' line" if tagline && brand.nil?
+
       next if tagline.nil? || !image.exist? || built.include?(brand)
 
       { plan: plan, brand: brand, category: category&.downcase&.to_sym, tagline: tagline }
@@ -90,7 +95,7 @@ RSpec.describe "AppCatalog upcoming apps" do
   describe "Edge Cases" do
     it "Gives every upcoming app a one-sentence tag line" do
       AppCatalog.upcoming.each do |app|
-        expect(app.tagline).to match(/\A[A-Z].*\.\z/), "#{app.brand}: #{app.tagline.inspect}"
+        expect(app.tagline).to match(/\A[A-Z][^.]*\.\z/), "#{app.brand}: #{app.tagline.inspect}"
       end
     end
 
