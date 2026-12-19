@@ -18,6 +18,10 @@ module Toastable
     flash[:info] = info if info
   end
 
+  def toast_reported(record)
+    flash[:success] = "#{record.to_toast_label} has been successfully reported"
+  end
+
   def toast_published(record)
     flash[:success] = "#{record.to_toast_label} has been successfully published"
   end

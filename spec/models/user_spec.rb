@@ -18,6 +18,7 @@ RSpec.describe User, type: :model do
     it { is_expected.to have_many(:contact_users).through(:contacts).source(:contact) }
     it { is_expected.to have_many(:blog_posts) }
     it { is_expected.to have_many(:recipes) }
+    it { is_expected.to have_many(:snags).dependent(:restrict_with_error) }
     it { is_expected.to have_many(:user_app_settings).dependent(:destroy) }
   end
 

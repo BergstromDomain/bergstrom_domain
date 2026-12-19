@@ -203,9 +203,24 @@ RSpec.describe Policy do
         expect(policy.can_read?).to be true
       end
     end
+
+    context "A snag (its reporter and admins only)" do
+      let(:snag) { create(:snag, user: app_user) }
+
+      it "Lets its reporter, an admin and a system_admin read it" do
+        [ app_user, admin, system_admin ].each do |user|
+          expect(Policy.new(user, snag).can_read?).to be(true), user.role
+        end
+      end
+
+      it "Refuses a guest, another app_user and a content_creator" do
+        expect(Policy.new(nil, snag).can_read?).to be false
+        expect(Policy.new(create(:user), snag).can_read?).to be false
+        expect(Policy.new(owner, snag).can_read?).to be false
+      end
+    end
   end
 
-  # ── can_create? ───────────────────────────────────────────────────────────
   describe "#can_create?" do
     context "With no record (app symbol passed)" do
       it "Returns false for a nil user" do
@@ -345,33 +360,61 @@ RSpec.describe Policy do
       end
     end
 
-    # Snag's plan lets an App User report a snag (Snag_App.md, Permissions Matrix): that rule
-    # and its app_user examples come with Block 1's Policy change. Block 0 only maps :snag.
-    context "Snag (its own app name; App Users come with Block 1)" do
+    context "Snag (any signed-in user may report)" do
       it "Returns false for a guest" do
         expect(Policy.new(nil, :snag).can_create?).to be false
       end
 
-      it "Returns true for a content_creator, an admin and a system_admin" do
-        [ owner, admin, system_admin ].each do |user|
+      it "Returns true for an app_user, a content_creator, an admin and a system_admin" do
+        [ app_user, owner, admin, system_admin ].each do |user|
           expect(Policy.new(user, :snag).can_create?).to be(true), user.role
         end
       end
 
-      it "Applies a Snag override, revoking a content_creator" do
-        create(:app_permission, user: owner, app_name: "snag", can_create: false)
-        expect(Policy.new(owner, :snag).can_create?).to be false
+      it "Applies a Snag override, revoking an app_user, a content_creator and an admin" do
+        [ app_user, owner, admin ].each do |user|
+          create(:app_permission, user: user, app_name: "snag", can_create: false)
+          expect(Policy.new(user, :snag).can_create?).to be(false), user.role
+        end
+      end
+
+      it "Lets a system_admin report even with a revoking Snag override" do
+        create(:app_permission, user: system_admin, app_name: "snag", can_create: false)
+        expect(Policy.new(system_admin, :snag).can_create?).to be true
       end
 
       it "Never applies another app's override to Snag" do
-        create(:app_permission, user: owner, app_name: "dossier", can_create: false)
-        expect(Policy.new(owner, :snag).can_create?).to be true
+        create(:app_permission, user: app_user, app_name: "dossier", can_create: false)
+        expect(Policy.new(app_user, :snag).can_create?).to be true
+      end
+
+      it "Treats a Snag record like the :snag symbol" do
+        expect(Policy.new(app_user, Snag.new).can_create?).to be true
       end
     end
   end
 
   # ── can_update? ───────────────────────────────────────────────────────────
   describe "#can_update?" do
+    context "A snag (admins any time, its reporter while New)" do
+      let(:snag) { create(:snag, user: app_user) }
+
+      it "Lets the reporter update their snag only while it's New, and admins any time" do
+        expect(Policy.new(app_user, snag).can_update?).to be true
+        snag.update!(status: "in_progress")
+        expect(Policy.new(app_user, snag).can_update?).to be false
+        [ admin, system_admin ].each do |user|
+          expect(Policy.new(user, snag).can_update?).to be(true), user.role
+        end
+      end
+
+      it "Never lets anyone else update the snag unless they are an admin" do
+        expect(Policy.new(create(:user), snag).can_update?).to be false
+        expect(Policy.new(owner, snag).can_update?).to be false
+        expect(Policy.new(nil, snag).can_update?).to be false
+      end
+    end
+
     context "Role defaults, no override" do
       it "Returns false for a nil user" do
         policy = Policy.new(nil, owned_event)
@@ -448,6 +491,17 @@ RSpec.describe Policy do
 
   # ── can_delete? ───────────────────────────────────────────────────────────
   describe "#can_delete?" do
+    context "A snag (never deleted)" do
+      it "Lets no one delete a snag, not even its reporter or an admin" do
+        snag = create(:snag, user: app_user)
+        own = create(:snag, user: owner)
+        [ app_user, admin, system_admin ].each do |user|
+          expect(Policy.new(user, snag).can_delete?).to be(false), user.role
+        end
+        expect(Policy.new(owner, own).can_delete?).to be false
+      end
+    end
+
     context "Role defaults, no override" do
       it "Returns false for a nil user" do
         policy = Policy.new(nil, owned_event)

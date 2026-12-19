@@ -1974,6 +1974,45 @@ ALTER SEQUENCE public.sessions_id_seq OWNED BY public.sessions.id;
 
 
 --
+-- Name: snags; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.snags (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    summary character varying NOT NULL,
+    app character varying NOT NULL,
+    page_url character varying,
+    kind character varying DEFAULT 'bug'::character varying NOT NULL,
+    status character varying DEFAULT 'new'::character varying NOT NULL,
+    priority character varying DEFAULT 'medium'::character varying NOT NULL,
+    source character varying DEFAULT 'user'::character varying NOT NULL,
+    fixed_in character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: snags_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.snags_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: snags_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.snags_id_seq OWNED BY public.snags.id;
+
+
+--
 -- Name: social_media_platforms; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2464,6 +2503,13 @@ ALTER TABLE ONLY public.sessions ALTER COLUMN id SET DEFAULT nextval('public.ses
 
 
 --
+-- Name: snags id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.snags ALTER COLUMN id SET DEFAULT nextval('public.snags_id_seq'::regclass);
+
+
+--
 -- Name: social_media_platforms id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2930,6 +2976,14 @@ ALTER TABLE ONLY public.schema_migrations
 
 ALTER TABLE ONLY public.sessions
     ADD CONSTRAINT sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: snags snags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.snags
+    ADD CONSTRAINT snags_pkey PRIMARY KEY (id);
 
 
 --
@@ -3965,6 +4019,34 @@ CREATE INDEX index_sessions_on_user_id ON public.sessions USING btree (user_id);
 
 
 --
+-- Name: index_snags_on_app; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_snags_on_app ON public.snags USING btree (app);
+
+
+--
+-- Name: index_snags_on_priority; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_snags_on_priority ON public.snags USING btree (priority);
+
+
+--
+-- Name: index_snags_on_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_snags_on_status ON public.snags USING btree (status);
+
+
+--
+-- Name: index_snags_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_snags_on_user_id ON public.snags USING btree (user_id);
+
+
+--
 -- Name: index_social_media_platforms_on_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4155,6 +4237,14 @@ ALTER TABLE ONLY public.likes
 
 ALTER TABLE ONLY public.dossier_skills
     ADD CONSTRAINT fk_rails_1faad92959 FOREIGN KEY (parent_id) REFERENCES public.dossier_skills(id) ON DELETE SET NULL;
+
+
+--
+-- Name: snags fk_rails_242040ab65; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.snags
+    ADD CONSTRAINT fk_rails_242040ab65 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE RESTRICT;
 
 
 --
@@ -4660,6 +4750,7 @@ ALTER TABLE ONLY public.dossier_achievement_skills
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218231138'),
 ('20261119120000'),
 ('20261119100000'),
 ('20261114100000'),

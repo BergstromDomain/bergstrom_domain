@@ -1,33 +1,33 @@
-# Intent: Home page redesign (logo, tab icon, app cards, 3D carousel)
+# Intent: Snag Block 1 (report a snag)
 
-* **Updated:** 2026-12-18
-* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Feature_Home_Page.md`
-  (mockup: `docs/design/home-page/Home_Page_Mockup.html`)
-* **Branch:** Block 1 merged PR #178 (2026-12-18); Block 2 branch not created yet
+* **Updated:** 2026-12-19
+* **Plan doc:** `docs/context-prompts/active/Snag_App.md` (TEST DESIGN, Block 1)
+* **Branch:** `feature/snag-plan` (plan); Block 1 on its own branch after the test design is agreed.
+  The home page redesign continues on `feature/main-professional-coming-soon` (its own intent there).
 
 ## Goal
-The home page introduces Nik and every app in the Personal and Professional styles, the top bar's Home
-link is the Mountain Stream logo, and the browser tab shows it too.
+A signed-in user reports a snag (Summary, Description with screenshots, App, Type) and lands on its page
+with a toast; Status starts New and Priority Medium.
 
 ## Why now
-* Nik's redesign (`tmp/bergstrom_home_page.zip`) was waiting for the Personal and Professional split
-  (PRs #175–#177); today's tab icon is a placeholder red circle.
+* Nik wants the site's ToDos and defects tracked in Snag while the site is being built, and Snag is one of
+  the five Personal apps that must be ready before the first deploy.
 
 ## In scope
-* Block 1: Mountain Stream logo (Swedish colours) as the Home link, logo only; tab icon.
-* Block 2: `AppCatalog::UPCOMING` (Docket, Gallery) with a rule spec; 960×540 app thumbnails.
-* Block 3: the new home page: hero, dark Professional band, 3D carousel (Q-B10), Join band; Gary's guide.
+* Block 1: the Snag model, the Policy change (any signed-in user may create in Snag), new/create/show,
+  Trix with image upload, the landing page button and left nav ACTIONS.
 
 ## Out of scope
-* Phone home-screen icon, web app manifest, reading plan docs at runtime, any app's own pages.
+* My Snags, All Snags, editing (Blocks 2-3), comments (4), the footer link (5), Claude Code and ToDo
+  import (6), the sign-up report and emails (Phase 2).
 
 ## Done when
-* Every page's top bar shows the logo linking to `/` with `aria-label="Home"`, and `<head>` links the new
-  icon (top nav and request specs).
-* Gary sees Docket and Gallery as Coming Soon and every built app with its tag line (home spec).
-* All CI green; Nik has checked the page at desktop and phone width, signed in and out.
+* Uno reports a snag and sees it with "Snag #N reported"; Gary is sent to sign in; Ulrika gets a 404 on
+  Uno's snag; Adam sees it with its Priority (the 35 cases in TEST DESIGN, Block 1).
+* All CI green; Nik has reported a snag in the browser, with a pasted screenshot.
 
 ## Constraints
-* **Permissions:** none change; `pages#home` stays public.
-* **Data:** no data changes, no migration.
-* **Privacy:** Nik's own photos (climbing, portrait) go on a public page by his choice.
+* **Permissions:** create = any signed-in user (AppPermission can revoke); read = reporter or admin;
+  nobody deletes.
+* **Data:** new `snags` table (migration), ActionText rich text and Active Storage blobs for screenshots.
+* **Privacy:** a snag is never public: reporter and admins only.
