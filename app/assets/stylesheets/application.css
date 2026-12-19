@@ -831,6 +831,12 @@ code, pre {
   gap: var(--space-lg);
 }
 
+/* "Report A Snag" (Snag Block 5): small print like the rest of the footer, underlined so it reads as a link. */
+.site-footer__link {
+  color: inherit;
+  text-decoration: underline;
+}
+
 
 /* ============================================================
    8. Page header and footer
