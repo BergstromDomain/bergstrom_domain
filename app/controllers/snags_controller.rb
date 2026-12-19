@@ -30,7 +30,8 @@ class SnagsController < ApplicationController
   # From the footer's "Report A Snag" (Block 5), `from` is the page the user was on: the snag keeps it,
   # and its app is chosen for them (they can change it).
   def new
-    # local_path here, not only the model's normalizer: form fields show the value as it was given.
+    # local_path here, not only the model's normalizer: a form field shows the value as it was given
+    # (before normalizing), so an outside URL in `from` would otherwise reach the hidden field.
     page_url = Snag.local_path(params[:from])
     @snag = Snag.new(page_url: page_url)
     @snag.app = Snag.app_for_path(page_url) if page_url

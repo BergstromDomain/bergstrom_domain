@@ -29,8 +29,8 @@ class Snag < ApplicationRecord
 
   normalizes :summary, with: ->(summary) { summary.strip }
   normalizes :fixed_in, with: ->(fixed_in) { fixed_in.strip.presence }
-  # The page a snag was reported from (Block 5): only a path on this site is kept; anything else is
-  # dropped, never an error, because the reporter didn't type it.
+  # The page a snag was reported from (Block 5): only a path on this site is kept; anything else, or a
+  # path over PAGE_URL_MAX_LENGTH, is dropped (never cut short), never an error: the reporter didn't type it.
   normalizes :page_url, with: ->(page_url) { Snag.local_path(page_url) }
 
   validates :summary, presence: true, length: { maximum: SUMMARY_MAX_LENGTH }

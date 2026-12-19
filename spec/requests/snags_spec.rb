@@ -21,8 +21,10 @@ RSpec.describe "Snags", type: :request do
   describe "Happy Path" do
     it "Saves the page a snag was reported from" do
       sign_in_as(uno)
-      post snag_snags_path, params: { snag: snag_params[:snag].merge(page_url: "/recipes/pasta") }
+      expect { post snag_snags_path, params: { snag: snag_params[:snag].merge(page_url: "/recipes/pasta") } }
+        .to change(Snag, :count).by(1)
 
+      expect(response).to redirect_to(snag_snag_path(Snag.last))
       expect(Snag.last.page_url).to eq("/recipes/pasta")
     end
 
@@ -552,6 +554,17 @@ RSpec.describe "Snags", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Never links a Page that isn't a path on this site, even one written past the model" do
+      snag = create(:snag, user: uno)
+      snag.update_column(:page_url, "javascript:alert(1)")
+      sign_in_as(uno)
+      get snag_snag_path(snag)
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("[data-testid='snag-page'] a")).to be_nil
+      expect(page.at_css("[data-testid='snag-page']").text.strip).to eq("—")
+    end
+
     it "Doesn't run a script typed into the Description" do
       sign_in_as(uno)
       post snag_snags_path, params: { snag: snag_params[:snag].merge(description: "<div>Hi</div><script>alert(1)</script>") }

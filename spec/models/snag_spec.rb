@@ -23,6 +23,17 @@ RSpec.describe Snag, type: :model do
       )
     end
 
+    it "Gives every app's landing page its own app" do
+      paths = %w[/event_tracker /chronicle /cookbook /dossier /docket /snag]
+      expect(paths.map { |path| Snag.app_for_path(path) })
+        .to eq(%w[event_tracker blog_posts recipes dossier docket snag])
+    end
+
+    it "Names only controllers the routes really have in its app table" do
+      routed = Rails.application.routes.routes.filter_map { |route| route.defaults[:controller] }.uniq
+      expect(Snag::APP_FOR_CONTROLLER.keys - routed).to be_empty
+    end
+
     it "Keeps the page a snag was reported from" do
       snag.page_url = "/recipes/pasta"
       snag.save!
@@ -143,7 +154,7 @@ RSpec.describe Snag, type: :model do
     end
 
     it "Drops a Page over 500 characters, and keeps one of exactly 500" do
-      snag.page_url = "/" + ("a" * 600)
+      snag.page_url = "/" + ("a" * 500)
       expect(snag.page_url).to be_nil
       snag.page_url = "/" + ("a" * 499)
       expect(snag.page_url.length).to eq(500)
