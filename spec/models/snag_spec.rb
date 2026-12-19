@@ -96,6 +96,16 @@ RSpec.describe Snag, type: :model do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Counts its comments and replies, starting at none" do
+      saved = create(:snag)
+      expect(saved.comments_count).to eq(0)
+
+      thread = create(:comment, commentable: saved, user: saved.user)
+      create(:comment, commentable: saved, user: saved.user, parent: thread)
+
+      expect(saved.reload.comments_count).to eq(2)
+    end
+
     it "Accepts a Summary of exactly 120 characters, and strips spaces" do
       snag.summary = "a" * 120
       expect(snag).to be_valid

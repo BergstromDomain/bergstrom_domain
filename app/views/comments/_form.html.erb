@@ -4,8 +4,10 @@
   <%= stylesheet_link_tag "actiontext" %>
 <% end %>
 
+<%# A Snag's routes sit under the snag namespace (snag/snags/:snag_id/comments). %>
+<% new_comment_target = commentable.is_a?(Snag) ? [ :snag, commentable, :comments ] : [ commentable, :comments ] %>
 <%= form_with model: comment,
-      url: comment.persisted? ? comment_path(comment) : polymorphic_path([ commentable, :comments ]),
+      url: comment.persisted? ? comment_path(comment) : polymorphic_path(new_comment_target),
       class: "comment-form" do |f| %>
   <% if comment.errors.any? %>
     <div class="form-errors" data-testid="form-errors">

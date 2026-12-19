@@ -1,34 +1,31 @@
-# Intent: Home page redesign (logo, tab icon, app cards, 3D carousel)
+# Intent: Snag Block 4 (Comments)
 
-* **Updated:** 2026-12-19
-* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Feature_Home_Page.md`
-  (mockup: `docs/design/home-page/Home_Page_Mockup.html`)
-* **Branch:** Block 1 merged PR #178; Docket and Snag Block 0 PRs #179, #180; Block 2 on
-  `feature/main-professional-coming-soon` (2026-12-19)
+* **Updated:** 2026-12-20
+* **Plan doc:** `docs/context-prompts/active/Snag_App.md` (TEST DESIGN, Block 4)
+* **Branch:** `feature/snag-comments`. Home page Block 3 (the page itself) is next on the home page side.
 
 ## Goal
-The home page introduces Nik and every app in the Personal and Professional styles, the top bar's Home
-link is the Mountain Stream logo, and the browser tab shows it too.
+A snag's reporter and the admins talk to each other in comments on the snag's page.
 
 ## Why now
-* Nik's redesign (`tmp/bergstrom_home_page.zip`) was waiting for the Personal and Professional split
-  (PRs #175–#177); today's tab icon is a placeholder red circle.
+* Nik tracks the site's ToDos and defects in Snag; once a snag is In Progress the reporter can't edit it,
+  so comments are the only way to add "still broken" or answer an admin's question.
 
 ## In scope
-* Block 1: Mountain Stream logo (Swedish colours) as the Home link, logo only; tab icon.
-* Block 2: `AppCatalog::UPCOMING` (planned Personal and Professional apps) with a rule spec; 960×540 app thumbnails.
-* Block 3: the new home page: hero, dark Professional band, 3D carousel (Q-B10), Join band; Gary's guide.
+* Block 4: comments and replies on a snag (the shared Comment, Trix), its comment count, the locked note
+  pointing to the comments.
 
 ## Out of scope
-* Phone home-screen icon, web app manifest, reading plan docs at runtime, any app's own pages.
+* Emails on a comment or a status change (Phase 2), comment counts on My Snags / All Snags, the footer
+  link (Block 5), Claude Code and ToDo import (Block 6).
 
 ## Done when
-* Every page's top bar shows the logo linking to `/` with `aria-label="Home"`, and `<head>` links the new
-  icon (top nav and request specs).
-* Gary sees every built app with its tag line, and the Coming Soon apps from `AppCatalog::UPCOMING` (home spec).
-* All CI green; Nik has checked the page at desktop and phone width, signed in and out.
+* The 19 cases in TEST DESIGN, Block 4 pass: Uno comments on his snag, Adam replies, Ulrika and Charlie
+  get a 404, nobody deletes a snag's comment.
+* All CI green; Nik has commented on a snag in the browser as a reporter and as an admin.
 
 ## Constraints
-* **Permissions:** none change; `pages#home` stays public.
-* **Data:** no data changes, no migration.
-* **Privacy:** Nik's own photos (climbing, portrait) go on a public page by his choice.
+* **Permissions:** comment = the reporter and admins (`Policy#can_read?`); edit = the comment's author;
+  delete = nobody on a snag (Q-B7, Option B); Chronicle and Cookbook unchanged.
+* **Data:** one migration, `snags.comments_count integer NOT NULL DEFAULT 0` (no backfill: no comments yet).
+* **Privacy:** a snag and its comments are never public: reporter and admins only.

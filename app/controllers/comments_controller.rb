@@ -3,6 +3,7 @@ class CommentsController < ApplicationController
   before_action :set_commentable,                only: %i[create]
   before_action :set_comment,                    only: %i[update destroy]
   before_action :require_comment_owner_or_admin!, only: %i[update destroy]
+  before_action :refuse_deleting_a_snag_comment!,  only: %i[destroy]
 
   def create
     unless Policy.new(current_user, @commentable).can_read?
@@ -10,8 +11,11 @@ class CommentsController < ApplicationController
       return
     end
 
+    parent = resolve_parent(params[:comment][:parent_id])
+    return render_not_found if parent == :not_found
+
     comment = @commentable.comments.new(comment_params.merge(user: current_user))
-    comment.parent = resolve_parent(params[:comment][:parent_id])
+    comment.parent = parent
 
     if comment.save
       redirect_to @commentable
@@ -36,19 +40,33 @@ class CommentsController < ApplicationController
 
   private
 
-  # Nested under whichever commentable route matched: blog_posts/:blog_post_id/comments
-  # or recipes/:recipe_id/comments — mirrors LikesController::LIKEABLES.
-  COMMENTABLES = { blog_post_id: BlogPost, recipe_id: Recipe }.freeze
+  # Nested under whichever commentable route matched: blog_posts/:blog_post_id/comments,
+  # recipes/:recipe_id/comments or snag/snags/:snag_id/comments — mirrors LikesController::LIKEABLES.
+  COMMENTABLES = { blog_post_id: BlogPost, recipe_id: Recipe, snag_id: Snag }.freeze
 
   def set_commentable
     key, model = COMMENTABLES.find { |param, _| params.key?(param) }
-    @commentable = model.friendly.find(params[key])
+    @commentable = model == Snag ? find_snag(params[key]) : model.friendly.find(params[key])
   rescue ActiveRecord::RecordNotFound
+    render_not_found
+  end
+
+  # A Snag has no slug, and someone else's snag isn't found at all, as on its own page
+  # (Snag_App.md, Q-P2): a user looks among their own snags, an admin among all of them.
+  def find_snag(id)
+    (current_user.can_administer? ? Snag.all : current_user.snags).find(id)
+  end
+
+  def render_not_found
     render file: "#{Rails.root}/public/404.html", status: :not_found
   end
 
   def commentable_home_path
-    @commentable.is_a?(Recipe) ? cookbook_path : chronicle_path
+    case @commentable
+    when Recipe then cookbook_path
+    when Snag   then mine_snag_snags_path
+    else chronicle_path
+    end
   end
 
   def set_comment
@@ -60,12 +78,22 @@ class CommentsController < ApplicationController
     redirect_to @comment.commentable, alert: "Not authorised."
   end
 
+  # Nothing in Snag is deleted, not even a comment: the conversation is the snag's history
+  # (Snag_App.md, Q-B7). Its author may still edit it.
+  def refuse_deleting_a_snag_comment!
+    redirect_to @comment.commentable, alert: "Not authorised." if @comment.commentable.is_a?(Snag)
+  end
+
   # A reply to a reply flattens onto the same thread rather than nesting
   # further — comments are only ever 2 levels deep (see Comment's own
   # parent_must_be_top_level validation for the defense-in-depth backstop).
+  # The parent must be on the same record: a forged parent_id from another
+  # post, recipe or snag gives :not_found and a 404.
   def resolve_parent(parent_id)
     return nil if parent_id.blank?
-    target = Comment.find(parent_id)
+    target = @commentable.comments.find_by(id: parent_id)
+    return :not_found unless target
+
     target.parent_id ? target.parent : target
   end
 

@@ -55,7 +55,7 @@
 </div>
 
 <% if !@can_edit && @snag.user == current_user %>
-  <p class="form-hint" data-testid="snag-edit-locked">You can change a snag only while it's New.</p>
+  <p class="form-hint" data-testid="snag-edit-locked">You can change a snag only while it's New. Add a comment below instead.</p>
 <% end %>
 
 <div class="show-panel show-panel--actions">
@@ -68,3 +68,5 @@
     <% end %>
   <% end %>
 </div>
+
+<%= render "shared/comments_panel", commentable: @snag %>
