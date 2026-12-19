@@ -163,6 +163,8 @@ Blocks 1–3 make the finished page. Block 1 alone is already visible on every p
   spec for the icon links in `<head>`, the token spec stays green.
 
 ## Block 2: App cards data (`Main: feat:`)
+**Done 2026-12-20 (PR #184).** 8 Personal and 5 Professional Coming Soon apps, 19 thumbnails; CI also
+needed `action_text-trix` 2.1.21 for two new advisories.
 * `AppCatalog::UPCOMING` per Q-D1 and Q-B11: every planned app whose `future/<Name>_App.md` has a Tag line
   and whose landing image exists, minus the apps already in the catalogue. On 2026-12-18 that is Gallery,
   Logbook, Meeple, Relay, Songbook, Tasting, Verse and Voyage (Docket until its Block 0 merges), plus
