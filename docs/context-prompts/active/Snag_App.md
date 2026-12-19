@@ -179,7 +179,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Edit own snag (Summary, Description, App, Type) while it's New (Q-P1); after that the Edit button is
   gone and the reporter comments instead; toast "Snag #42 updated".
 
-**Built 2026-12-19 on `feature/snag-my-snags`** (Nik agreed the test design's proposals, "Build"):
+**Done 2026-12-19 (PR #182).** Built on `feature/snag-my-snags` (Nik agreed the test design's proposals, "Build"):
 * Routes `/snag/snags/mine` (`mine_snag_snags_path`), `/snag/snags/:id/edit` and `PATCH /snag/snags/:id`;
   `/snag/snags` stays free for All Snags.
 * My Snags: #, Summary, App, Type, Status, Reported; newest first (`Snag.newest_first`, the number breaks
@@ -197,6 +197,17 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Admin edit: everything except Reporter and Reported at, including Status, Priority, Fixed In.
 * Priority shown only in admin views.
 * **Blocks 1–3 make a usable first version (MVP).**
+
+**Built 2026-12-19 on `feature/snag-all-snags`** (Nik agreed the test design's proposals, "Build"):
+* `/snag/snags` (`snags#index`), admins and sys admins only; anyone else is sent to My Snags with "Not
+  authorised.". Left nav VIEWS › All Snags (`clipboard-list`) for admins.
+* Columns #, Summary, App, Type, Status, Priority, Reporter, Reported. Filters (Basic only, no SQL tab):
+  Status (starts at Open = New, In Progress, Blocked; All Statuses; each status), App, Type, Priority,
+  Reporter (people who have reported). Sort by #, App, Status (workflow order), Priority (Critical first),
+  Reported; newest first by default (`Snag.filtered`, `Snag.sorted_by`). Unknown values are ignored.
+* Admin form adds Status, Priority and Fixed In (optional, max 100, stripped); the server takes them only
+  from admins. Admins see Fixed In on the snag's page; Back goes to All Snags for admins.
+* Status and Priority enums validate, so a bad value is a form error, not a server error.
 
 ## Block 4: Comments (`Snag: feat:`)
 * Reuse `Comment` / `Commentable` and `comments/_form` (Trix): the reporter and admins talk on the snag.
@@ -425,6 +436,93 @@ any time, the reporter only while New" (Block 1), so its Policy examples exist; 
 - No new Policy examples: `can_update?` for a Snag (reporter while New, admins always, others never) was
   specified and tested in Block 1 (`spec/models/policy_spec.rb`, `#can_update?` › Snag).
 - No N+1 guard: My Snags shows no associated records (no Description, no reporter name).
+
+## Block 3: All Snags, for admins
+
+### Scope
+Resource: Snag. Actions in this block: **List** (All Snags: every snag, filtered and sorted, admins only)
+and **Edit** for admins (the four reporter fields plus **Status**, **Priority** and **Fixed In**). Show
+changes: admins see Fixed In; Back goes to All Snags for admins. Not in this block: Comments (Block 4), the
+footer link (5), Create (unchanged), Delete (never). `Policy#can_update?` already lets admins edit any snag
+at any status (Block 1); All Snags is guarded by "admin or sys admin" (`can_administer?`).
+
+**Proposals in this design** (say if any is wrong):
+* Route: `/snag/snags` (`snag_snags_path`, the index). Anyone else gets "Not authorised." and is sent to My
+  Snags (Gary to sign in).
+* Columns: **#**, **Summary** (link), **App**, **Type**, **Status**, **Priority**, **Reporter**, **Reported**.
+* Filters (one row of dropdowns, **Apply Filters** and **Clear Filters**, as Filter Blog Posts' Basic tab;
+  no SQL tab): Status, App, Type, Priority, Reporter (people who have reported a snag, by name).
+  * **Status starts at "Open"** (New, In Progress and Blocked), so the list is the work still to do;
+    "All Statuses" and each single status are in the same dropdown. Clear Filters goes back to Open.
+* Sort: click a column heading (▲/▼, as Filter Blog Posts): **#** (= date), **Status** (in workflow order
+  New → In Progress → Blocked → Done → Won't Do), **Priority** (Critical → Low, not alphabetical), **App**
+  (by name), **Reported**. Default: newest first. Unknown filter or sort values are ignored.
+* No paging: the list is small for now (a ToDo if it grows).
+* Admin form: the reporter's fields, then **Status**, **Priority** (both dropdowns, never blank) and
+  **Fixed In** (optional, a PR number or link, max 100 characters). Reporter and Reported stay off the
+  form. A reporter's form never shows the three, and the server ignores them from a reporter.
+* Left nav: VIEWS › **All Snags** (`clipboard-list`), admins and sys admins only.
+* Empty states: "No snags have been reported yet." / "No snags match these filters."
+
+### Persona × action matrix
+| Action | Gary | Uno, Ulrika (app users) | Charlie, Chris, Curtis | Adam | Sam |
+|---|---|---|---|---|---|
+| All Snags (`/snag/snags`) | sign in | "Not authorised." → My Snags | "Not authorised." → My Snags | ✔ every snag | ✔ every snag |
+| All Snags link in left nav | not shown | not shown | not shown | ✔ | ✔ |
+| Set Status, Priority, Fixed In | sign in | ignored (own New snag); fields not shown | ignored; fields not shown | ✔ | ✔ |
+| Fixed In on the snag's page | — | not shown | not shown | ✔ | ✔ |
+| Back on a snag's page | — | My Snags | My Snags | All Snags | All Snags |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Lists every open snag with its Priority and Reporter, newest first | Adam | Uno's and Charlie's open snags, one Done | left nav › All Snags | the two open ones, newest first, with Priority and Reporter; Done not shown | feature · spec/features/snag/all_snags_spec.rb |
+| H2 | Filters by Status, App, Type, Priority and Reporter together | Adam | snags differing in each | choose each filter › Apply Filters | only the snag matching all five | feature · all_snags_spec |
+| H3 | Sorts by Priority, Critical first, and back | Adam | Low, Critical, Medium snags | click Priority, then again | Critical, Medium, Low; then Low, Medium, Critical | request · spec/requests/snags_spec.rb |
+| H4 | Sets a snag's Status, Priority and Fixed In and lands on its page with a toast | Adam | Uno's New snag | its page › Edit › In Progress, High, "PR #183" › Update Snag | toast "Snag #N has been successfully updated"; page shows In Progress, High, Fixed In PR #183 | feature · spec/features/snag/edit_snag_spec.rb |
+| H5 | Saves the admin fields | Sam | Uno's snag | PATCH status done, priority low, fixed_in "#183" | saved; Reporter still Uno | request · snags_spec |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Sends Gary to sign in from All Snags | Gary | — | GET index | redirected to sign in | request · snags_spec |
+| N2 | Refuses All Snags to an app user and a content creator | Uno, Charlie | — | GET index | My Snags, "Not authorised." | request · snags_spec |
+| N3 | Hides the All Snags link from everyone but admins | Gary, Uno, Charlie | — | visit /snag | no All Snags link | feature · spec/features/pages/snag_spec.rb |
+| N4 | Ignores Status, Priority and Fixed In sent by the reporter | Uno | Uno's New snag | PATCH summary plus status done, priority critical, fixed_in "#1" | Summary saved; still New, Medium, no Fixed In | request · snags_spec |
+| N5 | Doesn't show the reporter the Status, Priority or Fixed In fields | Uno | Uno's New snag | GET edit | no such fields | request · snags_spec |
+| N6 | Doesn't show the reporter Fixed In on their snag's page | Uno | Uno's Done snag with fixed_in "#183" | visit its page | Status Done shown; no Fixed In | feature · edit_snag_spec |
+| N7 | Refuses a Fixed In over 100 characters | — | — | validate | error on fixed_in | model · spec/models/snag_spec.rb |
+| N8 | Refuses an unknown Status or Priority from the admin form, with the form again | Adam | Uno's snag | PATCH status "urgent" | 422, "Status is not included in the list"; unchanged | request · snags_spec |
+| N9 | Never changes the Reporter or Reported date from the admin form | Adam | Uno's snag | PATCH user_id Ulrika, created_at last year | Reporter Uno, date unchanged | request · snags_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Shows every status when the Status filter is All Statuses | Adam | one snag per status | Status All Statuses › Apply | 5 rows | request · snags_spec |
+| A2 | Clear Filters goes back to the open snags, newest first | Adam | open and Done snags | filter by Done › Clear Filters | the open snags only | feature · all_snags_spec |
+| A3 | Sorts by Status in workflow order, by App by name, and by Reported oldest first | Adam | mixed snags | sort=status, app, reported asc | New → Won't Do; Chronicle → Snag, Core last; oldest first | request · snags_spec |
+| A4 | Goes Back from a snag to All Snags | Adam | Uno's snag | All Snags › its Summary › Back | All Snags | feature · all_snags_spec |
+| A5 | Clears Fixed In by saving it empty | Adam | snag with fixed_in "#183" | PATCH fixed_in "" | fixed_in blank, not shown | request · snags_spec |
+| A6 | Lets the admin re-open a Done snag, which the reporter may then edit again | Adam, then Uno | Uno's Done snag | Adam sets New; Uno opens Edit | Uno's Edit page opens | request · snags_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Shows "No snags have been reported yet." when there are none | Adam | none | visit All Snags | that message; no table | feature · all_snags_spec |
+| E2 | Shows "No snags match these filters." when a filter finds nothing | Adam | Uno's Bug | Type New Feature › Apply | that message; filters still show New Feature | feature · all_snags_spec |
+| E3 | Ignores unknown filter and sort values | Adam | 2 snags | GET status=urgent, app=nonsense, sort=hack | 200; both open snags, newest first | request · snags_spec |
+| E4 | Lists in the Reporter filter only people who have reported, by name | Adam | Uno and Charlie reported; Ulrika didn't | GET index | Reporter options Charlie, Uno (alphabetical by last, first name); no Ulrika | request · snags_spec |
+| E5 | Orders by priority and status rank in the database, ties newest first | — | — | `Snag.sorted_by("priority", "asc")` etc. | rank order; ties by number, newest first | model · snag_spec |
+| E6 | Strips spaces from Fixed In and keeps it optional | — | — | "  #183  "; "" | "#183"; valid when blank | model · snag_spec |
+| E7 | Loads All Snags without N+1 queries (Reporter names) | Adam | several reporters | GET index | no Bullet warning | request · spec/requests/eager_loading_spec.rb |
+| E8 | Shows an admin both their own and everyone else's snags | Sam | Sam's and Uno's snags | visit All Snags | both | request · snags_spec |
+
+**Totals:** Happy 5 · Negative 9 · Alternative 6 · Edge 8 = **28**.
+
+### Assumptions
+- Pat Pending and Sue Suspended left out, as in Blocks 1 and 2.
+- No new Policy examples: admins' `can_update?` on a Snag is already tested; All Snags uses `can_administer?`.
+- No email to the reporter when the status changes (Phase 2, DEFERRED); the reporter sees it on My Snags.
 
 ---
 

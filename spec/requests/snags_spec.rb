@@ -8,6 +8,10 @@ RSpec.describe "Snags", type: :request do
   let(:adam)    { create(:user, :admin) }
   let(:sam)     { create(:user, :system_admin) }
 
+  def summaries_in_order(body)
+    Nokogiri::HTML(body).css("[data-testid='all-snag-summary']").map { |link| link.text.strip }
+  end
+
   let(:snag_params) do
     { snag: { summary: "The Save button does nothing", description: "<div>I clicked Save.</div>",
               app: "recipes", kind: "bug" } }
@@ -51,6 +55,30 @@ RSpec.describe "Snags", type: :request do
         expect(flash[:success]).to eq("Snag ##{snag.id} has been successfully updated")
         expect(snag.reload).to have_attributes(summary: "Save fails on every recipe", app: "dossier", kind: "other")
         expect(snag.description.to_plain_text).to eq("Still broken today.")
+      end
+    end
+
+    context "when an admin uses All Snags or the admin fields (Block 3)" do
+      it "Sorts by Priority, Critical first, and back" do
+        create(:snag, summary: "Low one", priority: :low)
+        create(:snag, summary: "Critical one", priority: :critical)
+        create(:snag, summary: "Medium one", priority: :medium)
+        sign_in_as(adam)
+
+        get snag_snags_path(sort: "priority", direction: "asc")
+        expect(summaries_in_order(response.body)).to eq([ "Critical one", "Medium one", "Low one" ])
+        get snag_snags_path(sort: "priority", direction: "desc")
+        expect(summaries_in_order(response.body)).to eq([ "Low one", "Medium one", "Critical one" ])
+      end
+
+      it "Saves the admin fields, keeping the Reporter" do
+        snag = create(:snag, user: uno)
+        sign_in_as(sam)
+        patch snag_snag_path(snag), params: { snag: { status: "done", priority: "low", fixed_in: "#183" } }
+
+        expect(response).to redirect_to(snag_snag_path(snag))
+        expect(flash[:success]).to eq("Snag ##{snag.id} has been successfully updated")
+        expect(snag.reload).to have_attributes(status: "done", priority: "low", fixed_in: "#183", user: uno)
       end
     end
   end
@@ -209,6 +237,102 @@ RSpec.describe "Snags", type: :request do
                                                user: uno, source: "user", fixed_in: nil)
       end
     end
+
+    context "when it's All Snags or the admin fields (Block 3)" do
+      let(:snag) { create(:snag, user: uno) }
+
+      it "Sends Gary to sign in from All Snags" do
+        get snag_snags_path
+        expect(response).to redirect_to(new_session_path)
+      end
+
+      it "Refuses All Snags to an app user" do
+        sign_in_as(uno)
+        get snag_snags_path
+        expect(response).to redirect_to(mine_snag_snags_path)
+        expect(flash[:alert]).to eq("Not authorised.")
+      end
+
+      it "Refuses All Snags to a content creator" do
+        sign_in_as(charlie)
+        get snag_snags_path
+        expect(response).to redirect_to(mine_snag_snags_path)
+        expect(flash[:alert]).to eq("Not authorised.")
+      end
+
+      it "Ignores Status, Priority and Fixed In sent by the reporter" do
+        sign_in_as(uno)
+        patch snag_snag_path(snag), params: { snag: { summary: "Reporter's new summary", status: "done",
+                                                      priority: "critical", fixed_in: "#1" } }
+        expect(snag.reload).to have_attributes(summary: "Reporter's new summary", status: "new",
+                                               priority: "medium", fixed_in: nil)
+      end
+
+      it "Doesn't show the reporter the Status, Priority or Fixed In fields" do
+        sign_in_as(uno)
+        get edit_snag_snag_path(snag)
+        html = Nokogiri::HTML(response.body)
+        expect(html.at_css("input[name='snag[summary]']")).to be_present
+        %w[status priority fixed_in].each do |field|
+          expect(html.at_css("[name='snag[#{field}]']")).to be_nil, field
+        end
+      end
+
+      it "Refuses an unknown Status from the admin form, with the form again" do
+        sign_in_as(adam)
+        patch snag_snag_path(snag), params: { snag: { status: "urgent" } }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).to include("Status is not included in the list")
+        expect(snag.reload.status).to eq("new")
+      end
+
+      it "Refuses an unknown Priority from the admin form, with the form again" do
+        sign_in_as(adam)
+        patch snag_snag_path(snag), params: { snag: { priority: "urgent" } }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).to include("Priority is not included in the list")
+        expect(snag.reload.priority).to eq("medium")
+      end
+
+      it "Refuses a Fixed In over 100 characters from the admin form, marking the field" do
+        sign_in_as(adam)
+        patch snag_snag_path(snag), params: { snag: { fixed_in: "a" * 101 } }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).to include("Fixed in is too long")
+        expect(Nokogiri::HTML(response.body).at_css("input[name='snag[fixed_in]']")["class"]).to include("form-control--error")
+        expect(snag.reload.fixed_in).to be_nil
+      end
+
+      it "Ignores Status, Priority and Fixed In when an admin reports a new snag" do
+        sign_in_as(adam)
+        post snag_snags_path, params: { snag: snag_params[:snag].merge(status: "done", priority: "critical", fixed_in: "#1") }
+        expect(Snag.last).to have_attributes(user: adam, status: "new", priority: "medium", fixed_in: nil)
+      end
+
+      it "Ignores Status, Priority and Fixed In sent by a content creator on their own snag" do
+        own = create(:snag, user: charlie)
+        sign_in_as(charlie)
+        patch snag_snag_path(own), params: { snag: { summary: "Charlie's new summary", status: "done",
+                                                     priority: "critical", fixed_in: "#1" } }
+        expect(own.reload).to have_attributes(summary: "Charlie's new summary", status: "new",
+                                              priority: "medium", fixed_in: nil)
+      end
+
+      it "Ignores a Reporter filter for someone who has reported nothing, rather than showing an empty list" do
+        create(:snag, summary: "An open snag")
+        sign_in_as(adam)
+        get snag_snags_path(user_id: ulrika.id)
+        expect(summaries_in_order(response.body)).to eq([ "An open snag" ])
+      end
+
+      it "Never changes the Reporter or the Reported date from the admin form" do
+        reported_at = snag.created_at
+        sign_in_as(adam)
+        patch snag_snag_path(snag), params: { snag: { summary: "Admin edit", user_id: ulrika.id, created_at: 1.year.ago } }
+        expect(snag.reload).to have_attributes(summary: "Admin edit", user: uno)
+        expect(snag.created_at).to be_within(1.second).of(reported_at)
+      end
+    end
   end
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
@@ -299,6 +423,51 @@ RSpec.describe "Snags", type: :request do
         expect(snag.reload).to have_attributes(app: "core", kind: "new_feature")
       end
     end
+
+    context "when an admin filters, sorts or edits in All Snags (Block 3)" do
+      it "Shows every status when the Status filter is All Statuses" do
+        Snag.statuses.each_key { |status| create(:snag, status: status) }
+        sign_in_as(adam)
+        get snag_snags_path(status: "all")
+        expect(Nokogiri::HTML(response.body).css("[data-testid='all-snag-row']").size).to eq(5)
+      end
+
+      it "Sorts by Status in workflow order, by App by name, and by Reported oldest first" do
+        create(:snag, summary: "Done in Snag", status: :done, app: "snag", created_at: 3.days.ago)
+        create(:snag, summary: "New in Core", status: :new, app: "core", created_at: 2.days.ago)
+        create(:snag, summary: "Blocked in Chronicle", status: :blocked, app: "blog_posts", created_at: 1.day.ago)
+        sign_in_as(adam)
+
+        get snag_snags_path(status: "all", sort: "status", direction: "asc")
+        expect(summaries_in_order(response.body)).to eq([ "New in Core", "Blocked in Chronicle", "Done in Snag" ])
+        get snag_snags_path(status: "all", sort: "app", direction: "asc")
+        expect(summaries_in_order(response.body)).to eq([ "Blocked in Chronicle", "Done in Snag", "New in Core" ])
+        get snag_snags_path(status: "all", sort: "reported", direction: "asc")
+        expect(summaries_in_order(response.body)).to eq([ "Done in Snag", "New in Core", "Blocked in Chronicle" ])
+      end
+
+      it "Clears Fixed In by saving it empty" do
+        snag = create(:snag, fixed_in: "PR-XYZ")
+        sign_in_as(adam)
+        patch snag_snag_path(snag), params: { snag: { fixed_in: "" } }
+        expect(snag.reload.fixed_in).to be_nil
+        follow_redirect!
+        expect(response.body).not_to include("PR-XYZ")
+        expect(Nokogiri::HTML(response.body).at_css("[data-testid='snag-fixed-in']").text.strip).to eq("—")
+      end
+
+      it "Lets an admin re-open a Done snag, which the reporter may then edit again" do
+        snag = create(:snag, user: uno, status: :done)
+        sign_in_as(adam)
+        patch snag_snag_path(snag), params: { snag: { status: "new" } }
+        expect(snag.reload.status).to eq("new")
+
+        delete session_path
+        sign_in_as(uno)
+        get edit_snag_snag_path(snag)
+        expect(response).to have_http_status(:ok)
+      end
+    end
   end
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
@@ -383,6 +552,38 @@ RSpec.describe "Snags", type: :request do
         get "/snag/snags/mine"
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("My Snags")
+      end
+    end
+    context "when it's All Snags (Block 3)" do
+      it "Ignores unknown filter and sort values" do
+        create(:snag, summary: "Older open one", created_at: 2.days.ago)
+        create(:snag, summary: "Newer open one", created_at: 1.day.ago)
+        sign_in_as(adam)
+        get snag_snags_path(status: "urgent", app: "nonsense", kind: "x", priority: "y", user_id: "z",
+                            sort: "hack", direction: "sideways")
+        expect(response).to have_http_status(:ok)
+        expect(summaries_in_order(response.body)).to eq([ "Newer open one", "Older open one" ])
+      end
+
+      it "Lists in the Reporter filter only people who have reported, by last name" do
+        uno.update!(first_name: "Uno", last_name: "User")
+        charlie.update!(first_name: "Charlie", last_name: "Content")
+        ulrika
+        create(:snag, user: uno)
+        create(:snag, user: charlie)
+        sign_in_as(adam)
+        get snag_snags_path
+
+        options = Nokogiri::HTML(response.body).css("select[name='user_id'] option").map { |o| o.text.strip }
+        expect(options).to eq([ "All Reporters", "Charlie Content", "Uno User" ])
+      end
+
+      it "Shows an admin both their own and everyone else's snags" do
+        create(:snag, user: sam, summary: "Sam's own snag")
+        create(:snag, user: uno, summary: "Uno's snag")
+        sign_in_as(sam)
+        get snag_snags_path
+        expect(summaries_in_order(response.body)).to contain_exactly("Sam's own snag", "Uno's snag")
       end
     end
   end

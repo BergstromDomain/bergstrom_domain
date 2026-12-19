@@ -609,6 +609,15 @@ RSpec.describe "Eager loading", type: :request do
 
       expect(response).to have_http_status(:ok)
     end
+
+    it "Loads All Snags, with each Reporter's name, without N+1 queries" do
+      create(:snag)
+      create(:snag)
+
+      without_n_plus_one_queries { get snag_snags_path }
+
+      expect(response).to have_http_status(:ok)
+    end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
