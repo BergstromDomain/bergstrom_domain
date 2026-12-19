@@ -1,15 +1,27 @@
 # app/controllers/snags_controller.rb
 #
-# Snag Blocks 1 and 2: report a snag, see it, list your own (My Snags) and edit it. Any signed-in
-# user may report (Policy, :snag); a user only ever finds their own snags (another user's number
-# is a 404), admins find any. The reporter may edit only while the snag is New, admins any time
-# (Policy#can_update?). The Reporter, Status, Priority and Source are never taken from the form.
+# Snag Blocks 1-3: report a snag, see it, list your own (My Snags), edit it, and for admins list
+# every snag (All Snags) and set Status, Priority and Fixed In. Any signed-in user may report
+# (Policy, :snag); a user only ever finds their own snags (another user's number is a 404), admins
+# find any. The reporter may edit only while the snag is New, admins any time (Policy#can_update?).
+# The Reporter, the date and the Source are never taken from the form; Status, Priority and Fixed In
+# only from an admin.
 class SnagsController < ApplicationController
   include Navigable
 
+  before_action :require_admin!, only: :index
   before_action :require_snag_create!, only: %i[new create]
   before_action :set_snag, only: %i[show edit update]
   before_action :require_snag_update!, only: %i[edit update]
+
+  def index
+    @filters = params.permit(:status, :app, :kind, :priority, :user_id).to_h.symbolize_keys
+    @sort = Snag::SORT_COLUMNS.include?(params[:sort]) ? params[:sort] : "reported"
+    @direction = params[:direction] == "asc" ? "asc" : "desc"
+    @snags = Snag.filtered(**@filters).sorted_by(@sort, @direction).includes(:user)
+    @any_snags = Snag.exists?
+    @reporter_options = User.where(id: Snag.select(:user_id)).order(Arel.sql("LOWER(last_name), LOWER(first_name)"))
+  end
 
   def mine
     @snags = current_user.snags.newest_first
@@ -49,6 +61,10 @@ class SnagsController < ApplicationController
 
   private
 
+  def require_admin!
+    redirect_to mine_snag_snags_path, alert: "Not authorised." unless current_user.can_administer?
+  end
+
   def require_snag_create!
     return if Policy.new(current_user, :snag).can_create?
 
@@ -70,6 +86,8 @@ class SnagsController < ApplicationController
   end
 
   def snag_params
-    params.expect(snag: %i[summary description app kind])
+    fields = %i[summary description app kind]
+    fields += %i[status priority fixed_in] if current_user.can_administer?
+    params.expect(snag: fields)
   end
 end

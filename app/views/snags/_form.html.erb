@@ -29,6 +29,27 @@
           class: "form-control", data: { testid: "snag-kind-field" } %>
   </div>
 
+  <% if snag.persisted? && current_user.can_administer? %>
+    <div class="form-group">
+      <%= f.label :status %>
+      <%= f.select :status, Snag.statuses.keys.map { |status| [ Snag.new(status: status).status_label, status ] }, {},
+            class: "form-control", data: { testid: "snag-status-field" } %>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :priority %>
+      <%= f.select :priority, Snag.priorities.keys.map { |priority| [ priority.humanize, priority ] }, {},
+            class: "form-control", data: { testid: "snag-priority-field" } %>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :fixed_in, "Fixed In" %>
+      <%= f.text_field :fixed_in, maxlength: Snag::FIXED_IN_MAX_LENGTH, placeholder: "A PR number or link, e.g. PR #183",
+            class: "form-control #{'form-control--error' if snag.errors[:fixed_in].any?}",
+            data: { testid: "snag-fixed-in-field" } %>
+    </div>
+  <% end %>
+
   <div class="form-actions">
     <%= link_to back_path, class: "btn btn-secondary" do %>
       <%= lucide_icon("arrow-left", size: 16) %> Back

@@ -14,5 +14,4 @@ Open to-dos for the Snag app: review findings not fixed, and anything to remembe
 
 ## Review findings not fixed: feature/snag-my-snags (2026-12-19)
 - [ ] MEDIUM `app/controllers/snags_controller.rb:58` (as of 39983b3): a reporter refused because their snag isn't New gets the site's usual "Not authorised.", which sounds wrong to the person who reported it; the page they land on does say "You can change a snag only while it's New.". Fix (if wanted): give the reporter that sentence as the alert and keep "Not authorised." for others. Kept as the site's convention for now. (silent-failure-hunter)
-- [ ] [2] `app/views/snags/show.html.erb` (as of 39983b3): Back on a snag always goes to My Snags, so an admin opening someone else's snag goes back to their own list, where it isn't. Fix: in Block 3, Back goes to All Snags for admins. (pr-test-analyzer)
 - [ ] [6 structure] `spec/features/snag/edit_snag_spec.rb` (as of 39983b3): `set_trix` is copied from report_snag_spec.rb. Fix: move it to `spec/support/trix_helper.rb` and use it from both. (test-code-reviewer)

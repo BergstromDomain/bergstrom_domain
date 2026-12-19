@@ -1,0 +1,86 @@
+<div class="page-header">
+  <div class="page-header__top">
+    <h1 class="page-title">All Snags</h1>
+  </div>
+  <p class="page-header__subtitle">Every snag reported on the site. The list starts with the open ones: New, In Progress and Blocked.</p>
+</div>
+
+<%= form_with url: snag_snags_path, method: :get, data: { testid: "all-snags-filters" } do %>
+  <%= hidden_field_tag :sort, @sort %>
+  <%= hidden_field_tag :direction, @direction %>
+  <div class="show-panel">
+    <div class="filter-grid">
+      <div class="show-panel__section">
+        <%= label_tag :status, "Status", class: "show-meta-cell__label" %>
+        <%= select_tag :status, options_for_select(snag_status_filter_options, params[:status]),
+              class: "form-control", data: { testid: "status-filter" } %>
+      </div>
+      <div class="show-panel__section">
+        <%= label_tag :app, "App", class: "show-meta-cell__label" %>
+        <%= select_tag :app, options_for_select([ [ "All Apps", "" ] ] + Snag.app_options.map { |label, key| [ key == Snag::CORE_APP ? "Core" : label, key ] }, params[:app]),
+              class: "form-control", data: { testid: "app-filter" } %>
+      </div>
+      <div class="show-panel__section">
+        <%= label_tag :kind, "Type", class: "show-meta-cell__label" %>
+        <%= select_tag :kind, options_for_select([ [ "All Types", "" ] ] + Snag.kinds.keys.map { |kind| [ kind.humanize.titleize, kind ] }, params[:kind]),
+              class: "form-control", data: { testid: "kind-filter" } %>
+      </div>
+      <div class="show-panel__section">
+        <%= label_tag :priority, "Priority", class: "show-meta-cell__label" %>
+        <%= select_tag :priority, options_for_select([ [ "All Priorities", "" ] ] + Snag.priorities.keys.map { |priority| [ priority.humanize, priority ] }, params[:priority]),
+              class: "form-control", data: { testid: "priority-filter" } %>
+      </div>
+      <div class="show-panel__section">
+        <%= label_tag :user_id, "Reporter", class: "show-meta-cell__label" %>
+        <%= select_tag :user_id, options_for_select([ [ "All Reporters", "" ] ] + @reporter_options.map { |user| [ "#{user.first_name} #{user.last_name}", user.id ] }, params[:user_id]),
+              class: "form-control", data: { testid: "reporter-filter" } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="show-panel show-panel--actions">
+    <button type="submit" class="btn btn-primary" data-testid="apply-filters-button">
+      <%= lucide_icon("filter", size: 16) %> Apply Filters
+    </button>
+    <%= link_to snag_snags_path, class: "btn btn-secondary", data: { testid: "clear-filters-link" } do %>
+      <%= lucide_icon("x", size: 16) %> Clear Filters
+    <% end %>
+  </div>
+<% end %>
+
+<% if @snags.any? %>
+  <div class="data-table-wrapper">
+    <table class="data-table" data-testid="all-snags-table">
+      <thead>
+        <tr>
+          <th><%= snag_sort_link("number") %></th>
+          <th>Summary</th>
+          <th><%= snag_sort_link("app") %></th>
+          <th>Type</th>
+          <th><%= snag_sort_link("status") %></th>
+          <th><%= snag_sort_link("priority") %></th>
+          <th>Reporter</th>
+          <th><%= snag_sort_link("reported") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @snags.each do |snag| %>
+          <tr data-testid="all-snag-row">
+            <td>#<%= snag.id %></td>
+            <td><%= link_to snag.summary, snag_snag_path(snag), class: "data-table__name-link", data: { testid: "all-snag-summary" } %></td>
+            <td><%= snag.app_label %></td>
+            <td><%= snag.kind_label %></td>
+            <td data-testid="all-snag-status"><%= snag.status_label %></td>
+            <td data-testid="all-snag-priority"><%= snag.priority_label %></td>
+            <td data-testid="all-snag-reporter"><%= snag.user.first_name %> <%= snag.user.last_name %></td>
+            <td><%= l(snag.created_at.to_date, format: :long) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="empty-state" data-testid="all-snags-empty">
+    <p><%= @any_snags ? "No snags match these filters." : "No snags have been reported yet." %></p>
+  </div>
+<% end %>
