@@ -198,7 +198,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Priority shown only in admin views.
 * **Blocks 1–3 make a usable first version (MVP).**
 
-**Built 2026-12-19 on `feature/snag-all-snags`** (Nik agreed the test design's proposals, "Build"):
+**Done 2026-12-19 (PR #183).** Built on `feature/snag-all-snags` (Nik agreed the test design's proposals, "Build"):
 * `/snag/snags` (`snags#index`), admins and sys admins only; anyone else is sent to My Snags with "Not
   authorised.". Left nav VIEWS › All Snags (`clipboard-list`) for admins.
 * Columns #, Summary, App, Type, Status, Priority, Reporter, Reported. Filters (Basic only, no SQL tab):
