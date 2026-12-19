@@ -1,0 +1,57 @@
+<div class="page-header">
+  <div class="page-header__top">
+    <h1 class="page-title" data-testid="snag-title">Snag #<%= @snag.id %>: <%= @snag.summary %></h1>
+  </div>
+</div>
+
+<div data-testid="snag-details">
+  <div class="show-panel">
+    <div class="show-panel__section">
+      <h2 class="show-panel__heading">Summary</h2>
+      <p data-testid="snag-summary"><%= @snag.summary %></p>
+    </div>
+    <div class="show-panel__section">
+      <h2 class="show-panel__heading">Description</h2>
+      <div data-testid="snag-description"><%= @snag.description %></div>
+    </div>
+  </div>
+
+  <div class="show-panel">
+    <div class="show-meta-row">
+      <div class="show-meta-cell">
+        <h3 class="show-meta-cell__label">App</h3>
+        <p class="show-meta-cell__value" data-testid="snag-app"><%= @snag.app_label %></p>
+      </div>
+      <div class="show-meta-cell">
+        <h3 class="show-meta-cell__label">Type</h3>
+        <p class="show-meta-cell__value" data-testid="snag-kind"><%= @snag.kind.humanize.titleize %></p>
+      </div>
+      <div class="show-meta-cell">
+        <h3 class="show-meta-cell__label">Status</h3>
+        <p class="show-meta-cell__value" data-testid="snag-status"><%= @snag.status.humanize.titleize %></p>
+      </div>
+      <% if @admin_view %>
+        <div class="show-meta-cell">
+          <h3 class="show-meta-cell__label">Priority</h3>
+          <p class="show-meta-cell__value" data-testid="snag-priority"><%= @snag.priority.humanize %></p>
+        </div>
+      <% end %>
+    </div>
+    <div class="show-meta-row">
+      <div class="show-meta-cell">
+        <h3 class="show-meta-cell__label">Reported By</h3>
+        <p class="show-meta-cell__value" data-testid="snag-reporter"><%= @snag.user.first_name %> <%= @snag.user.last_name %></p>
+      </div>
+      <div class="show-meta-cell">
+        <h3 class="show-meta-cell__label">Reported</h3>
+        <p class="show-meta-cell__value" data-testid="snag-reported-at"><%= l(@snag.created_at, format: :long) %></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="show-panel show-panel--actions">
+  <%= link_to snag_path, class: "btn btn-secondary" do %>
+    <%= lucide_icon("arrow-left", size: 16) %> Back
+  <% end %>
+</div>

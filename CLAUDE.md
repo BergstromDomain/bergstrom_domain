@@ -26,7 +26,7 @@ category: **Personal** (light theme, "Personal Apps" menu) or **Professional** (
 - **Docket** → "Docket" [Personal] (to-do lists with shared owners): in progress, per
   `docs/context-prompts/active/Docket_App.md`; Block 0 (scaffold and landing page) done.
 - **Snag** → "Snag" [Personal] (defect reports on the site, from report to fix): in progress, per
-  `docs/context-prompts/active/Snag_App.md`; Block 0 (scaffold and landing page) done.
+  `docs/context-prompts/active/Snag_App.md`; Blocks 0 (scaffold and landing page) and 1 (report a snag) done.
 - **Photo_Album**: reserved enum value only (planned as "Gallery", Personal).
 
 Development follows strict Red → Green → Refactor TDD: when asked to add a feature or fix a

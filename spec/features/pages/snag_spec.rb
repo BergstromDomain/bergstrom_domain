@@ -25,6 +25,22 @@ RSpec.describe "Snag", type: :feature do
       expect(page).to have_selector("[data-testid='app-landing-about-3'] h2", text: "A Better Site For Everyone")
     end
 
+    it "Shows a signed-in user the Report A Snag button and the left nav's Report A Snag action" do
+      sign_in_as(uno)
+      visit snag_path
+      expect(page).to have_link("Report A Snag", href: new_snag_snag_path, count: 2)
+      within("[data-testid='left-nav']") do
+        expect(page).to have_selector("[data-testid='left-nav-actions-h2']")
+        expect(page).to have_link("Report A Snag", href: new_snag_snag_path)
+      end
+    end
+
+    it "Shows a content creator the same Report A Snag button" do
+      sign_in_as(charlie)
+      visit snag_path
+      expect(page).to have_link("Report A Snag", href: new_snag_snag_path, count: 2)
+    end
+
     it "Shows the left nav, with its own link back to this page and a User Guide link" do
       within("[data-testid='left-nav']") do
         expect(page).to have_selector("[data-testid='left-nav-snag-h3']", text: "Snag")
@@ -47,11 +63,11 @@ RSpec.describe "Snag", type: :feature do
       end
     end
 
-    it "Shows an App User the views and no Actions section (Block 0 has none for anyone)" do
-      sign_in_as(uno)
+    it "Doesn't show Gary the Report A Snag button or the Actions section" do
       visit snag_path
+      expect(page).not_to have_link(href: new_snag_snag_path)
+      expect(page).to have_link("Sign In To Report A Snag", href: new_session_path)
       within("[data-testid='left-nav']") do
-        expect(page).to have_link("Snag", href: snag_path)
         expect(page).not_to have_selector("[data-testid='left-nav-actions-h2']")
       end
     end
