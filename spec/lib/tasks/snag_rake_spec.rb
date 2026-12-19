@@ -1,5 +1,4 @@
 # spec/lib/tasks/snag_rake_spec.rb
-
 require "rails_helper"
 require "rake"
 
@@ -12,12 +11,12 @@ RSpec.describe "rake snag" do
   before(:all) { Rails.application.load_tasks unless Rake::Task.task_defined?("snag:report") }
   after { FileUtils.rm_rf(dir) }
 
-  TASK_ENV = %w[DESCRIPTION_FILE REPORTER_EMAIL FILES DRY_RUN OUT].freeze
+  let(:task_env_keys) { %w[DESCRIPTION_FILE REPORTER_EMAIL FILES DRY_RUN OUT] }
 
   # Every key the tasks read is stubbed (nil unless given), so a developer's shell can't change the result.
   def with_env(env)
     allow(ENV).to receive(:[]).and_call_original
-    TASK_ENV.each { |key| allow(ENV).to receive(:[]).with(key).and_return(env[key]) }
+    task_env_keys.each { |key| allow(ENV).to receive(:[]).with(key).and_return(env[key]) }
   end
 
   def run_task(name, *args, env: {})
@@ -79,6 +78,7 @@ RSpec.describe "rake snag" do
       expect { run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => dir.join("none.txt").to_s }) }
         .to raise_error(SystemExit) { |exit| expect(exit.success?).to be(false) }
         .and output(/DESCRIPTION_FILE/).to_stderr
+      expect(Snag.count).to eq(0)
     end
   end
 
@@ -97,6 +97,16 @@ RSpec.describe "rake snag" do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Says the snags were saved when OUT can't be written" do
+      todos = dir.join("Docket_ToDos.md").tap { |path| path.write("- [ ] One.\n- [ ] Two.\n") }
+      dir.join("file.txt").write("not a folder")
+
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s, "OUT" => dir.join("file.txt/log.json").to_s }) }
+        .to raise_error(SystemExit) { |exit| expect(exit.success?).to be(false) }
+        .and output(/2 snags saved, but OUT could not be written/).to_stderr
+      expect(Snag.source_todo_file.count).to eq(2)
+    end
+
     it "Says there is nothing to import when no file has an open item" do
       todos = dir.join("Docket_ToDos.md").tap { |path| path.write("# Docket ToDos\n") }
 
