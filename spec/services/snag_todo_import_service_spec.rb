@@ -104,6 +104,22 @@ RSpec.describe SnagTodoImportService do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Maps every severity tag to its Priority" do
+      file = write("Snag_ToDos.md", <<~MD)
+        - [ ] CRITICAL One.
+        - [ ] BLOCKING Two.
+        - [ ] [9] Three.
+        - [ ] [6 structure] Four.
+        - [ ] [2] Five.
+        - [ ] LOW Six.
+        - [ ] [5] / MEDIUM Seven.
+      MD
+
+      expect(service(file).plan.map { |row| row[:priority] })
+        .to eq(%w[critical critical high medium low low medium])
+      expect(service(file).plan.map { |row| row[:summary] }.last).to eq("Seven.")
+    end
+
     it "Strips Markdown marks and the severity tag from the Summary" do
       file = write("Snag_ToDos.md", "- [ ] MEDIUM `app/x.rb:8` (as of abc): **Something** breaks. Fix: mend it.\n")
 
