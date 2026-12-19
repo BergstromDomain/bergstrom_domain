@@ -568,7 +568,7 @@ panel goes under the snag's details, as on a Blog Post or Recipe.
 |---|---|---|---|---|---|
 | See the comments on Uno's snag | sign in | ✔ | 404 (the snag's page already is) | ✔ | ✔ |
 | Comment or reply on Uno's snag | sign in | ✔ | 404, nothing saved | ✔ | ✔ |
-| Edit a comment | sign in | own comment | ✘ "Not authorised." | own comment (admins may by URL, as today) | as Adam |
+| Edit a comment | sign in | own comment | 404 (review: a redirect to the snag would show it exists) | own comment (admins may by URL, as today) | as Adam |
 | Delete a comment (Q-B7 default) | sign in | ✘, no Delete button | ✘ | ✘, no Delete button | ✘ |
 
 ### Happy Path

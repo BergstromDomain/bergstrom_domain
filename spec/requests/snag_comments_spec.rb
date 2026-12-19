@@ -69,13 +69,31 @@ RSpec.describe "Snag comments", type: :request do
       expect(flash[:alert]).to eq("Body can't be blank")
     end
 
-    it "Refuses to let someone else edit the reporter's comment" do
+    it "Doesn't find the reporter's comment when someone else edits it" do
       comment = create(:comment, commentable: snag, user: uno, body: "Original words")
       sign_in_as(ulrika)
 
       patch comment_path(comment), params: comment_params("Changed by Ulrika")
 
-      expect(flash[:alert]).to eq("Not authorised.")
+      expect(response).to have_http_status(:not_found)
+      expect(comment.reload.body.to_plain_text).to eq("Original words")
+    end
+
+    it "Doesn't find the reporter's comment when someone else deletes it" do
+      comment = create(:comment, commentable: snag, user: uno)
+      sign_in_as(ulrika)
+
+      expect { delete comment_path(comment) }.not_to change(Comment, :count)
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "Sends Gary to sign in when he edits or deletes a comment" do
+      comment = create(:comment, commentable: snag, user: uno, body: "Original words")
+
+      patch comment_path(comment), params: comment_params("Changed by Gary")
+      expect(response).to redirect_to(new_session_path)
+      expect { delete comment_path(comment) }.not_to change(Comment, :count)
+      expect(response).to redirect_to(new_session_path)
       expect(comment.reload.body.to_plain_text).to eq("Original words")
     end
 
@@ -87,7 +105,7 @@ RSpec.describe "Snag comments", type: :request do
 
         expect { delete comment_path(comment) }.not_to change(Comment, :count)
         expect(response).to redirect_to(snag_snag_path(snag))
-        expect(flash[:alert]).to eq("Not authorised.")
+        expect(flash[:alert]).to eq("Comments on a snag are kept as its history and can't be deleted.")
       end
 
       it "Refuses an admin" do
@@ -95,7 +113,7 @@ RSpec.describe "Snag comments", type: :request do
 
         expect { delete comment_path(comment) }.not_to change(Comment, :count)
         expect(response).to redirect_to(snag_snag_path(snag))
-        expect(flash[:alert]).to eq("Not authorised.")
+        expect(flash[:alert]).to eq("Comments on a snag are kept as its history and can't be deleted.")
       end
     end
 
@@ -105,6 +123,25 @@ RSpec.describe "Snag comments", type: :request do
       sign_in_as(uno)
 
       expect { post snag_snag_comments_path(snag), params: comment_params("Sneaky", parent_id: sams_comment.id) }
+        .not_to change(Comment, :count)
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "Doesn't hang a reply on a Blog Post off a comment on another Blog Post" do
+      other_posts_comment = create(:comment, user: adam)
+      blog_post = create(:blog_post, user: charlie)
+      sign_in_as(charlie)
+
+      expect { post blog_post_comments_path(blog_post), params: comment_params("Sneaky", parent_id: other_posts_comment.id) }
+        .not_to change(Comment, :count)
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "Doesn't hang a reply on a snag off a comment on a Recipe" do
+      recipe_comment = create(:comment, commentable: create(:recipe), user: uno)
+      sign_in_as(uno)
+
+      expect { post snag_snag_comments_path(snag), params: comment_params("Sneaky", parent_id: recipe_comment.id) }
         .not_to change(Comment, :count)
       expect(response).to have_http_status(:not_found)
     end
@@ -128,6 +165,18 @@ RSpec.describe "Snag comments", type: :request do
 
       expect { post snag_snag_comments_path(snag), params: comment_params("It's back again.") }
         .to change(snag.comments, :count).by(1)
+      expect(response).to redirect_to(snag_snag_path(snag))
+      expect(snag.comments.last.user).to eq(uno)
+    end
+
+    it "Lets an admin correct the reporter's comment by its URL" do
+      comment = create(:comment, commentable: snag, user: uno, body: "Recieved twice")
+      sign_in_as(adam)
+
+      patch comment_path(comment), params: comment_params("Received twice")
+
+      expect(response).to redirect_to(snag_snag_path(snag))
+      expect(comment.reload.body.to_plain_text).to eq("Received twice")
     end
 
     it "Still lets a Chronicle reader delete their own comment (Q-B7 is for Snag only)" do
@@ -135,6 +184,37 @@ RSpec.describe "Snag comments", type: :request do
       sign_in_as(charlie)
 
       expect { delete comment_path(comment) }.to change(Comment, :count).by(-1)
+      expect(response).to redirect_to(blog_post_path(comment.commentable))
+      expect(flash[:notice]).to eq("Comment deleted.")
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    it "Doesn't find a snag that doesn't exist, even for an admin" do
+      sign_in_as(adam)
+
+      expect { post snag_snag_comments_path(snag_id: 999_999), params: comment_params("Hello") }
+        .not_to change(Comment, :count)
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "Says so when the comment being replied to was deleted meanwhile" do
+      blog_post = create(:blog_post, user: charlie)
+      gone_id = create(:comment, commentable: blog_post, user: charlie).tap(&:destroy).id
+      sign_in_as(adam)
+
+      expect { post blog_post_comments_path(blog_post), params: comment_params("Agreed!", parent_id: gone_id) }
+        .not_to change(Comment, :count)
+      expect(response).to redirect_to(blog_post_path(blog_post))
+      expect(flash[:alert]).to eq("The comment you replied to no longer exists.")
+    end
+
+    it "Answers a comment request with no comment in it as a bad request" do
+      sign_in_as(uno)
+
+      expect { post snag_snag_comments_path(snag), params: {} }.not_to change(Comment, :count)
+      expect(response).to have_http_status(:bad_request)
     end
   end
 end

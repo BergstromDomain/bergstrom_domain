@@ -26,7 +26,7 @@ RSpec.describe "Comment On A Snag", type: :feature do
       visit snag_snag_path(snag)
 
       set_trix("[data-testid='comments-panel'] [data-testid='comment-body-field']", "It happens on my phone too.")
-      find("[data-testid='comments-panel'] .comment-form input[type='submit']", visible: true).click
+      js_click("comment-submit-top")
 
       expect(page).to have_selector("[data-testid='comments-count']", text: "1 comment in 1 thread", wait: 10)
       expect(page).to have_current_path(snag_snag_path(snag))
@@ -61,6 +61,20 @@ RSpec.describe "Comment On A Snag", type: :feature do
 
       expect(page).to have_selector("[data-testid='comment-#{comment.id}']")
       expect(page).not_to have_selector("[data-testid='delete-comment-#{comment.id}']")
+    end
+  end
+
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Sends a reply on a snag to the snag's comments" do
+      thread = create(:comment, commentable: snag, user: adam, body: "Which phone is it?")
+
+      sign_in_as(uno)
+      visit snag_snag_path(snag)
+
+      expect(page).to have_selector(
+        "[data-testid='reply-toggle-#{thread.id}'] form[action='#{snag_snag_comments_path(snag)}']", visible: :all
+      )
     end
   end
 

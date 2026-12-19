@@ -11,8 +11,10 @@ class CommentsController < ApplicationController
       return
     end
 
-    parent = resolve_parent(params[:comment][:parent_id])
+    # dig, not params[:comment][...]: a request with no comment is a 400 from comment_params below.
+    parent = resolve_parent(params.dig(:comment, :parent_id))
     return render_not_found if parent == :not_found
+    return redirect_to(@commentable, alert: "The comment you replied to no longer exists.") if parent == :gone
 
     comment = @commentable.comments.new(comment_params.merge(user: current_user))
     comment.parent = parent
@@ -75,24 +77,30 @@ class CommentsController < ApplicationController
 
   def require_comment_owner_or_admin!
     return if @comment.user_id == current_user.id || current_user.can_administer?
+    # Sending them to someone else's snag would tell them it exists (Snag_App.md, Q-P2).
+    return render_not_found if @comment.commentable.is_a?(Snag)
+
     redirect_to @comment.commentable, alert: "Not authorised."
   end
 
   # Nothing in Snag is deleted, not even a comment: the conversation is the snag's history
   # (Snag_App.md, Q-B7). Its author may still edit it.
   def refuse_deleting_a_snag_comment!
-    redirect_to @comment.commentable, alert: "Not authorised." if @comment.commentable.is_a?(Snag)
+    return unless @comment.commentable.is_a?(Snag)
+
+    redirect_to @comment.commentable, alert: "Comments on a snag are kept as its history and can't be deleted."
   end
 
   # A reply to a reply flattens onto the same thread rather than nesting
   # further — comments are only ever 2 levels deep (see Comment's own
   # parent_must_be_top_level validation for the defense-in-depth backstop).
   # The parent must be on the same record: a forged parent_id from another
-  # post, recipe or snag gives :not_found and a 404.
+  # post, recipe or snag gives :not_found and a 404; one deleted while the
+  # reply was being written gives :gone, and the user is told.
   def resolve_parent(parent_id)
     return nil if parent_id.blank?
     target = @commentable.comments.find_by(id: parent_id)
-    return :not_found unless target
+    return (Comment.exists?(parent_id) ? :not_found : :gone) unless target
 
     target.parent_id ? target.parent : target
   end

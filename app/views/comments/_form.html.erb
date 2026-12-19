@@ -35,6 +35,7 @@
   </div>
 
   <div class="comment-form__actions">
-    <%= f.submit comment.persisted? ? "Update" : "Post", class: "btn btn-primary" %>
+    <%= f.submit comment.persisted? ? "Update" : "Post", class: "btn btn-primary",
+          data: { testid: comment.persisted? ? "comment-update-#{comment.id}" : "comment-submit-#{local_assigns[:parent_id] || 'top'}" } %>
   </div>
 <% end %>
