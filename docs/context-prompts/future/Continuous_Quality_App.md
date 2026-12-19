@@ -1,5 +1,5 @@
 > **Starter plan, 2026-12-19.** Written so that Continuous Quality has a Category, a Tag line and (once Nik
-> generates it) an image: the rule for "Coming soon" on the home page. One of five Professional apps, one
+> generated it) an image: the rule for "Coming soon" on the home page. One of five Professional apps, one
 > per skill Nik is building towards (Modern automation in CI/CD, with quality gates). Everything below the TASK is a first sketch for
 > new-app-scaffold Phase 1 to fill out.
 
@@ -9,7 +9,7 @@
 * **Technical name:** not reserved yet. Proposal: `Continuous_Quality` (commit prefix) and `continuous_quality` (`app_name` value); see Q-D1.
 * **Category:** Professional (Nik, 2026-12-19). In the Professional Apps menu, dark theme.
 * **Tag line:** Automate tests in the pipeline, and gate every release on evidence. (Nik, 2026-12-19)
-* **Landing page image:** **missing.** `docs/design/landing-pages/Continuous_Quality_Landingpage_Wide.png` doesn't exist yet; its prompt is in `App_Landing_Page_Prompts.md` (Professional Coming Soon apps). Until the image exists, Continuous Quality isn't shown under "Coming soon".
+* **Landing page image:** `docs/design/landing-pages/Continuous_Quality_Landingpage_Wide.png` (Nik, 2026-12-19; its prompt is in `App_Landing_Page_Prompts.md`, P4).
 * Outline the main development blocks for the app before writing any code.
 * **Confirmation gate:** before starting a new development block, summarise what you know so far (decisions made, assumptions carried forward) and ask me to confirm and/or answer any open design questions before progressing. Do not skip ahead to implementation on an unconfirmed block.
 * Follow existing project conventions without restating them here: TDD (Red → Green → Refactor), the four-section spec structure (Happy / Negative / Alternative / Edge), the `<App>: <type>: <description>` commit format, and the bundler-audit → brakeman → rubocop → rspec pre-push chain. Flag it explicitly if this app needs an exception to any of these.

@@ -59,10 +59,16 @@ module AppCatalog
   end
 
   UPCOMING = [
+    Upcoming.new(plan: "Agentic_Engineering", brand: "Agentic Engineering", category: :professional,
+                 tagline: "Connect AI agents to real tools with MCP, and review the code they write."),
+    Upcoming.new(plan: "AI_Governance", brand: "AI Governance", category: :professional,
+                 tagline: "Set the guardrails for using AI in testing, and plan with real gains."),
     Upcoming.new(plan: "AI_Assisted_Testing", brand: "AI-Assisted Testing", category: :professional,
                  tagline: "Put AI agents to work in test delivery, and measure the gain."),
     Upcoming.new(plan: "AI_Evaluation", brand: "AI Evaluation", category: :professional,
                  tagline: "Measure AI quality with test datasets, metrics and release thresholds."),
+    Upcoming.new(plan: "Continuous_Quality", brand: "Continuous Quality", category: :professional,
+                 tagline: "Automate tests in the pipeline, and gate every release on evidence."),
     Upcoming.new(plan: "Gallery", brand: "Gallery", category: :personal,
                  tagline: "Keep, sort, and share your photos and videos."),
     Upcoming.new(plan: "Logbook", brand: "Logbook", category: :personal,

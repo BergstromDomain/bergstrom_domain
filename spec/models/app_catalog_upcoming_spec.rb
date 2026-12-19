@@ -36,7 +36,8 @@ RSpec.describe "AppCatalog upcoming apps" do
     end
 
     it "Lists the Professional Coming Soon apps in brand order" do
-      expect(AppCatalog.upcoming_professional.map(&:brand)).to eq([ "AI Evaluation", "AI-Assisted Testing" ])
+      expect(AppCatalog.upcoming_professional.map(&:brand))
+        .to eq([ "Agentic Engineering", "AI Evaluation", "AI Governance", "AI-Assisted Testing", "Continuous Quality" ])
     end
 
     it "Lists exactly the planned apps with a tag line and a landing image that aren't built yet" do
