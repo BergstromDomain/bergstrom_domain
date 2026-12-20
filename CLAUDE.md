@@ -26,7 +26,7 @@ category: **Personal** (light theme, "Personal Apps" menu) or **Professional** (
 - **Docket** → "Docket" [Personal] (to-do lists with shared owners): in progress, per
   `docs/context-prompts/active/Docket_App.md`; Block 0 (scaffold and landing page) done.
 - **Snag** → "Snag" [Personal] (defect reports on the site, from report to fix): in progress, per
-  `docs/context-prompts/active/Snag_App.md`; Blocks 0 (scaffold and landing page) and 1 (report a snag) done.
+  `docs/context-prompts/active/Snag_App.md`; Blocks 0 (scaffold and landing page), 1 (report a snag), 2 (My Snags, edit your own while New), 3 (All Snags for admins, with filters, sorting and the admin fields), 4 (comments between the reporter and the admins), 5 (Report A Snag in the footer, with the page and its app) and 6 (`snag:report` for Claude Code in the terminal, `snag:import_todos` for the ToDo files) done.
 - **Photo_Album**: reserved enum value only (planned as "Gallery", Personal).
 
 Development follows strict Red → Green → Refactor TDD: when asked to add a feature or fix a

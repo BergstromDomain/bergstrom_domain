@@ -49,6 +49,18 @@ RSpec.describe "Snag", type: :feature do
         expect(page).to have_link("User Guide", href: user_guide_path)
       end
     end
+
+    it "Shows the All Snags link to an admin" do
+      sign_in_as(adam)
+      visit snag_path
+      within("[data-testid='left-nav']") { expect(page).to have_link("All Snags", href: snag_snags_path) }
+    end
+
+    it "Shows the All Snags link to a system admin" do
+      sign_in_as(create(:user, :system_admin))
+      visit snag_path
+      within("[data-testid='left-nav']") { expect(page).to have_link("All Snags", href: snag_snags_path) }
+    end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
@@ -71,6 +83,26 @@ RSpec.describe "Snag", type: :feature do
       within("[data-testid='left-nav']") do
         expect(page).not_to have_selector("[data-testid='left-nav-actions-h2']")
       end
+    end
+
+    it "Hides the All Snags link from Gary" do
+      visit snag_path
+      expect(page).to have_selector("[data-testid='left-nav-snag-h3']")
+      expect(page).not_to have_link(href: snag_snags_path)
+    end
+
+    it "Hides the All Snags link from an app user" do
+      sign_in_as(uno)
+      visit snag_path
+      expect(page).to have_link("My Snags")
+      expect(page).not_to have_link(href: snag_snags_path)
+    end
+
+    it "Hides the All Snags link from a content creator" do
+      sign_in_as(charlie)
+      visit snag_path
+      expect(page).to have_link("My Snags")
+      expect(page).not_to have_link(href: snag_snags_path)
     end
 
     it "Doesn't show Gary the My Snags link" do

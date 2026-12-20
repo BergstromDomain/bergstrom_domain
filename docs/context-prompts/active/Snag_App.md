@@ -1,6 +1,6 @@
 > **How to use this doc:** answer under OPEN QUESTIONS. ⭐ = needed before Block 1 (all answered 2026-12-19). A blank `A:` means "take the Default".
 
-> **Plan, 2026-12-19.** Block 0 (scaffold and landing page) is done (PR #180). This revision merges Nik's
+> **Plan, 2026-12-19.** Blocks 0–6 are done (PRs #180–#183, #185–#187, 2026-12-20); the ToDo import ran on development the same day (Snag #1–#112); what's left is Phase 2. Block 0 (scaffold and landing page) was PR #180. This revision merges Nik's
 > ideas of 2026-12-19 (who reports, where from, the fields, visibility, update, no delete) into the plan;
 > each is marked "(Nik, 2026-12-19)". Everything marked "Proposal:" is Claude's suggestion. Until Snag
 > holds them, defects stay in `templates/Defect_-_TEMPLATE.md`, `docs/defect-log.md` and the `*_ToDos.md` files.
@@ -179,7 +179,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Edit own snag (Summary, Description, App, Type) while it's New (Q-P1); after that the Edit button is
   gone and the reporter comments instead; toast "Snag #42 updated".
 
-**Built 2026-12-19 on `feature/snag-my-snags`** (Nik agreed the test design's proposals, "Build"):
+**Done 2026-12-19 (PR #182).** Built on `feature/snag-my-snags` (Nik agreed the test design's proposals, "Build"):
 * Routes `/snag/snags/mine` (`mine_snag_snags_path`), `/snag/snags/:id/edit` and `PATCH /snag/snags/:id`;
   `/snag/snags` stays free for All Snags.
 * My Snags: #, Summary, App, Type, Status, Reported; newest first (`Snag.newest_first`, the number breaks
@@ -198,9 +198,33 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Priority shown only in admin views.
 * **Blocks 1–3 make a usable first version (MVP).**
 
+**Done 2026-12-19 (PR #183).** Built on `feature/snag-all-snags` (Nik agreed the test design's proposals, "Build"):
+* `/snag/snags` (`snags#index`), admins and sys admins only; anyone else is sent to My Snags with "Not
+  authorised.". Left nav VIEWS › All Snags (`clipboard-list`) for admins.
+* Columns #, Summary, App, Type, Status, Priority, Reporter, Reported. Filters (Basic only, no SQL tab):
+  Status (starts at Open = New, In Progress, Blocked; All Statuses; each status), App, Type, Priority,
+  Reporter (people who have reported). Sort by #, App, Status (workflow order), Priority (Critical first),
+  Reported; newest first by default (`Snag.filtered`, `Snag.sorted_by`). Unknown values are ignored.
+* Admin form adds Status, Priority and Fixed In (optional, max 100, stripped); the server takes them only
+  from admins. Admins see Fixed In on the snag's page; Back goes to All Snags for admins.
+* Status and Priority enums validate, so a bad value is a form error, not a server error.
+
 ## Block 4: Comments (`Snag: feat:`)
 * Reuse `Comment` / `Commentable` and `comments/_form` (Trix): the reporter and admins talk on the snag.
 * `CommentsController`: find a Snag by id; Policy refuses everyone else.
+
+**Done 2026-12-20 (PR #185).** Built on `feature/snag-comments` (Nik agreed the test design, "Build"; Q-B7 Option B):
+* `snags.comments_count` (migration; `Comment`'s counter cache); `Snag` includes `Commentable`.
+* Route `POST /snag/snags/:snag_id/comments`; `resolve("Snag")` so `redirect_to snag` reaches the snag's
+  page; the comment form builds a Snag's URL itself (`[:snag, snag, :comments]`).
+* `CommentsController`: someone else's snag is a 404 (looked up among the user's own; admins any); no
+  comment on a snag is deleted, not even by an admin (Q-B7); a reply's parent must be on the same record,
+  else 404 (for Blog Posts and Recipes too).
+* The comments panel under the snag's details; the locked note adds "Add a comment below instead."; the
+  shared panel loads comment bodies with the comments (an N+1 on every commentable, found here).
+* Review round 1: editing or deleting someone else's snag comment is a 404 too (a redirect to the snag
+  would show it exists); a reply to a deleted comment says so; no comment param is a 400; comment submit
+  buttons have test ids (`comment-submit-<parent|top>`, `comment-update-<id>`).
 
 ## Block 5: Report from anywhere (`Main: feat:` for the footer, `Snag: feat:` for the form)
 * Footer link "Report A Snag" on every page (Q-B1), signed-in users only; it passes the current path,
@@ -208,11 +232,46 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
   `AppCatalog` key; Core when it isn't an app page).
 * A link on the home page (with home page Block 3).
 
+**Done 2026-12-20 (PR #186).** Built on `feature/snag-report-anywhere` (Nik agreed the test design, "Build"):
+* `Snag.app_for_path`: the path's route → controller → app (`APP_FOR_PAGE`, `APP_FOR_CONTROLLER`,
+  `dossier/*`); Core otherwise. `Snag.local_path` + `normalizes :page_url`: a path on this site only, no
+  query string or fragment, max 500 (`PAGE_URL_MAX_LENGTH`).
+* `SnagsController#new` reads `from`, chooses the App, keeps the page (hidden field; "Reported from" under
+  the App); `page_url` is permitted on create only. The snag's page shows Page as a link, or "—".
+* Footer: `FooterHelper#show_snag_report_link?` (signed in, Policy `can_create?` on `:snag`, not on the
+  report form) and `snag_report_link_path`; the link sits at the end of the Version/Deployed row.
+* Found in the build: the form's hidden field shows the value as given, not the normalized one, so `new`
+  cleans `from` itself before building the snag.
+* The home page link waits for home page Block 3.
+* Review round 1: the snag's page links Page only if it is still a local path (`Snag.local_path` in the
+  view); specs for every landing page and an app table that names only routed controllers.
+
 ## Block 6: Snags from Claude Code and the ToDo files (`Snag: feat:`)
+* **Change (Nik, 2026-12-20, from manual testing of Block 5; `tmp/screenshots/DescriptionField.png`):** the
+  Description box is still not obvious as the place to type. Give the editor a visible border and a white
+  background. Found with it: the toolbar shows as plain text buttons ("Bold", "Italic"…) instead of icons,
+  because the Snag form never loads Trix's stylesheet (`stylesheet_link_tag "actiontext"`, which
+  `comments/_form.html.erb` loads through `content_for :head`). Load it on the Snag form (or once in the
+  layout for every Trix editor), then style `.snag-description trix-editor` (border, white background,
+  padding) in `application.css`. Spec: the form page links the actiontext stylesheet. Check the edit form,
+  the comment box under a snag, and dark mode.
 * A rake task, e.g. `bin/rails "snag:report[Summary,App,Type]"` with the description from a file, for
   Claude Code in the terminal, with `source: claude_code` (Q-B4, Q-B5).
 * An import of today's `docs/context-prompts/active/*_ToDos.md` lines (one snag per `- [ ]` line), run
   through the data-import skill: dry run, Nik's OK, then apply.
+
+**Done 2026-12-20 (PR #187).** Built on `feature/snag-claude-code-todos` (Nik: "build with the suggestions for B4,5,6"):
+* Description box: the Snag form loads `actiontext` CSS (`content_for :head`, as comments do); the editor
+  has `.form-control`'s surface, border, radius and focus ring.
+* `SnagReportService` + `snag:report[SUMMARY,APP,KIND] DESCRIPTION_FILE=path` (REPORTER_EMAIL optional;
+  reporter = first System Admin); a problem aborts with the reason, nothing saved.
+* `SnagTodoImportService` + `snag:import_todos` (DRY_RUN=1 plans; OUT= writes plan.json / log.json; FILES=
+  other files). New Source `todo_file` (string enum, no migration). A dry run on 2026-12-20 planned 108
+  creates, none refused: Core 73, Snag 19, Chronicle 7, Occasions 6, Docket 3; Medium 67, Low 39, High 2.
+* The real import on development follows the data-import skill after the merge; production is Nik's.
+* **Imported on development 2026-12-20** (data-import skill, Nik's OK): 112 open items became Snag #1–#112
+  (core 73, snag 23, blog_posts 7, event_tracker 6, docket 3); the verifier first caught a summary cut at
+  "e.g." (fixed before the apply). A second dry run plans 0 creates. Production is Nik's, after go-live.
 
 ## Left Navbar
 * **VIEWS:** Snag (landing page, `bug`); My Snags (`inbox`, signed in); All Snags (`clipboard-list`,
@@ -426,6 +485,340 @@ any time, the reporter only while New" (Block 1), so its Policy examples exist; 
   specified and tested in Block 1 (`spec/models/policy_spec.rb`, `#can_update?` › Snag).
 - No N+1 guard: My Snags shows no associated records (no Description, no reporter name).
 
+## Block 3: All Snags, for admins
+
+### Scope
+Resource: Snag. Actions in this block: **List** (All Snags: every snag, filtered and sorted, admins only)
+and **Edit** for admins (the four reporter fields plus **Status**, **Priority** and **Fixed In**). Show
+changes: admins see Fixed In; Back goes to All Snags for admins. Not in this block: Comments (Block 4), the
+footer link (5), Create (unchanged), Delete (never). `Policy#can_update?` already lets admins edit any snag
+at any status (Block 1); All Snags is guarded by "admin or sys admin" (`can_administer?`).
+
+**Proposals in this design** (say if any is wrong):
+* Route: `/snag/snags` (`snag_snags_path`, the index). Anyone else gets "Not authorised." and is sent to My
+  Snags (Gary to sign in).
+* Columns: **#**, **Summary** (link), **App**, **Type**, **Status**, **Priority**, **Reporter**, **Reported**.
+* Filters (one row of dropdowns, **Apply Filters** and **Clear Filters**, as Filter Blog Posts' Basic tab;
+  no SQL tab): Status, App, Type, Priority, Reporter (people who have reported a snag, by name).
+  * **Status starts at "Open"** (New, In Progress and Blocked), so the list is the work still to do;
+    "All Statuses" and each single status are in the same dropdown. Clear Filters goes back to Open.
+* Sort: click a column heading (▲/▼, as Filter Blog Posts): **#** (= date), **Status** (in workflow order
+  New → In Progress → Blocked → Done → Won't Do), **Priority** (Critical → Low, not alphabetical), **App**
+  (by name), **Reported**. Default: newest first. Unknown filter or sort values are ignored.
+* No paging: the list is small for now (a ToDo if it grows).
+* Admin form: the reporter's fields, then **Status**, **Priority** (both dropdowns, never blank) and
+  **Fixed In** (optional, a PR number or link, max 100 characters). Reporter and Reported stay off the
+  form. A reporter's form never shows the three, and the server ignores them from a reporter.
+* Left nav: VIEWS › **All Snags** (`clipboard-list`), admins and sys admins only.
+* Empty states: "No snags have been reported yet." / "No snags match these filters."
+
+### Persona × action matrix
+| Action | Gary | Uno, Ulrika (app users) | Charlie, Chris, Curtis | Adam | Sam |
+|---|---|---|---|---|---|
+| All Snags (`/snag/snags`) | sign in | "Not authorised." → My Snags | "Not authorised." → My Snags | ✔ every snag | ✔ every snag |
+| All Snags link in left nav | not shown | not shown | not shown | ✔ | ✔ |
+| Set Status, Priority, Fixed In | sign in | ignored (own New snag); fields not shown | ignored; fields not shown | ✔ | ✔ |
+| Fixed In on the snag's page | — | not shown | not shown | ✔ | ✔ |
+| Back on a snag's page | — | My Snags | My Snags | All Snags | All Snags |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Lists every open snag with its Priority and Reporter, newest first | Adam | Uno's and Charlie's open snags, one Done | left nav › All Snags | the two open ones, newest first, with Priority and Reporter; Done not shown | feature · spec/features/snag/all_snags_spec.rb |
+| H2 | Filters by Status, App, Type, Priority and Reporter together | Adam | snags differing in each | choose each filter › Apply Filters | only the snag matching all five | feature · all_snags_spec |
+| H3 | Sorts by Priority, Critical first, and back | Adam | Low, Critical, Medium snags | click Priority, then again | Critical, Medium, Low; then Low, Medium, Critical | request · spec/requests/snags_spec.rb |
+| H4 | Sets a snag's Status, Priority and Fixed In and lands on its page with a toast | Adam | Uno's New snag | its page › Edit › In Progress, High, "PR #183" › Update Snag | toast "Snag #N has been successfully updated"; page shows In Progress, High, Fixed In PR #183 | feature · spec/features/snag/edit_snag_spec.rb |
+| H5 | Saves the admin fields | Sam | Uno's snag | PATCH status done, priority low, fixed_in "#183" | saved; Reporter still Uno | request · snags_spec |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Sends Gary to sign in from All Snags | Gary | — | GET index | redirected to sign in | request · snags_spec |
+| N2 | Refuses All Snags to an app user and a content creator | Uno, Charlie | — | GET index | My Snags, "Not authorised." | request · snags_spec |
+| N3 | Hides the All Snags link from everyone but admins | Gary, Uno, Charlie | — | visit /snag | no All Snags link | feature · spec/features/pages/snag_spec.rb |
+| N4 | Ignores Status, Priority and Fixed In sent by the reporter | Uno | Uno's New snag | PATCH summary plus status done, priority critical, fixed_in "#1" | Summary saved; still New, Medium, no Fixed In | request · snags_spec |
+| N5 | Doesn't show the reporter the Status, Priority or Fixed In fields | Uno | Uno's New snag | GET edit | no such fields | request · snags_spec |
+| N6 | Doesn't show the reporter Fixed In on their snag's page | Uno | Uno's Done snag with fixed_in "#183" | visit its page | Status Done shown; no Fixed In | feature · edit_snag_spec |
+| N7 | Refuses a Fixed In over 100 characters | — | — | validate | error on fixed_in | model · spec/models/snag_spec.rb |
+| N8 | Refuses an unknown Status or Priority from the admin form, with the form again | Adam | Uno's snag | PATCH status "urgent" | 422, "Status is not included in the list"; unchanged | request · snags_spec |
+| N9 | Never changes the Reporter or Reported date from the admin form | Adam | Uno's snag | PATCH user_id Ulrika, created_at last year | Reporter Uno, date unchanged | request · snags_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Shows every status when the Status filter is All Statuses | Adam | one snag per status | Status All Statuses › Apply | 5 rows | request · snags_spec |
+| A2 | Clear Filters goes back to the open snags, newest first | Adam | open and Done snags | filter by Done › Clear Filters | the open snags only | feature · all_snags_spec |
+| A3 | Sorts by Status in workflow order, by App by name, and by Reported oldest first | Adam | mixed snags | sort=status, app, reported asc | New → Won't Do; Chronicle → Snag, Core last; oldest first | request · snags_spec |
+| A4 | Goes Back from a snag to All Snags | Adam | Uno's snag | All Snags › its Summary › Back | All Snags | feature · all_snags_spec |
+| A5 | Clears Fixed In by saving it empty | Adam | snag with fixed_in "#183" | PATCH fixed_in "" | fixed_in blank, not shown | request · snags_spec |
+| A6 | Lets the admin re-open a Done snag, which the reporter may then edit again | Adam, then Uno | Uno's Done snag | Adam sets New; Uno opens Edit | Uno's Edit page opens | request · snags_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Shows "No snags have been reported yet." when there are none | Adam | none | visit All Snags | that message; no table | feature · all_snags_spec |
+| E2 | Shows "No snags match these filters." when a filter finds nothing | Adam | Uno's Bug | Type New Feature › Apply | that message; filters still show New Feature | feature · all_snags_spec |
+| E3 | Ignores unknown filter and sort values | Adam | 2 snags | GET status=urgent, app=nonsense, sort=hack | 200; both open snags, newest first | request · snags_spec |
+| E4 | Lists in the Reporter filter only people who have reported, by name | Adam | Uno and Charlie reported; Ulrika didn't | GET index | Reporter options Charlie, Uno (alphabetical by last, first name); no Ulrika | request · snags_spec |
+| E5 | Orders by priority and status rank in the database, ties newest first | — | — | `Snag.sorted_by("priority", "asc")` etc. | rank order; ties by number, newest first | model · snag_spec |
+| E6 | Strips spaces from Fixed In and keeps it optional | — | — | "  #183  "; "" | "#183"; valid when blank | model · snag_spec |
+| E7 | Loads All Snags without N+1 queries (Reporter names) | Adam | several reporters | GET index | no Bullet warning | request · spec/requests/eager_loading_spec.rb |
+| E8 | Shows an admin both their own and everyone else's snags | Sam | Sam's and Uno's snags | visit All Snags | both | request · snags_spec |
+
+**Totals:** Happy 5 · Negative 9 · Alternative 6 · Edge 8 = **28**.
+
+### Assumptions
+- Pat Pending and Sue Suspended left out, as in Blocks 1 and 2.
+- No new Policy examples: admins' `can_update?` on a Snag is already tested; All Snags uses `can_administer?`.
+- No email to the reporter when the status changes (Phase 2, DEFERRED); the reporter sees it on My Snags.
+
+
+## Block 4: Comments
+
+### Scope
+Resource: Comment on a Snag (the existing `Comment` / `Commentable`, threads with flat replies, Trix body).
+Actions: **Create** (a comment or a reply), **List** (the comments panel on the snag's page), **Edit** (your
+own comment), **Delete** (see Q-B7). Who: the snag's reporter and the admins, nobody else. No new page: the
+panel goes under the snag's details, as on a Blog Post or Recipe.
+
+**What the build needs** (found reading the code):
+* `Comment` keeps a counter (`counter_cache: true`), so `snags` gets `comments_count integer NOT NULL
+  DEFAULT 0` (one migration; a constant default, safe on a table with rows).
+* Snag's routes live under `/snag` and the landing page is already called `snag`, so Rails' automatic URLs
+  for a Snag (`redirect_to @snag`, `[snag, :comments]`) point at the wrong place. Proposal: a `resolve
+  "Snag"` route and an explicit comments URL for the form, so `CommentsController` and the shared partials
+  work unchanged for Chronicle and Cookbook.
+
+**Proposals in this design** (say if any is wrong):
+* **Someone else's snag is a 404 for comments too**, as for the snag itself (Q-P2): `CommentsController`
+  looks a Snag up among the user's own (admins: any), so Ulrika can't tell from a refused comment that
+  snag #42 exists.
+* **Comments stay open on a closed snag** (Done, Won't Do): "it's still broken" belongs there.
+* **The reporter's "locked" note** on a snag that isn't New gains "Add a comment below instead."
+* **A reply's parent must be on the same snag**: today `resolve_parent` accepts any comment id, so a forged
+  reply could hang off a comment on another record. The fix (look the parent up on this record) also
+  applies to Blog Posts and Recipes.
+* No email when someone comments (Phase 2, with the status emails); no comment count on My Snags or All
+  Snags for now.
+
+### Persona × action matrix
+| Action | Gary | Uno (reporter) | Ulrika, Charlie (not the reporter) | Adam | Sam |
+|---|---|---|---|---|---|
+| See the comments on Uno's snag | sign in | ✔ | 404 (the snag's page already is) | ✔ | ✔ |
+| Comment or reply on Uno's snag | sign in | ✔ | 404, nothing saved | ✔ | ✔ |
+| Edit a comment | sign in | own comment | 404 (review: a redirect to the snag would show it exists) | own comment (admins may by URL, as today) | as Adam |
+| Delete a comment (Q-B7 default) | sign in | ✘, no Delete button | ✘ | ✘, no Delete button | ✘ |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Posts a comment on their own snag and sees it with their name | Uno | Uno's In Progress snag | its page › type in the comment box › Post | back on the snag's page; "1 comment in 1 thread"; Uno's name and the text | feature js · spec/features/snag/comment_snag_spec.rb |
+| H2 | Replies to the reporter on their snag | Adam | Uno's snag with Uno's comment | POST a reply (parent = Uno's comment) | saved as a reply by Adam; redirected to the snag's page | request · spec/requests/snag_comments_spec.rb |
+| H3 | Shows the reporter the admin's reply under their comment | Uno | Uno's comment, Adam's reply | visit the snag's page | the thread with Adam's reply under it, "2 comments in 1 thread" | feature · comment_snag_spec |
+| H4 | Comments on any snag | Sam | Uno's snag | POST a comment | saved; redirected to the snag's page | request · snag_comments_spec |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Sends Gary to sign in when he posts a comment | Gary | Uno's snag | POST a comment | redirected to sign in; no comment | request · snag_comments_spec |
+| N2 | Doesn't find someone else's snag for an app user's comment | Ulrika | Uno's snag | POST a comment | 404; no comment | request · snag_comments_spec |
+| N3 | Doesn't find someone else's snag for a content creator's comment | Charlie | Uno's snag | POST a comment | 404; no comment | request · snag_comments_spec |
+| N4 | Refuses an empty comment and says why | Uno | Uno's snag | POST a blank body | back on the snag's page, "Body can't be blank"; no comment | request · snag_comments_spec |
+| N5 | Refuses to let someone else edit the reporter's comment | Ulrika | Uno's comment on his snag | PATCH the comment | "Not authorised."; text unchanged | request · snag_comments_spec |
+| N6 | Never deletes a comment on a snag, not even the author's or an admin's (Q-B7) | Uno, then Adam (one example each) | Uno's comment | DELETE the comment | refused, "Not authorised."; comment kept | request · snag_comments_spec |
+| N7 | Shows no Delete button on a snag's comments (Q-B7) | Adam | Uno's comment | visit the snag's page | no Delete on it | feature · comment_snag_spec |
+| N8 | Doesn't hang a reply off a comment from another snag | Uno | Uno's snag; Sam's snag with Sam's comment | POST a reply to Uno's snag with Sam's comment as parent | refused (404) or saved as a top-level comment on Uno's snag, never a reply to Sam's | request · snag_comments_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Edits their own comment | Uno | Uno's comment | PATCH a new body | updated; back on the snag's page | request · snag_comments_spec |
+| A2 | Comments on their own closed snag | Uno | Uno's Done snag | POST a comment | saved | request · snag_comments_spec |
+| A3 | Points the reporter to the comments when the snag can't be edited | Uno | Uno's In Progress snag | visit its page | "You can change a snag only while it's New. Add a comment below instead." | feature · spec/features/snag/edit_snag_spec.rb |
+| A4 | Still lets Chronicle readers delete their own comment (Q-B7 is Snag only) | Charlie | Charlie's comment on a Blog Post | DELETE it | deleted, as today | request · snag_comments_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Shows an empty comments panel with the comment box on a snag with none | Uno | Uno's snag | visit its page | "0 comments in 0 threads" and the box | feature · comment_snag_spec |
+| E2 | Counts a snag's comments | — | a snag | add a comment and a reply | `comments_count` 2; a new snag starts at 0 | model · spec/models/snag_spec.rb |
+| E3 | Loads a snag's comments without N+1 queries | Adam | Uno's snag with comments from Uno and Adam, one reply | GET the snag's page | no Bullet warning | request · spec/requests/eager_loading_spec.rb |
+
+**Totals:** Happy 4 · Negative 8 · Alternative 4 · Edge 3 = **19**.
+
+### Assumptions
+- Pat Pending and Sue Suspended left out, as in Blocks 1–3.
+- No new Policy examples: who may read a Snag is already tested, and comments reuse it.
+- Reply-to-a-reply flattening, Trix formatting and the Edit/Reply toggles are already covered by the
+  Chronicle and Cookbook comment specs; not repeated here.
+
+
+## Block 5: Report from anywhere
+
+### Scope
+Resource: Snag. Action: **Create**, reached from a new place: a small "Report A Snag" text link in the
+footer of every page (Q-B1, Option A). The form opens with the **App** chosen from the page the user was on,
+and the snag keeps that page (`page_url`, a column since Block 1, unused until now). Show changes: the
+snag's page shows **Page**. Not in this block: the home page link (with home page Block 3), List, Edit and
+Delete (unchanged).
+
+**Proposals in this design** (say if any is wrong):
+* **The link:** "Report A Snag" in the footer's build row, for signed-in users who may report (Policy
+  `can_create?` on `:snag`, so a revoked Snag AppPermission hides it too). Not on the report form itself.
+  It goes to `/snag/snags/new?from=<the page's path>`.
+* **The path only, no query string** (`/blog-posts?category=7` → `/blog-posts`): filters and tokens don't
+  belong in a report. Max 500 characters.
+* **The App is worked out on the server from the path**, not from the left nav: the path is matched to the
+  controller that serves it, and that controller to an app (Occasions, Chronicle, Cookbook, Dossier, Docket,
+  Snag). Everything else (home, About, Contact, Settings, User Guide, sign-in, admin pages, a path that
+  doesn't exist) is **Core**. Reason: the left nav section can't be used, because it calls the home page
+  "Occasions".
+* **The reporter can still change the App** before sending; the form says "Reported from <path>" under
+  the App so they know where it came from.
+* **Only a path on this site is kept**: it must start with one "/"; a full URL (`https://…`, `//…`) or
+  anything else is dropped quietly (the snag is still saved, without a Page). Never editable afterwards,
+  by the reporter or an admin (the system sets it).
+* **Page on the snag's page** for the reporter and admins, as a link to that path; "—" when there's none.
+* Commits: `Main: feat:` for the footer link, `Snag: feat:` for the form and the page (Block 5 heading).
+
+### Persona × action matrix
+| Action | Gary | Uno, Ulrika | Charlie, Chris, Curtis | Adam | Sam |
+|---|---|---|---|---|---|
+| Footer "Report A Snag" link | not shown | ✔ | ✔ | ✔ | ✔ |
+| ... with Snag reporting revoked (AppPermission) | — | not shown | not shown | — | — (bypasses AppPermission) |
+| Form opens with the page's App and "Reported from" | sign in | ✔ | ✔ | ✔ | ✔ |
+| Page on the snag's page | — | own snag | own snag | ✔ | ✔ |
+| Change Page afterwards | — | ✘ (ignored) | ✘ (ignored) | ✘ (ignored) | ✘ (ignored) |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Opens the report form from a recipe with Cookbook chosen and the page named | Charlie | a recipe | its page › footer "Report A Snag" | the form; App Cookbook selected; "Reported from /recipes/<slug>" | feature · spec/features/snag/report_from_anywhere_spec.rb |
+| H2 | Saves the page the snag was reported from | Uno | — | POST a snag with page_url "/recipes/pasta" | saved with that page_url | request · spec/requests/snags_spec.rb |
+| H3 | Works out each app from a path | — | — | `Snag.app_for_path` on /events/1, /blog-posts/x, /recipes/x, /dossier/engagements, /docket, /snag/snags/mine, / , /settings | event_tracker, blog_posts, recipes, dossier, docket, snag, core, core | model · spec/models/snag_spec.rb |
+| H4 | Shows the Page on the snag's page, to the reporter and to an admin | Uno, then Adam (one example each) | Uno's snag with page_url "/recipes/pasta" | visit its page | Page "/recipes/pasta", a link | feature · spec/features/snag/report_from_anywhere_spec.rb |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Shows Gary no Report A Snag link in the footer | Gary | — | visit the home page | no link | request · spec/requests/footer_spec.rb |
+| N2 | Hides the footer link from someone whose Snag reporting is revoked | Uno | AppPermission snag, can_create false | visit the home page | no link | request · footer_spec |
+| N3 | Drops a Page that isn't a path on this site, and still saves the snag | Uno | — | POST page_url "https://evil.example/x", then "//evil.example", then "javascript:alert(1)" (one model example) | snag saved; page_url blank | model · snag_spec, request · snags_spec |
+| N4 | Never changes the Page on an edit, from the reporter or an admin | Uno, Adam | Uno's New snag, page_url "/recipes/pasta" | PATCH page_url "/dossier" | still "/recipes/pasta" | request · snags_spec |
+| N5 | Ignores a `from` that isn't a path on this site | Uno | — | GET new?from=https://evil.example/x | no "Reported from"; the hidden Page empty; default App | request · snags_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Opens the form from Snag's left nav with no page and the usual App | Uno | — | GET new (no from) | no "Reported from"; no Page | request · snags_spec |
+| A2 | Keeps the reporter's own App choice over the page's | Uno | — | POST page_url "/recipes/pasta", app "dossier" | app dossier, page_url kept | request · snags_spec |
+| A3 | Keeps the page and the App when the form comes back with an error | Uno | — | POST a blank Summary with page_url "/recipes/pasta", app "recipes" | 422; "Reported from /recipes/pasta"; Cookbook still selected | request · snags_spec |
+| A4 | Drops the query string from the page | — | — | page_url "/blog-posts?category=7" | "/blog-posts" | model · snag_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Calls a page that doesn't exist Core, and keeps it | — | — | `app_for_path("/no-such-page")`; save with it | core; page_url kept | model · snag_spec |
+| E2 | Drops a Page over 500 characters | — | — | page_url "/" + 600 × "a" | blank | model · snag_spec |
+| E3 | Leaves the footer link off the report form itself | Uno | — | visit Report A Snag | no footer link | request · footer_spec |
+| E4 | Shows "—" for Page when the snag has none | Uno | Uno's snag with no page_url | visit its page | Page "—" | feature · report_from_anywhere_spec |
+
+**Totals:** Happy 4 · Negative 5 · Alternative 4 · Edge 4 = **17**.
+
+### Assumptions
+- Pat Pending and Sue Suspended left out, as in Blocks 1–4.
+- The home page link waits for home page Block 3; the footer link is on the home page already.
+- No migration: `page_url` exists (Block 1).
+
+
+## Block 6: Claude Code, the ToDo files, and the Description box
+
+### Scope
+Three parts, one PR:
+1. **The Description box** (Nik's change): load Trix's stylesheet on the Snag form, then a border, a white
+   background and padding on the editor.
+2. **`snag:report`**, a rake task Claude Code (or Nik) runs in a terminal to report one snag (Q-B4).
+3. **`snag:import_todos`**, a rake task that reads the open `- [ ]` items in
+   `docs/context-prompts/active/*_ToDo*.md` and makes one snag each: `plan` shows what it would do, `apply`
+   does it. The real run on development follows the data-import skill after the merge (backup, dry run,
+   the verifier, Nik's OK, apply, check); production is Nik's to run later (Claude never runs it).
+
+No page, controller or Policy change: both tasks are operator tools with no web persona (matrix: "Report
+from the terminal: operator only"). The logic lives in two services, `SnagReportService` and
+`SnagTodoImportService`, so the specs test them directly and the rake tasks stay thin.
+
+**Proposals in this design** (say if any is wrong):
+* **`snag:report`:** `bin/rails "snag:report[Summary,app,kind]" DESCRIPTION_FILE=path`. `app` is an App key
+  (`recipes`, `core`, …); `kind` is optional (Bug). Prints "Snag #N reported: /snag/snags/N"; on a problem
+  it prints why and exits non-zero, nothing saved. Status New, Priority Medium, Source Claude Code.
+* **Reporter** (Q-B5, Option A): Nik's account, found as the first System Admin (lowest id), so his email is
+  never typed or stored in the repo; `REPORTER_EMAIL=…` picks someone else. No System Admin and no
+  `REPORTER_EMAIL`: it refuses.
+* **Import, file → App:** Chronicle_ToDos → Chronicle, Occasions_ToDos → Occasions, Docket_ToDos → Docket,
+  Snag_ToDos → Snag; BergstromDomain_ToDo and Claude_ToDos → Core.
+* **Import, each item:** the item's text with its continuation lines (and nested bullets) is the
+  Description, ending "Imported from <file>, <section heading>"; the **Summary** is its first sentence,
+  without the severity tag and Markdown marks (`**`, backticks), cut to 120 characters with "…".
+  **Type**: Bug in a "Review findings not fixed" section, Other elsewhere. **Priority** from the tag:
+  CRITICAL or BLOCKING → Critical, HIGH or [8]–[10] → High,
+  MEDIUM or [5]–[7] → Medium, LOW, LISTED or [1]–[4] → Low, no tag → Medium. **Source**: a new value
+  **ToDo file** (`todo_file`; a string enum, no migration), so imported snags can be told from Claude's
+  own reports. Reporter as for `snag:report`.
+* **Running it twice adds nothing**: an item whose Summary and App already exist on a `todo_file` snag is
+  "skip as existing" in the plan. `- [x]` items are skipped. `apply` creates everything in one transaction:
+  if one snag is invalid, none is saved and it says which item.
+* **Q-B6 default (Option B):** the files stay the master copy until Snag is in production, so nothing
+  is ticked or removed from them; Block 6 only reads them.
+
+### Persona × action matrix
+No web action changes. The Description box is on the Report and Edit forms, which every persona who could
+reach them before still reaches (Blocks 1–2); the two rake tasks have no web persona.
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Loads Trix's stylesheet on the Report and Edit forms | Uno | Uno's New snag | GET new; GET edit | each page links `actiontext` CSS | request · spec/requests/snags_spec.rb |
+| H2 | Reports a snag for Claude Code, New and Medium, from the first System Admin | — | Sam (sys admin) | `SnagReportService.call(summary:, description:, app: "recipes")` | saved; reporter Sam; source claude_code; New; Medium; Bug | service · spec/services/snag_report_service_spec.rb |
+| H3 | Reports from the terminal and prints where the snag is | — | Sam; a description file | invoke `snag:report[...]` with DESCRIPTION_FILE | one snag; output "Snag #N reported: /snag/snags/N" | task · spec/lib/tasks/snag_rake_spec.rb |
+| H4 | Plans one snag per open ToDo item with its App, Type, Priority, Summary and Description | — | a fixture ToDos file: a review section with [6], HIGH and LISTED items, an Open section with an untagged item | `SnagTodoImportService.new(paths).plan` | four "create" rows: Medium/High/Low/Medium; Bug, Bug, Bug, Other; App from the file name; Description ends "Imported from …" | service · spec/services/snag_todo_import_service_spec.rb |
+| H5 | Applies the plan, creating the snags as ToDo-file snags | — | as H4 | `apply` | four snags, source todo_file, reporter Sam; the log lists their ids | service · snag_todo_import_service_spec |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Refuses an unknown App and saves nothing | — | Sam | call with app "gallery" | error "App is not included in the list"; no snag | service · snag_report_service_spec |
+| N2 | Refuses a blank Summary or Description and says which | — | Sam | call with summary "" | error names Summary; no snag | service · snag_report_service_spec |
+| N3 | Refuses when there is no System Admin and no REPORTER_EMAIL | — | no sys admin | call | error "No reporter: …"; no snag | service · snag_report_service_spec |
+| N4 | Refuses an unknown REPORTER_EMAIL, and the task exits non-zero | — | Sam | invoke the task with REPORTER_EMAIL=nobody@example.com | output names the problem; SystemExit with failure; no snag | task · snag_rake_spec |
+| N5 | Leaves out ticked `- [x]` items | — | a fixture with one ticked item | plan | not in the plan | service · snag_todo_import_service_spec |
+| N6 | Skips items already imported | — | apply once | plan again | every row "skip as existing"; apply adds nothing | service · snag_todo_import_service_spec |
+| N7 | Saves nothing when one item would be invalid, and names it | — | a fixture whose item can't become a snag (e.g. the App is retired: a stubbed file → App map) | apply | no snags; the error names the file and line | service · snag_todo_import_service_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Uses REPORTER_EMAIL when given | — | Sam, Adam | call with reporter_email Adam's | reporter Adam | service · snag_report_service_spec |
+| A2 | Takes the Type from the task and keeps the description's paragraphs | — | Sam; a two-paragraph file | `snag:report[...,new_feature]` | New Feature; two paragraphs in the Description | task · snag_rake_spec |
+| A3 | Cuts a long first sentence to 120 characters with an ellipsis | — | an item of 300 characters with no full stop | plan | Summary 120 characters, ending "…" | service · snag_todo_import_service_spec |
+| A4 | Files BergstromDomain and Claude items under Core | — | fixtures named BergstromDomain_ToDo.md, Claude_ToDos.md | plan | App core | service · snag_todo_import_service_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Refuses a Summary over 120 characters from the terminal (no silent cut) | — | Sam | call with 121 characters | error names Summary; no snag | service · snag_report_service_spec |
+| E2 | Strips Markdown marks and the severity tag from the Summary | — | item `- [ ] MEDIUM \`app/x.rb:8\` (as of abc): **Something** breaks. Fix: …` | plan | Summary "app/x.rb:8 (as of abc): Something breaks." | service · snag_todo_import_service_spec |
+| E3 | Plans nothing for a file with no open items | — | a file with only headings | plan | empty | service · snag_todo_import_service_spec |
+| E4 | Keeps continuation lines and nested bullets with their item | — | an item over three lines with a nested bullet | plan | one row; Description has all of it; the nested bullet isn't its own snag | service · snag_todo_import_service_spec |
+
+**Totals:** Happy 5 · Negative 7 · Alternative 4 · Edge 4 = **20**. The Description box's look (border,
+white background, dark mode) is a manual check.
+
+### Assumptions
+- The import's specs write their own ToDo files to a temporary folder, never the real ones, so the specs
+  don't change when the files do.
+- The real import (108 open items today) is run after the merge, per the data-import skill, and its plan
+  goes to Nik before `apply`.
+
 ---
 
 # OPEN QUESTIONS
@@ -501,6 +894,15 @@ A: Option A, only while New; after that, comments (Nik, 2026-12-19).
 
 ## Can wait
 
+**Q-B7. (Block 4) May a comment on a snag be deleted?**
+* **Option A:** as in Chronicle and Cookbook: the author or an admin deletes it.
+* **Option B:** nobody deletes one; the author can still edit theirs. The conversation stays as the
+  snag's history, like the snag itself ("nothing deleted").
+
+Default: **Option B**: it follows your rule that nothing in Snag is deleted.
+
+A: Option B (Nik, 2026-12-20). Nik agreed the rest of the Block 4 design ("Build").
+
 **Q-P2. (Block 2) A user opens someone else's snag by its URL.**
 * **Option A:** "Not authorised." and back to My Snags, like the rest of the site.
 * **Option B:** a 404, so they can't tell the snag exists.
@@ -525,7 +927,7 @@ A: Not now (Nik, 2026-12-19): the admin reports it and names the friend in a com
 
 Default: **Option A**: no new way into the production site; an API can come later.
 
-A: Saved for Block 6 (Nik, 2026-12-19).
+A: Option A, a rake task (Nik, 2026-12-20).
 
 **Q-B5. (Block 6) Who is the Reporter of a snag that Claude Code adds?**
 * **Option A:** Nik's own account, with Source "Claude Code".
@@ -533,7 +935,7 @@ A: Saved for Block 6 (Nik, 2026-12-19).
 
 Default: **Option A**: no extra account to manage; Source shows where it came from.
 
-A: Saved for Block 6 (Nik, 2026-12-19).
+A: Option A, Nik's account, found as the first System Admin; `REPORTER_EMAIL` picks someone else (Nik, 2026-12-20).
 
 **Q-B6. (Block 6) Once the ToDo files are imported, which one is the master copy?**
 * **Option A:** Snag, from the import on; the `*_ToDos.md` files are retired.
@@ -542,7 +944,7 @@ A: Saved for Block 6 (Nik, 2026-12-19).
 Default: **Option B**: the development database can be reset, so the files stay the safe copy until
 production.
 
-A: Saved for Block 6 (Nik, 2026-12-19).
+A: Option B, the files stay the master copy until Snag is in production (Nik, 2026-12-20).
 
 ## Answered before Block 0
 **⭐ Q-S1. Technical name, commit prefix and route** (replaces question 1 below).

@@ -1,22 +1,40 @@
 # app/controllers/snags_controller.rb
 #
-# Snag Blocks 1 and 2: report a snag, see it, list your own (My Snags) and edit it. Any signed-in
-# user may report (Policy, :snag); a user only ever finds their own snags (another user's number
-# is a 404), admins find any. The reporter may edit only while the snag is New, admins any time
-# (Policy#can_update?). The Reporter, Status, Priority and Source are never taken from the form.
+# Snag Blocks 1-3: report a snag, see it, list your own (My Snags), edit it, and for admins list
+# every snag (All Snags) and set Status, Priority and Fixed In. Any signed-in user may report
+# (Policy, :snag); a user only ever finds their own snags (another user's number is a 404), admins
+# find any. The reporter may edit only while the snag is New, admins any time (Policy#can_update?).
+# The Reporter, the date and the Source are never taken from the form; Status, Priority and Fixed In
+# only from an admin; the Page (Block 5) only when the snag is reported.
 class SnagsController < ApplicationController
   include Navigable
 
+  before_action :require_admin!, only: :index
   before_action :require_snag_create!, only: %i[new create]
   before_action :set_snag, only: %i[show edit update]
   before_action :require_snag_update!, only: %i[edit update]
+
+  def index
+    @filters = params.permit(:status, :app, :kind, :priority, :user_id).to_h.symbolize_keys
+    @sort = Snag::SORT_COLUMNS.include?(params[:sort]) ? params[:sort] : "reported"
+    @direction = params[:direction] == "asc" ? "asc" : "desc"
+    @snags = Snag.filtered(**@filters).sorted_by(@sort, @direction).includes(:user)
+    @any_snags = Snag.exists?
+    @reporter_options = User.where(id: Snag.select(:user_id)).order(Arel.sql("LOWER(last_name), LOWER(first_name)"))
+  end
 
   def mine
     @snags = current_user.snags.newest_first
   end
 
+  # From the footer's "Report A Snag" (Block 5), `from` is the page the user was on: the snag keeps it,
+  # and its app is chosen for them (they can change it).
   def new
-    @snag = Snag.new
+    # local_path here, not only the model's normalizer: a form field shows the value as it was given
+    # (before normalizing), so an outside URL in `from` would otherwise reach the hidden field.
+    page_url = Snag.local_path(params[:from])
+    @snag = Snag.new(page_url: page_url)
+    @snag.app = Snag.app_for_path(page_url) if page_url
   end
 
   def create
@@ -49,6 +67,10 @@ class SnagsController < ApplicationController
 
   private
 
+  def require_admin!
+    redirect_to mine_snag_snags_path, alert: "Not authorised." unless current_user.can_administer?
+  end
+
   def require_snag_create!
     return if Policy.new(current_user, :snag).can_create?
 
@@ -70,6 +92,11 @@ class SnagsController < ApplicationController
   end
 
   def snag_params
-    params.expect(snag: %i[summary description app kind])
+    fields = %i[summary description app kind]
+    # The page is the system's, set once from the footer link; never changed by an edit.
+    fields += %i[page_url] if action_name == "create"
+    # A new snag always starts New and Medium (Block 1), even an admin's: the admin fields are for edits.
+    fields += %i[status priority fixed_in] if action_name == "update" && current_user.can_administer?
+    params.expect(snag: fields)
   end
 end

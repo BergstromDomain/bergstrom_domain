@@ -1989,7 +1989,8 @@ CREATE TABLE public.snags (
     source character varying DEFAULT 'user'::character varying NOT NULL,
     fixed_in character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    comments_count integer DEFAULT 0 NOT NULL
 );
 
 
@@ -4750,6 +4751,7 @@ ALTER TABLE ONLY public.dossier_achievement_skills
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219210413'),
 ('20261218231138'),
 ('20261119120000'),
 ('20261119100000'),

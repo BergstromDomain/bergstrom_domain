@@ -1,0 +1,158 @@
+# app/services/snag_todo_import_service.rb
+#
+# Turns the open `- [ ]` items in the docs/context-prompts/active/*_ToDo*.md files into snags (Snag Block 6).
+# The files are only read: they stay the master copy until Snag is in production (Q-B6, Option B).
+#
+# One item is a top-level `- [ ]` line plus the indented lines under it (continuations and nested bullets);
+# a blank line, a heading or the next top-level bullet ends it. Each item gets:
+# * App from the file name (Chronicle → blog_posts, …; BergstromDomain and Claude → core; any other file is
+#   refused rather than guessed);
+# * Type Bug in a "Review findings not fixed" section, Other elsewhere;
+# * Priority from its leading tag (CRITICAL/BLOCKING, HIGH or [8]–[10], MEDIUM or [5]–[7], LOW/LISTED or
+#   [1]–[4]; none → Medium);
+# * Summary: its first sentence without the tag or Markdown marks, cut to 120 characters with "…";
+# * Description: the item as written, then "Imported from <file>, <section>".
+#
+# `plan` decides every item (create, skip as already imported, refuse with the reason) and saves nothing;
+# `apply!` saves the planned snags in one transaction, and saves none if any item is refused. Rows follow
+# the data-import skill's plan.json / log.json shape (file, line, decision, …).
+class SnagTodoImportService
+  class Error < StandardError; end
+
+  DEFAULT_FILES = "docs/context-prompts/active/*_ToDo*.md".freeze
+
+  APP_FOR_FILE = {
+    "Chronicle" => "blog_posts", "Occasions" => "event_tracker", "Cookbook" => "recipes", "Dossier" => "dossier",
+    "Docket" => "docket", "Snag" => "snag", "BergstromDomain" => Snag::CORE_APP, "Claude" => Snag::CORE_APP
+  }.freeze
+
+  # Looks like a checkbox in any Markdown list form; anything that isn't a plain top-level "- [ ]" item (or
+  # nested inside one) is refused, so an item the parser can't read is never dropped without a word.
+  LOOSE_CHECKBOX = /\A\s*(?:[-*+]|\d+\.)\s*\[[^\]]?\]/
+
+  TAG = /\[(\d+)[^\]]*\]|\b(CRITICAL|BLOCKING|HIGH|MEDIUM|LOW|LISTED)\b/
+  # A full stop that ends a sentence: not the one inside "e.g.", "i.e." or "etc.".
+  SENTENCE = /\A.*?(?<!\be\.g|\bi\.e|\betc)\.(?=\s|\z)/
+  LEADING_TAGS = /\A(?:(?:\[\d+[^\]]*\]|CRITICAL|BLOCKING|HIGH|MEDIUM|LOW|LISTED)\s*\/?\s*)+/
+
+  def initialize(paths: Dir.glob(Rails.root.join(DEFAULT_FILES)).sort, reporter_email: nil)
+    @paths = paths.map { |path| Pathname(path) }
+    @reporter_email = reporter_email
+  end
+
+  def plan
+    reporter = SnagReportService.reporter(@reporter_email)
+    seen = {}
+    @paths.flat_map { |path| items(path) }.map do |item|
+      row = decide(item, reporter)
+      key = [ row[:app], row[:summary] ]
+      # The same App and Summary twice in one run (a repeated finding) makes one snag, like a second run.
+      if row[:decision] == "create" && seen[key]
+        row = row.merge(decision: "skip", reason: "same as #{seen[key]}")
+      end
+      seen[key] ||= "#{row[:file]} line #{row[:line]}"
+      row
+    end
+  end
+
+  def apply!
+    rows = plan
+    refused = rows.select { |row| row[:decision] == "refuse" }
+    raise Error, refused.map { |row| "#{row[:file]} line #{row[:line]}: #{row[:reason]}" }.join("; ") if refused.any?
+
+    Snag.transaction do
+      rows.map do |row|
+        next row unless row[:decision] == "create"
+
+        snag = SnagReportService.call(summary: row[:summary], description: row[:description], app: row[:app],
+                                      kind: row[:kind], priority: row[:priority], reporter_email: @reporter_email,
+                                      source: :todo_file)
+        row.merge(snag_id: snag.id)
+      end
+    end
+  end
+
+  private
+
+  def items(path)
+    section = nil
+    current = nil
+    found = []
+
+    path.each_line.with_index(1) do |line, number|
+      line = line.chomp
+      if (heading = line[/\A#+\s+(.*)/, 1])
+        current = nil
+        section = heading.strip
+      elsif (open = line.match(/\A- \[( |x|X)\] (.*)/))
+        current = open[1] == " " ? { file: path.basename.to_s, line: number, section: section, lines: [ open[2] ] } : nil
+        found << current if current
+      elsif current && line.match?(/\A\s+\S/)
+        current[:lines] << line.strip
+      elsif line.match?(LOOSE_CHECKBOX) && !line.match?(/\A\s*[-*+]\s*\[[xX]\]/)
+        current = nil
+        found << { file: path.basename.to_s, line: number, section: section, lines: [ line.strip ], unreadable: true }
+      else
+        current = nil
+      end
+    end
+    found
+  end
+
+  def decide(item, reporter)
+    first = item[:lines].first
+    row = {
+      file: item[:file], line: item[:line], section: item[:section],
+      app: app_for(item[:file]), kind: item[:section].to_s.start_with?("Review findings not fixed") ? "bug" : "other",
+      priority: priority_for(first), summary: summary_for(item[:lines]),
+      description: description_for(item)
+    }
+
+    if item[:unreadable]
+      row.merge(decision: "refuse", reason: "a checkbox the import can't read; write it as \"- [ ] …\" at the start of the line")
+    elsif row[:app].nil?
+      row.merge(decision: "refuse", reason: "no app for the file #{item[:file]}")
+    elsif (existing = Snag.source_todo_file.find_by(app: row[:app], summary: row[:summary]))
+      row.merge(decision: "skip", reason: "already imported as Snag ##{existing.id}", snag_id: existing.id)
+    elsif (errors = errors_for(row, reporter)).any?
+      row.merge(decision: "refuse", reason: errors.to_sentence)
+    else
+      row.merge(decision: "create")
+    end
+  end
+
+  def errors_for(row, reporter)
+    snag = reporter.snags.new(summary: row[:summary], app: row[:app], kind: row[:kind], priority: row[:priority],
+                              source: :todo_file, description: SnagReportService.description_html(row[:description]))
+    snag.valid? ? [] : snag.errors.full_messages
+  end
+
+  def app_for(file)
+    APP_FOR_FILE[file[/\A([A-Za-z]+)_ToDo/, 1]]
+  end
+
+  def priority_for(text)
+    tag = text.match(/\A\s*(?:#{TAG})/)
+    return "medium" unless tag
+
+    if tag[1]
+      case tag[1].to_i
+      when 8.. then "high"
+      when 5..7 then "medium"
+      else "low"
+      end
+    else
+      { "CRITICAL" => "critical", "BLOCKING" => "critical", "HIGH" => "high", "MEDIUM" => "medium" }.fetch(tag[2], "low")
+    end
+  end
+
+  def summary_for(lines)
+    text = lines.first(3).join(" ").sub(LEADING_TAGS, "").gsub(/\*\*|`/, "").squish
+    sentence = text[SENTENCE] || text
+    sentence.length > Snag::SUMMARY_MAX_LENGTH ? "#{sentence[0, Snag::SUMMARY_MAX_LENGTH - 1].rstrip}…" : sentence
+  end
+
+  def description_for(item)
+    "#{item[:lines].join("\n")}\n\nImported from #{item[:file]}#{", #{item[:section]}" if item[:section]}"
+  end
+end

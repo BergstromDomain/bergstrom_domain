@@ -831,6 +831,12 @@ code, pre {
   gap: var(--space-lg);
 }
 
+/* "Report A Snag" (Snag Block 5): small print like the rest of the footer, underlined so it reads as a link. */
+.site-footer__link {
+  color: inherit;
+  text-decoration: underline;
+}
+
 
 /* ============================================================
    8. Page header and footer
@@ -1536,6 +1542,20 @@ textarea.form-control {
    (app/views/snags/new.html.erb). */
 .snag-description trix-editor {
   min-height: 20rem;
+  /* A visible box to type in (Nik, Snag Block 6): the same surface, border and focus ring as .form-control. */
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
+  padding: var(--space-sm);
+  line-height: var(--line-height-relaxed);
+}
+
+.snag-description trix-editor:focus {
+  outline: none;
+  border-color: var(--color-border-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .snag-description .form-hint {
@@ -2387,132 +2407,360 @@ textarea.form-control {
 }
 
 /* ============================================================
-   15. Homepage — grid layout with central portrait
+   15. Homepage (app/views/pages/home.html.erb, home page Block 3)
+   Bands: hero, Professional (data-theme="professional"), Personal, Join.
+   Rings: .home-ring is a flat list until carousel_controller.js adds
+   .home-ring--3d (wide screen, motion allowed); phones get a swipe row.
    ============================================================ */
 
-.home-grid {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  min-height: 32rem;
-}
-
-.home-grid__divider {
-  position: absolute;
-  background-color: var(--color-border);
-}
-
-.home-grid__divider--v {
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-}
-
-.home-grid__divider--h {
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-}
-
-.home-grid__cell {
-  padding: var(--space-xl);
+.home {
   display: flex;
   flex-direction: column;
+  gap: var(--space-xl);
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.home-band {
+  min-width: 0;          /* a ring's long row scrolls inside the band, not the page */
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+}
+
+.home-band__title {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-tight);
+  margin: 0 0 var(--space-sm);
+}
+
+.home-band__heading {
+  display: flex;
+  align-items: baseline;
   gap: var(--space-sm);
-  max-width: 18rem;
+  flex-wrap: wrap;
 }
 
-.home-grid__cell--hero {
-  align-items: flex-start;
-  justify-content: flex-start;
+.home-band__subtitle {
+  color: var(--color-text-secondary);
+  font-style: italic;
 }
 
-.home-grid__cell--friends {
-  align-items: flex-end;
-  justify-content: flex-start;
-  text-align: right;
-  margin-left: auto;
+.home-band__row-title {
+  margin-top: var(--space-2xl);
 }
 
-.home-grid__cell--recruiters {
-  align-items: flex-start;
-  justify-content: flex-end;
+.home-band__soon-title {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-lg);
+  color: var(--color-text-secondary);
+  margin: var(--space-xl) 0 var(--space-xs);
 }
 
-.home-grid__cell--guests {
-  align-items: flex-end;
-  justify-content: flex-end;
-  text-align: right;
-  margin-left: auto;
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
 }
 
-.home-grid__title {
+.home-link {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Hero */
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-xl);
+  align-items: center;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.home-hero__title {
+  font-family: var(--font-family-heading);
   font-size: var(--font-size-3xl);
   line-height: var(--line-height-tight);
+  margin: 0 0 var(--space-md);
 }
 
-.home-grid__tagline {
+.home-hero__intro {
   font-size: var(--font-size-lg);
-  color: var(--color-text-secondary);
   line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
 }
 
-.home-grid__cell-title {
-  font-size: var(--font-size-lg);
-  color: var(--color-accent);
+.home-hero__photo {
+  width: 100%;
+  max-height: 28rem;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
 }
 
-.home-grid__cell-body {
+/* Professional band */
+.home-pro__intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2xl);
+}
+
+.home-pro__portrait {
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  margin-bottom: var(--space-md);
+}
+
+.home-pro__about p,
+.home-pro__how p {
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+}
+
+.home-pro__how-title {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  margin: 0 0 var(--space-xs);
+}
+
+.home-steps {
+  list-style: none;
+  counter-reset: home-step;
+  padding: 0;
+  margin: var(--space-md) 0;
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.home-steps li {
+  counter-increment: home-step;
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  column-gap: var(--space-sm);
+  color: var(--color-text-secondary);
+}
+
+.home-steps li::before {
+  content: counter(home-step);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.home-steps strong {
+  color: var(--color-text-primary);
+}
+
+.home-join {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+  background-color: var(--color-accent-light);
+}
+
+/* Cards */
+.home-card {
+  position: relative;
+  list-style: none;
+  width: 15rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.home-card__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-card__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  user-select: none;
+}
+
+.home-card__text {
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+}
+
+.home-card__name {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 var(--space-2xs);
+}
+
+.home-card__tagline {
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  line-height: var(--line-height-relaxed);
-}
-
-.home-grid__cell-note {
-  font-size: var(--font-size-xs);
   font-style: italic;
   color: var(--color-text-secondary);
+  margin: 0;
 }
 
-.home-grid__portrait {
+.home-card--soon .home-card__image {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.home-card__badge {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(60%, 22rem);
-  border-radius: 50%;
-  box-shadow: 0 0 0 6px var(--color-bg);
-  z-index: 2;
-  pointer-events: none;
+  top: var(--space-xs);
+  left: var(--space-xs);
+  z-index: 1;
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
-@media (max-width: 48rem) {
-  .home-grid {
+.home-wide {
+  padding: 0;
+  margin: 0;
+}
+
+.home-wide .home-card {
+  width: 100%;
+}
+
+.home-wide .home-card__link {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+.home-wide .home-card__name {
+  font-size: var(--font-size-xl);
+}
+
+/* Rings: flat until .home-ring--3d */
+.home-ring__stage {
+  overflow-x: auto;
+}
+
+.home-ring__stage:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+.home-ring__track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: var(--space-xs) 0;
+  margin: 0;
+}
+
+.home-ring--small .home-card {
+  width: 11rem;
+}
+
+.home-ring__controls {
+  display: none;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
+  .home-ring--3d .home-ring__stage {
+    overflow: visible;
+    perspective: 1400px;
+    height: 24rem;
+    display: grid;
+    place-items: center;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+
+  .home-ring--3d.home-ring--small .home-ring__stage {
+    height: 19rem;
+  }
+
+  .home-ring--3d .home-ring__track {
+    position: relative;
+    display: block;
+    width: 15rem;
+    height: 15rem;
+    padding: 0;
+    transform-style: preserve-3d;
+    transition: transform 0.6s ease;
+  }
+
+  .home-ring--3d.home-ring--small .home-ring__track {
+    width: 11rem;
+    height: 11rem;
+  }
+
+  .home-ring--3d .home-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: rotateY(var(--ring-angle)) translateZ(var(--ring-radius));
+    backface-visibility: hidden;
+    transition: opacity 0.6s ease;
+    opacity: 0.55;
+  }
+
+  .home-ring--3d .home-card[data-front="true"] {
+    opacity: 1;
+    box-shadow: var(--shadow-md);
+  }
+
+  .home-ring--3d .home-ring__controls {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-xl);
-    min-height: auto;
+  }
+}
+
+/* Phones: the hero and band stack; the rings are a swipe row */
+@media (max-width: 48rem) {
+  .home-band {
+    padding: var(--space-lg);
   }
 
-  .home-grid__divider {
-    display: none;
+  .home-hero,
+  .home-pro__intro,
+  .home-wide .home-card__link {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .home-grid__cell {
-    max-width: none;
-    align-items: flex-start !important;
-    text-align: left !important;
-    margin-left: 0 !important;
+  .home-hero__photo {
+    max-height: 18rem;
   }
 
-  .home-grid__cell--hero    { order: 0; }
-  .home-grid__portrait      { order: 1; position: static; transform: none; width: 70%; margin: 0 auto; }
-  .home-grid__cell--friends { order: 2; }
-  .home-grid__cell--recruiters { order: 3; }
-  .home-grid__cell--guests  { order: 4; }
+  .home-ring__track {
+    flex-wrap: nowrap;
+    scroll-snap-type: x mandatory;
+  }
+
+  .home-ring__stage {
+    scroll-snap-type: x mandatory;
+  }
+
+  .home-card {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
 }
 
 .contact-list {

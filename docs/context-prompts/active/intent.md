@@ -1,34 +1,31 @@
-# Intent: Snag Block 2 (My Snags, and editing your own while New)
+# Intent: Snag Block 6 (Claude Code, the ToDo files, the Description box)
 
-* **Updated:** 2026-12-19
-* **Plan doc:** `docs/context-prompts/active/Snag_App.md` (TEST DESIGN, Block 2)
-* **Branch:** `feature/snag-my-snags`. The home page redesign continues on
-  `feature/main-professional-coming-soon` (its own intent there).
+* **Updated:** 2026-12-20
+* **Plan doc:** `docs/context-prompts/active/Snag_App.md` (TEST DESIGN, Block 6)
+* **Branch:** `feature/snag-claude-code-todos`. Home page Block 3 (the page itself) is next on the home page side.
 
 ## Goal
-A signed-in user sees the snags they reported in My Snags, newest first with their Status, and changes a
-snag's Summary, Description, App and Type while it's still New.
+Claude Code reports snags from the terminal, today's ToDo items become snags, and the Description box is
+clearly a box to type in.
 
 ## Why now
-* Nik wants the site's ToDos and defects tracked in Snag while the site is being built; Blocks 1-3 make
-  the first usable version.
+* Nik wants the site's ToDos and defects in Snag, with Claude Code adding to it directly (2026-12-19), and
+  found the Description box unclear in manual testing (2026-12-20).
 
 ## In scope
-* Block 2: `/snag/snags/mine` (My Snags, empty state, left nav VIEWS › My Snags), Edit and Update for the
-  reporter while New (and admins any time, same four fields), the Edit button and the "only while New"
-  note on the snag's page, Back to My Snags.
+* `snag:report` (Q-B4 Option A, Q-B5 Option A), `snag:import_todos` with a plan and an apply, the
+  Description box's stylesheet and border.
 
 ## Out of scope
-* All Snags and the admin fields Status, Priority, Fixed In (Block 3), comments (4), the footer link (5),
-  Claude Code and ToDo import (6).
+* Running the import on production (Nik's), ticking or removing ToDo lines (Q-B6 Option B: the files stay
+  the master copy until production), an API, ship-block writing findings into Snag (Phase 2).
 
 ## Done when
-* The 28 cases in TEST DESIGN, Block 2 pass: Uno lists and edits his own New snag; Ulrika gets a 404;
-  an In Progress snag refuses Uno's edit with "Not authorised."; Gary is sent to sign in.
-* All CI green; Nik has listed and edited a snag in the browser.
+* The 20 cases in TEST DESIGN, Block 6 pass; all CI green.
+* After the merge: the import run on development through the data-import skill, with Nik's OK on its plan.
 
 ## Constraints
-* **Permissions:** list = own snags only (admins too, until All Snags); update = reporter while New,
-  admins always (`Policy#can_update?`, unchanged); nobody deletes.
-* **Data:** no migration.
-* **Privacy:** a snag is never public: reporter and admins only.
+* **Permissions:** no web change; the tasks are operator tools (development by Claude, production by Nik).
+* **Data:** no migration (Source `todo_file` is a new string value); the import only adds snags, never
+  changes or deletes, and a second run adds nothing.
+* **Privacy:** Nik's email isn't typed or stored: the reporter is found as the first System Admin.

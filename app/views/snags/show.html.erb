@@ -33,7 +33,11 @@
       <% if @admin_view %>
         <div class="show-meta-cell">
           <h3 class="show-meta-cell__label">Priority</h3>
-          <p class="show-meta-cell__value" data-testid="snag-priority"><%= @snag.priority.humanize %></p>
+          <p class="show-meta-cell__value" data-testid="snag-priority"><%= @snag.priority_label %></p>
+        </div>
+        <div class="show-meta-cell">
+          <h3 class="show-meta-cell__label">Fixed In</h3>
+          <p class="show-meta-cell__value" data-testid="snag-fixed-in"><%= @snag.fixed_in.presence || "—" %></p>
         </div>
       <% end %>
     </div>
@@ -46,16 +50,24 @@
         <h3 class="show-meta-cell__label">Reported</h3>
         <p class="show-meta-cell__value" data-testid="snag-reported-at"><%= l(@snag.created_at, format: :long) %></p>
       </div>
+      <div class="show-meta-cell">
+        <h3 class="show-meta-cell__label">Page</h3>
+        <p class="show-meta-cell__value" data-testid="snag-page">
+          <%# local_path again: a value written past the model (an import, SQL) is never linked. %>
+          <% page_path = Snag.local_path(@snag.page_url) %>
+          <%= page_path ? link_to(page_path, page_path) : "—" %>
+        </p>
+      </div>
     </div>
   </div>
 </div>
 
 <% if !@can_edit && @snag.user == current_user %>
-  <p class="form-hint" data-testid="snag-edit-locked">You can change a snag only while it's New.</p>
+  <p class="form-hint" data-testid="snag-edit-locked">You can change a snag only while it's New. Add a comment below instead.</p>
 <% end %>
 
 <div class="show-panel show-panel--actions">
-  <%= link_to mine_snag_snags_path, class: "btn btn-secondary" do %>
+  <%= link_to @admin_view ? snag_snags_path : mine_snag_snags_path, class: "btn btn-secondary" do %>
     <%= lucide_icon("arrow-left", size: 16) %> Back
   <% end %>
   <% if @can_edit %>
@@ -64,3 +76,5 @@
     <% end %>
   <% end %>
 </div>
+
+<%= render "shared/comments_panel", commentable: @snag %>

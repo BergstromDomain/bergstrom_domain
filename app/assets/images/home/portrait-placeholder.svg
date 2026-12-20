@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Portrait coming soon">
+  <!-- Stand-in for Nik's portrait on the home page until the real photo arrives (Snag #113). -->
+  <rect width="240" height="240" rx="120" fill="#232830"/>
+  <circle cx="120" cy="96" r="40" fill="#5f6a7c"/>
+  <path d="M48 204c8-40 38-60 72-60s64 20 72 60" fill="#5f6a7c"/>
+  <circle cx="120" cy="120" r="118" fill="none" stroke="#3fb8af" stroke-width="4"/>
+</svg>

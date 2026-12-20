@@ -53,7 +53,8 @@
         </div>
       <% end %>
 
-      <% if comment.user_id == current_user.id || current_user.can_administer? %>
+      <%# Nothing in Snag is deleted, comments included (Snag_App.md, Q-B7). %>
+      <% if (comment.user_id == current_user.id || current_user.can_administer?) && !commentable.is_a?(Snag) %>
         <%= button_to comment_path(comment),
               method: :delete,
               class: "comment__action-link comment__action-link--danger",

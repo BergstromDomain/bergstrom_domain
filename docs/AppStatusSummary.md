@@ -25,9 +25,9 @@ has got.
 
 | App | What it's supposed to do | Plan doc |
 |---|---|---|
-| **Docket** | Personal ToDo and task management: one or more ToDo lists with shared owners, items with status and due dates, categories set by Admins (like Event Types), filtering by owner, category and date. | `future/`: converted to the App template (2026-12-18); overview and the "Create a ToDo list" block drafted, 5 open questions |
+| **Docket** | Personal ToDo and task management: one or more ToDo lists with shared owners, items with status and due dates, categories set by Admins (like Event Types), filtering by owner, category and date. | `active/`: Block 0 (scaffold and public landing page) done, PR #179 (2026-12-19); Block 1 next |
 | **Gallery** | A personal database for photographs and videos: uploads from camera and phone, albums, places, people and activities. Likely the largest personal app. | `future/`: draft (2026-12-16): description, permissions, data model and blocks sketched, 7 open questions |
-| **Snag** | Defect reports from the site's users, triaged by admins and linked to the PR that fixes them; later also manual-testing and review findings. | `future/`: draft (2026-12-16), 6 open questions |
+| **Snag** | Defect reports from the site's users, triaged by admins and linked to the PR that fixes them; later also manual-testing and review findings. | `active/`: Block 0 (scaffold and public landing page) done, PR #180 (2026-12-19); Block 1 next |
 | **Logbook** | Sport and activity tracking: a personal log of climbing, hiking, running, cycling, skiing, snowboarding and other activities. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
 | **Meeple** | Board games: the games you own, have played and rated. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
 | **Relay** | A social media aggregator that collects posts from several platforms into one organised stream. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
@@ -35,6 +35,11 @@ has got.
 | **Tasting** | Tasting notes and reviews: beer, wine, cheese, coffee, chocolate, tea and food. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
 | **Verse** | A personal collection of poems and poetry. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
 | **Voyage** | Trip planning and a travel companion: route, destinations, documents, packing. | `future/`: starter plan from the App template (2026-12-18): Category, Tag line, image, first sketch |
+| **AI Evaluation** (Professional) | Evaluating LLM and AI systems: eval datasets, metrics, thresholds that gate releases, red-teaming and monitoring. | `future/`: Professional starter plan (2026-12-19): Category, Tag line, image, first sketch |
+| **AI-Assisted Testing** (Professional) | AI agents in test delivery: a library of testing skills and prompts, an adoption playbook, measured pilots. | `future/`: Professional starter plan (2026-12-19): Category, Tag line, image, first sketch |
+| **Agentic Engineering** (Professional) | MCP servers and clients, agent frameworks, and a review checklist for AI-generated code. | `future/`: Professional starter plan (2026-12-19): Category, Tag line, image, first sketch |
+| **Continuous Quality** (Professional) | Test automation in CI/CD: each app's pipeline, quality gates, badges and trends. | `future/`: Professional starter plan (2026-12-19): Category, Tag line, image, first sketch |
+| **AI Governance** (Professional) | Responsible AI in testing: a guardrails policy, framework mappings (NIST AI RMF, ISO/IEC 42001, OWASP LLM), AI-adjusted estimates. | `future/`: Professional starter plan (2026-12-19): Category, Tag line, image, first sketch |
 
 **Ideas without a plan doc yet** (they appear only in `App_Landing_Page_Prompts.md`):
 

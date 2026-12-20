@@ -159,6 +159,86 @@ Its image is kept as `docs/design/landing-pages/Dossier_Landingpage_Wide_Light.p
 ---
 
 
+## Professional Coming Soon apps (2026-12-19)
+
+Five Professional apps for the home page's Coming Soon ring, one per skill Nik is building towards.
+Names and tag lines approved by Nik 2026-12-19 (P5 renamed AI Governance). Every prompt follows the Professional
+visual direction above (Dossier's "Glass at night"), with its own central motif so the five read as
+a set without looking alike. Save each image under the name given in its section, 1983×793.
+
+### P1. AI Evaluation — Evaluating LLM and AI systems (Professional)
+Tag line: Measure AI quality with test datasets, metrics and release thresholds.
+Save as: `docs/design/landing-pages/AI_Evaluation_Landingpage_Wide.png`
+
+> Create a modern, softly lit digital illustration representing **AI Evaluation, an application for testing and measuring the quality of AI and large language model systems**.
+>
+> Background: dark graphite (#111418) with a subtle, low radial glow of deep teal behind the centre. On the left, a neat stream of small translucent frosted-glass tiles (test samples) flows towards the centre. In the centre stands a tall, thin frosted-glass gate, like a lens or measuring frame; as the tiles pass through it they line up into a smooth bell-shaped scatter of soft white points. A single thin teal (#3fb8af) horizontal threshold line runs across the scatter: most points sit above it and glow softly, a few below it are dim. To the right, a few sharp, angular glass shards (adversarial inputs) glance off a faint curved barrier and fall away.
+>
+> Mood: quiet, precise and premium, like a laboratory instrument at night. Soft edge lighting on the glass, gentle depth of field, restrained colour: graphite, teal and soft white only.
+>
+> **Wide panoramic composition, approximately 2.5:1 aspect ratio** (e.g. 1983×793), the gate and scatter in the centre third with plenty of dark space either side.
+>
+> No text, letters, numbers, readable labels, axis values, logos, real UI screenshots, people, robots, brains, office scenes, bright neon, or busy backgrounds.
+
+### P2. AI-Assisted Testing — Applying AI agents in test delivery, and leading their adoption (Professional)
+Tag line: Put AI agents to work in test delivery, and measure the gain.
+Save as: `docs/design/landing-pages/AI_Assisted_Testing_Landingpage_Wide.png`
+
+> Create a modern, softly lit digital illustration representing **AI-Assisted Testing, an application about using AI agents in software test delivery and helping a team adopt them**.
+>
+> Background: dark graphite (#111418) with a subtle, low radial glow of deep teal behind the centre. In the centre, a small, softly glowing frosted-glass sphere (the agent) sits at the hub of a gentle curved track. Along the track, translucent glass cards move from left to right and change as they pass the sphere: a plain card becomes a card with neat checklist lines, then a card with a small check mark, then a card with a tiny bar shape suggesting a report. On the right, a tidy stack of identical glass cards with a thin teal spine suggests a shared library of playbooks. A thin teal (#3fb8af) line traces the track; three small soft-white dots at different distances from the sphere follow it, like a team walking the same path.
+>
+> Mood: calm, capable and premium, like a well-run workshop at night. Soft edge lighting on the glass, gentle depth of field, restrained colour: graphite, teal and soft white only.
+>
+> **Wide panoramic composition, approximately 2.5:1 aspect ratio** (e.g. 1983×793), the sphere and track in the centre third with plenty of dark space either side.
+>
+> No text, letters, numbers, readable labels, logos, real UI screenshots, people, robots, faces, office scenes, bright neon, or busy backgrounds.
+
+### P3. Agentic Engineering — MCP, agentic frameworks and reviewing AI-generated code (Professional)
+Tag line: Connect AI agents to real tools with MCP, and review the code they write.
+Save as: `docs/design/landing-pages/Agentic_Engineering_Landingpage_Wide.png`
+
+> Create a modern, softly lit digital illustration representing **Agentic Engineering, an application about connecting AI agents to tools through the Model Context Protocol and critically reviewing AI-generated code**.
+>
+> Background: dark graphite (#111418) with a subtle, low radial glow of deep teal behind the centre. Left of centre, a frosted-glass hub shaped like a rounded connector block with several small ports; thin teal (#3fb8af) lines run from its ports to three small floating glass objects: a browser-window frame, a ticket card and a short database cylinder. Right of centre, a larger translucent glass panel shows abstract lines of code as short horizontal bars of varied length, indented like real code; a round glass magnifying lens rests over part of it, and inside the lens one bar is gently outlined in teal while the others beside it carry tiny check marks.
+>
+> Mood: focused, technical and premium, like an engineer's desk at night. Soft edge lighting on the glass, gentle depth of field, restrained colour: graphite, teal and soft white only.
+>
+> **Wide panoramic composition, approximately 2.5:1 aspect ratio** (e.g. 1983×793), the hub and code panel in the centre third with plenty of dark space either side.
+>
+> No text, letters, numbers, readable code, labels, logos, real UI screenshots, people, robots, office scenes, bright neon, or busy backgrounds.
+
+### P4. Continuous Quality — Modern automation in CI/CD, with quality gates (Professional)
+Tag line: Automate tests in the pipeline, and gate every release on evidence.
+Save as: `docs/design/landing-pages/Continuous_Quality_Landingpage_Wide.png`
+
+> Create a modern, softly lit digital illustration representing **Continuous Quality, an application about test automation in CI/CD pipelines with quality gates**.
+>
+> Background: dark graphite (#111418) with a subtle, low radial glow of deep teal behind the centre. A single thin teal (#3fb8af) pipeline runs straight across the image from left to right. Along it sit four frosted-glass stage blocks, evenly spaced, each slightly larger than the last; between the stages stand thin translucent glass gates. Small soft-white packets travel along the line; at one gate a packet is held back and glows dimmer, while at the last gate the packets pass through into a calm open space marked by a small round glass badge with a check mark. Above the stages, a faint, smooth sparkline traces a steady upward trend.
+>
+> Mood: steady, reliable and premium, like a control room at night. Soft edge lighting on the glass, gentle depth of field, restrained colour: graphite, teal and soft white only.
+>
+> **Wide panoramic composition, approximately 2.5:1 aspect ratio** (e.g. 1983×793), the stages and gates in the centre third with plenty of dark space either side.
+>
+> No text, letters, numbers, readable labels, logos, real UI screenshots, people, factory or conveyor-belt machinery, office scenes, bright neon, or busy backgrounds.
+
+### P5. AI Governance — Responsible AI governance and AI-adjusted test strategy (Professional)
+Tag line: Set the guardrails for using AI in testing, and plan with real gains.
+Save as: `docs/design/landing-pages/AI_Governance_Landingpage_Wide.png`
+
+> Create a modern, softly lit digital illustration representing **AI Governance, an application about governance, guardrails and standards for using AI in software testing**.
+>
+> Background: dark graphite (#111418) with a subtle, low radial glow of deep teal behind the centre. In the centre, a small, softly glowing core sits inside a translucent frosted-glass ring divided into four equal arcs, each arc a slightly different depth of glass, like four steps of a cycle; a thin teal (#3fb8af) line runs around the ring and joins the arcs. Around the ring, a wider, faint concentric guardrail of glass encloses it. On the left, a single glass document page with a small seal; on the right, a small, perfectly balanced glass scale and a simple glass padlock.
+>
+> Mood: trustworthy, measured and premium, like a quiet boardroom table at night. Soft edge lighting on the glass, gentle depth of field, restrained colour: graphite, teal and soft white only.
+>
+> **Wide panoramic composition, approximately 2.5:1 aspect ratio** (e.g. 1983×793), the ring in the centre third with plenty of dark space either side.
+>
+> No text, letters, numbers, readable labels, logos, flags, real UI screenshots, people, robots, gavels, office scenes, bright neon, or busy backgrounds.
+
+---
+
+
 ## x. Snag — Defect Reports
 @docs/design/landing-pages/Snag_Landingpage_Wide.png *(not generated yet; first version rejected 2026-12-18: the mending scene didn't read as software)*
 > Create a clean, modern editorial vector illustration representing **Snag, a friendly place where the people who use a personal website report software bugs and follow them until they are fixed**.

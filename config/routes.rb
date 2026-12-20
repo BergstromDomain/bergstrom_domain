@@ -85,10 +85,15 @@ Rails.application.routes.draw do
   get "docket",        to: "pages#docket",        as: :docket
   get "snag",          to: "pages#snag",          as: :snag
   scope "snag", as: "snag" do
-    resources :snags, only: %i[new create show edit update] do
+    resources :snags, only: %i[index new create show edit update] do
       get :mine, on: :collection
+      # Update/destroy are the shallow comments/:id routes declared under blog_posts.
+      resources :comments, only: %i[create]
     end
   end
+  # A snag's own page is snag_snag_path (the landing page has the name "snag"), so url_for(snag) and
+  # redirect_to(snag), as CommentsController does for any commentable, go there.
+  resolve("Snag") { |snag, options| route_for(:snag_snag, snag, options) }
   namespace :dossier do
     resource :profile, only: %i[show edit update]
     resources :cv_variants do

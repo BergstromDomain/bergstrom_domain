@@ -10,5 +10,8 @@
   <div class="site-footer__row" data-testid="footer-row-build">
     <span data-testid="footer-version"><strong class="site-footer__label">Version:</strong> <%= footer_version %></span>
     <span data-testid="footer-date"><strong class="site-footer__label">Deployed Date:</strong> <%= footer_deploy_date %></span>
+    <% if show_snag_report_link? %>
+      <%= link_to "Report A Snag", snag_report_link_path, class: "site-footer__link", data: { testid: "footer-report-snag" } %>
+    <% end %>
   </div>
 </footer>

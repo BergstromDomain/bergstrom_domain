@@ -49,6 +49,8 @@ The rule agreed in the Personal and Professional Change (Q-B6): a planned app is
 **1) a name, 2) a landing page image and 3) a tag line**, i.e. `docs/context-prompts/future/<Name>_App.md`
 has a `**Tag line:**` line **and** `docs/design/landing-pages/<Name>_Landingpage_Wide.png` exists.
 
+*(Table as of 2026-12-18; the current list is `AppCatalog::UPCOMING`, kept honest by its rule spec.)*
+
 | Plan in `future/` | Tag line | Landing image | Shown |
 |---|---|---|---|
 | Docket | "Make to-do lists, share them, and see what's due." | yes | **yes** |
@@ -161,6 +163,8 @@ Blocks 1–3 make the finished page. Block 1 alone is already visible on every p
   spec for the icon links in `<head>`, the token spec stays green.
 
 ## Block 2: App cards data (`Main: feat:`)
+**Done 2026-12-20 (PR #184).** 8 Personal and 5 Professional Coming Soon apps, 19 thumbnails; CI also
+needed `action_text-trix` 2.1.21 for two new advisories.
 * `AppCatalog::UPCOMING` per Q-D1 and Q-B11: every planned app whose `future/<Name>_App.md` has a Tag line
   and whose landing image exists, minus the apps already in the catalogue. On 2026-12-18 that is Gallery,
   Logbook, Meeple, Relay, Songbook, Tasting, Verse and Voyage (Docket until its Block 0 merges), plus
@@ -172,6 +176,20 @@ Blocks 1–3 make the finished page. Block 1 alone is already visible on every p
 * Done 2026-12-18 on this branch, before the code: Docket, Gallery and Snag plans converted to the App
   template; starter plans for Logbook, Meeple, Relay, Songbook, Tasting, Verse and Voyage; tag lines
   approved; Snag's image prompt added.
+* Done 2026-12-19 on `feature/main-professional-coming-soon`: `AppCatalog::UPCOMING` (`Upcoming`: plan,
+  brand, category, tag line; `slug` for the thumbnail) with `upcoming_personal` / `upcoming_professional`,
+  and `spec/models/app_catalog_upcoming_spec.rb`, whose rule example reads the plan docs in `future/` and
+  `active/` and the landing images and names any app to add or remove. Today: 8 Personal (Gallery,
+  Logbook, Meeple, Relay, Songbook, Tasting, Verse, Voyage) and 2 Professional (AI Evaluation, AI-Assisted
+  Testing; Agentic Engineering, Continuous Quality and AI Governance join as their images arrive).
+  Agentic Engineering, Continuous Quality and AI Governance joined 2026-12-19 (5 Professional).
+* Done 2026-12-19: thumbnails in `app/assets/images/app-thumbnails/<slug>.jpg`, 960×540 centre crops
+  (resize to fill, then crop) of all 19 landing images, including the dark Dossier one. Named by slug, not
+  by key as first planned: a built app's `slug` is its brand in lower case (`chronicle`, not `blog_posts`),
+  an upcoming app's its plan name, so both lists use one scheme and match the mockup's names; `App#thumbnail`
+  and `Upcoming#thumbnail` give the asset path. `spec/models/app_catalog_thumbnails_spec.rb`: every app has
+  its thumbnail, 960×540, none unused. The crop trims the ends of the widest compositions (AI Governance's
+  padlock, Continuous Quality's final check badge).
 
 ## Block 2a: Docket Block 0 (`Docket: feat:`, new-app-scaffold Phase 2, own PR)
 ## Block 2b: Snag Block 0 (`Snag: feat:`, new-app-scaffold Phase 2, own PR; needs `Snag_Landingpage_Wide.png`)
@@ -185,6 +203,24 @@ Blocks 1–3 make the finished page. Block 1 alone is already visible on every p
 * Photos: `home-climbing.jpg` from the zip; the portrait per Q-B4.
 * CSS: the home section rewritten with tokens; old `.home-grid*` and `home-hero.png` removed.
 * Specs as in INTEGRATION; Gary's guide chapter and screenshots.
+* **Portrait (Nik, 2026-12-20):** no larger photo yet, so Block 3 ships with a placeholder image
+  (`app/assets/images/home/portrait-placeholder.svg`, a neutral silhouette in the band's colours) and
+  **Snag #113** (development) tracks replacing it with the real photo. Q-B4 stays Option A.
+
+**Built 2026-12-20 on `feature/main-home-page`** (Nik: "Let's build it"; LinkedIn per Q-B14 Option B):
+* `pages/home.html.erb` with `pages/home/_ring` and `_card`; `carousel_controller.js` (3D only on a wide
+  screen with motion allowed; the ring is tilted 6° as if seen from above); CSS section 15 rewritten;
+  `home-hero.png` and `.home-grid*` removed; `app/assets/images/home/climbing.jpg` and
+  `portrait-placeholder.svg`.
+* Guide chapters 1 and 2 rewritten, Gary's screenshots retaken. The screenshot helper switches lazy
+  images to load before a capture and refuses a broken image (review round 1).
+* Found at phone width: the top bar is wider than a phone on every page (465 px on 390 px), not only home;
+  **Snag #114**. The home page itself fits.
+
+**Done 2026-12-20 (PR #189).** Beyond the plan: only the front card opens its app, a click on a side card
+brings it to the front; a band leaves out its Coming Soon ring when nothing in it is planned. Open: Nik's
+real portrait (Snag #113), the top bar on phones (Snag #114), the drag-guard spec gap in
+`BergstromDomain_ToDo.md`.
 
 ---
 
@@ -337,6 +373,17 @@ Default: **Option A**: one ring is the showpiece; a quiet row says "more to come
 
 A: Option B (Nik, 2026-12-18): a second, smaller ring with greyed Coming Soon cards.
 
+**Q-B14. (Block 3) Where does "Find Me On LinkedIn" go?** The mockup has the link but no address.
+* **Option A:** read it from your Dossier Profile's LinkedIn URL (it is set on development); the link is
+  left out when the Profile has none. Nothing is typed into the repo, and it follows the Profile when you
+  change it. Which Profile: the first System Admin's (the same rule as the Snag reporter).
+* **Option B:** write the address into the page (a constant in code).
+* **Option C:** leave the link out for now.
+
+Default: **Option A**: one place to keep it, and production shows it as soon as your Profile is loaded.
+
+A: Option B (Nik, 2026-12-20): https://www.linkedin.com/in/niklasbergstrom/ ("Let's build it").
+
 ## Can wait
 
 **Q-B9. The hero and Professional band text** is copied from the zip as you wrote it, including
@@ -368,3 +415,62 @@ and one signed-in persona are enough.
 
 Manual (`bin/dev`): the tab icon in a light and a dark browser tab; the logo on a phone-width page; the
 logo on Dossier pages.
+
+## Block 3: The new home page
+
+Resources: no data is created or changed. "List/Show" is `/` for every persona; Create, Edit and Delete
+don't apply. The page is public; the only difference by persona is the Join band (signed out only), so
+Gary and one signed-in persona (Uno) cover it, with Sam once to show a System Admin sees no extra.
+The carousel is a Stimulus controller (`carousel_controller.js`) on a plain list of cards: without
+JavaScript every card and link is still there (the non-JS feature specs prove it). Text is the mockup's
+(Q-B9 blank: kept as written).
+
+| Persona | `/`: hero, both bands, rings | Join band + Sign Up |
+|---|---|---|
+| Gary Guest | ✔ | ✔ |
+| Uno User / Sam SysAdmin (any signed in) | ✔ (same page) | ✘ not shown |
+
+### Happy Path
+| ID | Title | Persona | Steps | Expected | Level / file |
+|---|---|---|---|---|---|
+| H1 | Shows Gary the hero with the climbing photo | Gary | visit `/` | one `h1` "Hi, I'm Nik Bergström", the intro, `img` `home/climbing` with its alt | feature `spec/features/pages/home_spec.rb` |
+| H2 | Jumps from the hero to each band | Gary | visit `/` | "See My Professional Work" → `#professional`, "Friends And Family" → `#personal`; both ids exist | feature, home_spec |
+| H3 | Shows the Professional band in the dark theme with the portrait placeholder | Gary | visit `/` | `section#professional[data-theme='professional']`, h2 "More than 25 years in testing, now building with AI", `home-portrait` img `portrait-placeholder` with alt, "Contact Me" → `contact_path` | feature, home_spec |
+| H4 | Shows "How I build with AI" in four steps with a link to the blog | Gary | visit `/` | an `ol` of Plan, Test first, Build, Check; "Read The Blog" → `chronicle_path` | feature, home_spec |
+| H5 | Shows Dossier as the Professional app card | Gary | visit `/` | card with `app-thumbnails/dossier`, **Dossier**, its AppCatalog tag line, the card links to `dossier_path` | feature, home_spec |
+| H6 | Shows the five Personal apps in the ring, in brand order | Gary | visit `/` | `home-ring-personal` holds Chronicle, Cookbook, Docket, Occasions, Snag (from `AppCatalog.personal`), each with thumbnail, tag line and link to its path | feature, home_spec |
+| H7 | Shows the Coming Soon rings, greyed, in each band | Gary | visit `/` | `home-ring-personal-soon` has the 8 `AppCatalog.upcoming_personal`, `home-ring-professional-soon` the 5 professional ones; each card has a "Coming Soon" badge | feature, home_spec |
+| H8 | Shows Gary the Join band | Gary | visit `/` | h2 "Do we know each other?", "Sign Up" → `sign_up_path` | feature, home_spec |
+| H9 | Turns the ring with Next | Gary | visit `/` (js), click Next on the Personal ring | the front card changes from Chronicle to Cookbook (`aria-current` / `data-front`), and the ring's rotation changes | feature js `spec/features/pages/home_carousel_spec.rb` |
+| H10 | Opens the app on the front card | Gary | js: click the front card | lands on `chronicle_path` | feature js, home_carousel_spec |
+
+### Negative Path
+| ID | Title | Persona | Steps | Expected | Level / file |
+|---|---|---|---|---|---|
+| N1 | Hides the Join band from a signed-in visitor | Uno | sign in, visit `/` | no "Do we know each other?", no Sign Up link in the page body; the rest is there | feature, home_spec |
+| N2 | Gives a Coming Soon card no link | Gary | visit `/` | no `a` inside any Coming Soon card | feature, home_spec |
+| N3 | Has nothing left of the old grid page | Gary | visit `/` | no `home-grid`, no `home-hero.png`; "For Recruiters" gone | feature, home_spec |
+| N4 | Keeps the cards behind the front one out of the Tab order | Gary | js: visit `/` | only the front card's link has no `tabindex="-1"`; after Next, the new front card's does | feature js, home_carousel_spec |
+
+### Alternative Paths
+| ID | Title | Persona | Steps | Expected | Level / file |
+|---|---|---|---|---|---|
+| A1 | Turns the ring with Previous and the arrow keys | Gary | js: Previous; focus the ring, ArrowRight, ArrowLeft | front card moves back to Snag (wraps), then forward and back | feature js, home_carousel_spec |
+| A2 | Brings a side card to the front instead of opening it | Gary | js: click a card that isn't at the front | stays on `/`; that card is now the front card | feature js, home_carousel_spec |
+| A3 | Turns the ring by dragging | Gary | js: drag the ring left by a card's width | the front card is the next one | feature js, home_carousel_spec |
+| A4 | Shows a System Admin the same page | Sam | sign in, visit `/` | the same bands and rings as Uno; no Join band | feature, home_spec |
+| A5 | Links to Nik's LinkedIn (Q-B14 Option B) | Gary | visit `/` | "Find Me On LinkedIn" → `https://www.linkedin.com/in/niklasbergstrom/`, opening in a new tab (`rel="noopener"`) | feature, home_spec |
+
+### Edge Cases
+| ID | Title | Persona | Steps | Expected | Level / file |
+|---|---|---|---|---|---|
+| E1 | Shows every catalogued app once, never as both built and Coming Soon | Gary | visit `/` | every `AppCatalog.all` brand has exactly one card; no `UPCOMING` brand is also built | feature, home_spec |
+| E2 | Turns all the way round | Gary | js: Next five times | Chronicle is at the front again | feature js, home_carousel_spec |
+| E3 | Lays the rings flat when the system asks for less motion | Gary | js with `prefers-reduced-motion: reduce` (Chrome DevTools emulation) | the ring has no 3D transform (`transform: none`), all cards side by side; Next/Previous hidden | feature js, home_carousel_spec |
+| E4 | Keeps headings and images accessible | Gary | visit `/` | one `h1`; each band has an `h2`; every `img` has an `alt` (Coming Soon images `alt=""`, their names are text) | feature, home_spec |
+| E5 | Keeps every colour a token | — | `spec/assets/theme_tokens_spec.rb` | green with the new home CSS | existing spec |
+| E6 | Retakes Gary's home page screenshots | — | `story_guide_images_spec.rb` | captures the new hero (`gary_home`) and the Join band (`gary_sign_up_button`); guide chapters 1 and 2 describe the new page | feature (guide), docs |
+
+Manual (`bin/dev`): desktop and phone width (the rings become a swipeable row), signed out and signed in;
+drag with the mouse and a finger; the Professional band in the dark theme; reduced motion on in the OS.
+

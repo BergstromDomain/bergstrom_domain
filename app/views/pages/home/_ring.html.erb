@@ -1,0 +1,22 @@
+<%# locals: (apps:, testid:, label:, soon: false) %>
+<div class="home-ring<%= ' home-ring--small' if soon %>" data-controller="carousel" data-testid="<%= testid %>"
+     role="group" aria-roledescription="carousel" aria-label="<%= label %>">
+  <div class="home-ring__stage" tabindex="0" aria-label="<%= label %>: use the arrow keys to turn"
+       data-action="keydown->carousel#key pointerdown->carousel#dragStart click->carousel#select dragstart->carousel#noDrag">
+    <ul class="home-ring__track" data-carousel-target="track">
+      <% apps.each_with_index do |app, index| %>
+        <%= render "pages/home/card", app: app, soon: soon, index: index %>
+      <% end %>
+    </ul>
+  </div>
+  <div class="home-ring__controls">
+    <button type="button" class="btn btn-secondary" data-action="carousel#previous"
+            data-testid="<%= testid %>-previous" aria-label="Previous app">
+      <%= lucide_icon "chevron-left", size: 18 %>
+    </button>
+    <button type="button" class="btn btn-secondary" data-action="carousel#next"
+            data-testid="<%= testid %>-next" aria-label="Next app">
+      <%= lucide_icon "chevron-right", size: 18 %>
+    </button>
+  </div>
+</div>
