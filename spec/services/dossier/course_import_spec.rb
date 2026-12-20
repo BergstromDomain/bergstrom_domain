@@ -63,6 +63,19 @@ RSpec.describe Dossier::CourseImport do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Refuses a providers list whose entry has no name, saving nothing" do
+      providers = [ { "name" => "Made-Up Academy", "description" => "An invented school." }, { "description" => "No name here." } ]
+
+      expect { import([ entry ], providers: providers) }
+        .to raise_error(described_class::Error, /course providers .* entry 2 has no name/)
+      expect([ Dossier::Organisation.count, Dossier::Credential.count ]).to eq([ 0, 0 ])
+    end
+
+    it "Refuses course providers that aren't a list" do
+      expect { import([], providers: { "Made-Up Academy" => "An invented school." }) }
+        .to raise_error(described_class::Error, /course providers must be a list/)
+    end
+
     it "Saves nothing when an entry is invalid, naming it" do
       expect { import([ entry(title: "Fine"), entry(title: "", folder: "Udemy/Broken") ]) }
         .to raise_error(described_class::Error, /Udemy\/Broken: Title can't be blank/)
@@ -126,14 +139,6 @@ RSpec.describe Dossier::CourseImport do
       import([ entry(provider: nil) ])
 
       expect(charlie.dossier_credentials.find_by!(title: "Learning Docker").provider).to be_nil
-    end
-
-    it "Has a name and a one- or two-sentence description for every provider in the committed seed" do
-      providers = YAML.safe_load_file(Rails.root.join("db/seeds/dossier/course_providers.yml"))
-
-      expect(providers.map { |row| row.keys.sort }.uniq).to eq([ %w[description name] ])
-      expect(providers.map { |row| row["name"].downcase }).to eq(providers.map { |row| row["name"].downcase }.uniq)
-      expect(providers.map { |row| row["description"].length }).to all(be_between(40, 240))
     end
 
     it "Ignores another user's Credential of the same title" do

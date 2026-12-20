@@ -10,12 +10,12 @@ RSpec.describe "Dossier Credentials", type: :feature do
   let!(:certification) { create(:dossier_credential_type, name: "Certification", position: 3) }
   let!(:course)        { create(:dossier_credential_type, :training, name: "Course", position: 4) }
   let!(:linkedin)   { create(:dossier_organisation, name: "LinkedIn Learning") }
-  let!(:apa)        { create(:dossier_organisation, name: "APA Group", abbreviation: "APA") }
+  let!(:ashvale)        { create(:dossier_organisation, name: "Ashvale Energy", abbreviation: "AVE") }
   let!(:engagement) do
     create(:dossier_engagement, user: charlie, position_title: "Test Analyst", start_month: "2019-01", end_month: "2020-12")
   end
   let!(:assignment) do
-    create(:dossier_assignment, engagement: engagement, client: apa, project: "Market Services",
+    create(:dossier_assignment, engagement: engagement, client: ashvale, project: "Market Services",
                                 start_month: "2019-01", end_month: "2020-12")
   end
 
@@ -33,7 +33,7 @@ RSpec.describe "Dossier Credentials", type: :feature do
       visit dossier_assignment_path(assignment)
       within("[data-testid='show-panel-actions']") { click_link "Add Training" }
 
-      expect(page).to have_select("Assignment", selected: "APA - Market Services (Jan 2019 – Dec 2020)")
+      expect(page).to have_select("Assignment", selected: "AVE - Market Services (Jan 2019 – Dec 2020)")
       expect(page).to have_select("Type", selected: "Course")
       fill_in "Title", with: "Excel VBA Essential Training"
       select "LinkedIn Learning", from: "Issued By"
@@ -55,7 +55,7 @@ RSpec.describe "Dossier Credentials", type: :feature do
       visit dossier_credentials_path
       row = find("[data-testid='credential-row']")
       expect(row).to have_text("LinkedIn Learning")
-      expect(row.find("[data-testid='credential-taken-during']")).to have_link("APA - Market Services")
+      expect(row.find("[data-testid='credential-taken-during']")).to have_link("AVE - Market Services")
       click_link "Excel VBA Essential Training"
       expect(page).to have_selector("[data-testid='credential-type']", text: "Course")
       expect(page).to have_selector("[data-testid='credential-hours']", text: "2.5")

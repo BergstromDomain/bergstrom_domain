@@ -76,21 +76,21 @@ RSpec.describe Dossier::Skill, type: :model do
     end
 
     it "Merges into another Skill: links move, its names become aliases, it's deleted" do
-      ec = create(:dossier_skill, name: "Energy Components", aliases_text: "EC")
-      old = create(:dossier_skill, name: "Energy Component", aliases_text: "EC Upgrade")
-      assignment = create(:dossier_assignment, other_tools_na: false, other_tools_text: "Energy Component")
-      achievement = create(:dossier_achievement, skills_text: "Energy Component")
-      training = create(:dossier_credential, skills_text: "Energy Component")
-      talk = create(:dossier_contribution, skills_text: "Energy Component")
+      metering = create(:dossier_skill, name: "Energy Metering", aliases_text: "EM")
+      old = create(:dossier_skill, name: "Energy Meter", aliases_text: "EM Upgrade")
+      assignment = create(:dossier_assignment, other_tools_na: false, other_tools_text: "Energy Meter")
+      achievement = create(:dossier_achievement, skills_text: "Energy Meter")
+      training = create(:dossier_credential, skills_text: "Energy Meter")
+      talk = create(:dossier_contribution, skills_text: "Energy Meter")
 
-      old.merge_into!(ec)
+      old.merge_into!(metering)
 
       expect(described_class.exists?(old.id)).to be(false)
-      expect(ec.reload.aliases).to eq([ "EC", "Energy Component", "EC Upgrade" ])
-      expect(assignment.reload.other_tools_text).to eq("Energy Components")
-      expect(achievement.reload.skills_text).to eq("Energy Components")
-      expect(training.reload.skills_text).to eq("Energy Components")
-      expect(talk.reload.skills_text).to eq("Energy Components")
+      expect(metering.reload.aliases).to eq([ "EM", "Energy Meter", "EM Upgrade" ])
+      expect(assignment.reload.other_tools_text).to eq("Energy Metering")
+      expect(achievement.reload.skills_text).to eq("Energy Metering")
+      expect(training.reload.skills_text).to eq("Energy Metering")
+      expect(talk.reload.skills_text).to eq("Energy Metering")
     end
   end
 

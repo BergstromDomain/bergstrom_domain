@@ -10,8 +10,8 @@ RSpec.describe "Dossier Organisation logos", type: :feature do
   let(:charlie) { create(:user, :content_creator) }
   let(:adam)    { create(:user, :admin) }
 
-  let(:qpt) { create(:dossier_organisation, name: "Queensland Public Trustee", abbreviation: "QPT") }
-  let(:apa) { create(:dossier_organisation, name: "APA Group") }
+  let(:qst) { create(:dossier_organisation, name: "Queensland State Trustee", abbreviation: "QST") }
+  let(:ashvale) { create(:dossier_organisation, name: "Ashvale Energy") }
 
   def with_logo(organisation, fixture = "test_image.png")
     organisation.logo.attach(file_fixture(fixture))
@@ -25,58 +25,58 @@ RSpec.describe "Dossier Organisation logos", type: :feature do
     it "Adds a logo on New Organisation, shown on its page" do
       sign_in_as(adam)
       visit new_dossier_organisation_path
-      fill_in "Name", with: "Queensland Public Trustee"
+      fill_in "Name", with: "Queensland State Trustee"
       attach_file "Logo", file_fixture("test_image.png")
       click_button "Create Organisation"
 
-      expect(page).to have_css("[data-testid='flash-success']", text: "Queensland Public Trustee has been successfully created")
-      expect(logo_in(find(".page-header"))[:alt]).to eq("Queensland Public Trustee logo")
+      expect(page).to have_css("[data-testid='flash-success']", text: "Queensland State Trustee has been successfully created")
+      expect(logo_in(find(".page-header"))[:alt]).to eq("Queensland State Trustee logo")
     end
 
     it "Replaces the logo on Edit, then removes it with Remove Logo" do
-      with_logo(qpt)
+      with_logo(qst)
       sign_in_as(adam)
-      visit edit_dossier_organisation_path(qpt)
+      visit edit_dossier_organisation_path(qst)
       attach_file "Logo", file_fixture("test_image.jpg")
       click_button "Update Organisation"
-      expect(qpt.reload.logo.filename.to_s).to eq("test_image.jpg")
+      expect(qst.reload.logo.filename.to_s).to eq("test_image.jpg")
 
-      visit edit_dossier_organisation_path(qpt)
+      visit edit_dossier_organisation_path(qst)
       check "Remove Logo"
       click_button "Update Organisation"
 
       expect(page).to have_css(".page-header [data-testid='organisation-logo-placeholder']")
-      expect(qpt.reload.logo).not_to be_attached
+      expect(qst.reload.logo).not_to be_attached
     end
 
     it "Shows each Organisation's logo, or the placeholder, on the Organisations list" do
-      with_logo(qpt)
-      apa
+      with_logo(qst)
+      ashvale
       visit dossier_organisations_path
 
-      qpt_row = find("[data-testid='reference-data-row']", text: "Queensland Public Trustee")
-      apa_row = find("[data-testid='reference-data-row']", text: "APA Group")
-      expect(qpt_row).to have_css("img[data-testid='organisation-logo']")
-      expect(apa_row).to have_css("[data-testid='organisation-logo-placeholder'] svg")
+      qst_row = find("[data-testid='reference-data-row']", text: "Queensland State Trustee")
+      ashvale_row = find("[data-testid='reference-data-row']", text: "Ashvale Energy")
+      expect(qst_row).to have_css("img[data-testid='organisation-logo']")
+      expect(ashvale_row).to have_css("[data-testid='organisation-logo-placeholder'] svg")
     end
 
     it "Shows the client's logo by the title of Charlie's Assignment" do
-      engagement = create(:dossier_engagement, user: charlie, employer: apa)
-      assignment = create(:dossier_assignment, engagement: engagement, client: with_logo(qpt))
+      engagement = create(:dossier_engagement, user: charlie, employer: ashvale)
+      assignment = create(:dossier_assignment, engagement: engagement, client: with_logo(qst))
       sign_in_as(charlie)
       visit dossier_assignment_path(assignment)
 
-      expect(logo_in(find(".page-header"))[:alt]).to eq("Queensland Public Trustee logo")
+      expect(logo_in(find(".page-header"))[:alt]).to eq("Queensland State Trustee logo")
     end
 
     it "Shows the employer's logo on each Timeline Engagement, and the client's on each Assignment" do
-      engagement = create(:dossier_engagement, user: charlie, employer: with_logo(apa))
-      create(:dossier_assignment, engagement: engagement, client: with_logo(qpt))
+      engagement = create(:dossier_engagement, user: charlie, employer: with_logo(ashvale))
+      create(:dossier_assignment, engagement: engagement, client: with_logo(qst))
       sign_in_as(charlie)
       visit dossier_engagements_path
 
-      expect(logo_in(find("[data-testid='engagement-card'] .dossier-timeline-card__title"))[:alt]).to eq("APA Group logo")
-      expect(logo_in(find("[data-testid='assignment-row']"))[:alt]).to eq("Queensland Public Trustee logo")
+      expect(logo_in(find("[data-testid='engagement-card'] .dossier-timeline-card__title"))[:alt]).to eq("Ashvale Energy logo")
+      expect(logo_in(find("[data-testid='assignment-row']"))[:alt]).to eq("Queensland State Trustee logo")
     end
   end
 
@@ -85,7 +85,7 @@ RSpec.describe "Dossier Organisation logos", type: :feature do
     it "Refuses a logo that isn't a JPEG, PNG or WebP, saving nothing" do
       sign_in_as(adam)
       visit new_dossier_organisation_path
-      fill_in "Name", with: "Queensland Public Trustee"
+      fill_in "Name", with: "Queensland State Trustee"
       attach_file "Logo", Rails.root.join("README.md")
       click_button "Create Organisation"
 
@@ -94,8 +94,8 @@ RSpec.describe "Dossier Organisation logos", type: :feature do
     end
 
     it "Shows Gary the logo on an Organisation's page" do
-      with_logo(qpt)
-      visit dossier_organisation_path(qpt)
+      with_logo(qst)
+      visit dossier_organisation_path(qst)
 
       expect(page).to have_css(".page-header img[data-testid='organisation-logo']")
     end
@@ -106,36 +106,36 @@ RSpec.describe "Dossier Organisation logos", type: :feature do
     it "Lets Charlie add a logo when creating an Organisation" do
       sign_in_as(charlie)
       visit new_dossier_organisation_path
-      fill_in "Name", with: "APA Group"
+      fill_in "Name", with: "Ashvale Energy"
       attach_file "Logo", file_fixture("test_image.jpg")
       click_button "Create Organisation"
 
-      expect(Dossier::Organisation.find_by!(name: "APA Group").logo).to be_attached
+      expect(Dossier::Organisation.find_by!(name: "Ashvale Energy").logo).to be_attached
     end
 
     it "Keeps the logo when Edit is saved without a new file" do
-      with_logo(qpt)
+      with_logo(qst)
       sign_in_as(adam)
-      visit edit_dossier_organisation_path(qpt)
-      fill_in "Abbreviation", with: "PT"
+      visit edit_dossier_organisation_path(qst)
+      fill_in "Abbreviation", with: "ST"
       click_button "Update Organisation"
 
-      expect(qpt.reload).to have_attributes(abbreviation: "PT")
-      expect(qpt.logo).to be_attached
+      expect(qst.reload).to have_attributes(abbreviation: "ST")
+      expect(qst.logo).to be_attached
     end
   end
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
     it "Shows the placeholder, not a broken image, wherever an Organisation has no logo" do
-      engagement = create(:dossier_engagement, user: charlie, employer: apa)
-      assignment = create(:dossier_assignment, engagement: engagement, client: qpt)
+      engagement = create(:dossier_engagement, user: charlie, employer: ashvale)
+      assignment = create(:dossier_assignment, engagement: engagement, client: qst)
       sign_in_as(charlie)
 
       visit dossier_engagements_path
       expect(page).not_to have_css("img[data-testid='organisation-logo']")
       expect(find("[data-testid='engagement-card'] .dossier-timeline-card__title"))
-        .to have_css("[data-testid='organisation-logo-placeholder'][title='APA Group']")
+        .to have_css("[data-testid='organisation-logo-placeholder'][title='Ashvale Energy']")
       expect(find("[data-testid='assignment-row']")).to have_css("[data-testid='organisation-logo-placeholder']")
 
       visit dossier_assignment_path(assignment)
@@ -147,7 +147,7 @@ RSpec.describe "Dossier Organisation logos", type: :feature do
       visit new_dossier_organisation_path
       expect(page).not_to have_field("Remove Logo")
 
-      visit edit_dossier_organisation_path(qpt)
+      visit edit_dossier_organisation_path(qst)
       expect(page).not_to have_field("Remove Logo")
     end
   end

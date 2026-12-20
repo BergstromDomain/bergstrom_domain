@@ -23,13 +23,13 @@ RSpec.describe Dossier::Timeline do
 
   def timeline = described_class.new(user.dossier_engagements.kept, today: Date.new(2026, 10, 30))
 
-  # PinnacleQM's shape: a contract with EIP, then TMR, and Hudson between them.
+  # PeakpointQM's shape: a contract with EIP, then TRD, and Harlow between them.
   def split_contract
     contract = engagement("2018-11", "2023-01")
     eip = assignment(contract, "2018-11", "2019-08")
-    tmr = assignment(contract, "2020-09", "2023-01")
-    hudson = engagement("2019-12", "2020-09")
-    [ contract, eip, tmr, hudson ]
+    trd = assignment(contract, "2020-09", "2023-01")
+    harlow = engagement("2019-12", "2020-09")
+    [ contract, eip, trd, harlow ]
   end
 
   def cards(entries = timeline.entries) = entries.select { |entry| entry.kind == :engagement }
@@ -58,12 +58,12 @@ RSpec.describe Dossier::Timeline do
     end
 
     it "Splits a contract into one card per run of Assignments around another Engagement" do
-      contract, eip, tmr, hudson = split_contract
+      contract, eip, trd, harlow = split_contract
 
       shown = cards
-      expect(shown.map(&:engagement)).to eq([ contract, hudson, contract ])
+      expect(shown.map(&:engagement)).to eq([ contract, harlow, contract ])
       expect(shown.map(&:date_range)).to eq([ "Sep 2020 – Jan 2023", "Dec 2019 – Sep 2020", "Nov 2018 – Aug 2019" ])
-      expect([ shown.first.assignments, shown.last.assignments ]).to eq([ [ tmr ], [ eip ] ])
+      expect([ shown.first.assignments, shown.last.assignments ]).to eq([ [ trd ], [ eip ] ])
     end
 
     it "Shows the time between a split card and the other Engagement as a gap" do
@@ -73,10 +73,10 @@ RSpec.describe Dossier::Timeline do
     end
 
     it "Names the other Engagements between a split Engagement's runs" do
-      contract, _eip, _tmr, hudson = split_contract
+      contract, _eip, _trd, harlow = split_contract
 
       others = described_class.other_engagements_for(contract, today: Date.new(2026, 10, 30))
-      expect(others.map { |other| [ other.period.date_range, other.engagements ] }).to eq([ [ "Sep 2019 – Aug 2020", [ hudson ] ] ])
+      expect(others.map { |other| [ other.period.date_range, other.engagements ] }).to eq([ [ "Sep 2019 – Aug 2020", [ harlow ] ] ])
     end
   end
 
@@ -181,14 +181,14 @@ RSpec.describe Dossier::Timeline do
     end
 
     it "Places each bench above the first Assignment, in list order, that ended before it" do
-      qpt = Data.define(:start_on, :effective_end).new(Date.new(2024, 9, 1), Date.new(2025, 5, 31))
+      qst = Data.define(:start_on, :effective_end).new(Date.new(2024, 9, 1), Date.new(2025, 5, 31))
       dl  = Data.define(:start_on, :effective_end).new(Date.new(2025, 8, 1), nil)
       bench = described_class::Period.new(from: Date.new(2025, 6, 1), to: Date.new(2025, 7, 31))
       early = described_class::Period.new(from: Date.new(2024, 1, 1), to: Date.new(2024, 8, 31))
 
-      expect(described_class.interleave([ dl, qpt ], [ bench ])).to eq([ dl, bench, qpt ])
-      expect(described_class.interleave([ dl, qpt ], [ early, bench ])).to eq([ dl, bench, qpt, early ])
-      expect(described_class.interleave([ qpt, dl ], [ bench ])).to eq([ bench, qpt, dl ])
+      expect(described_class.interleave([ dl, qst ], [ bench ])).to eq([ dl, bench, qst ])
+      expect(described_class.interleave([ dl, qst ], [ early, bench ])).to eq([ dl, bench, qst, early ])
+      expect(described_class.interleave([ qst, dl ], [ bench ])).to eq([ bench, qst, dl ])
       expect(described_class.interleave([], [ early, bench ])).to eq([ bench, early ])
     end
   end
@@ -228,8 +228,8 @@ RSpec.describe Dossier::Timeline do
     end
 
     it "Splits when the other Engagement only partly overlaps the space between runs" do
-      _contract, _eip, _tmr, hudson = split_contract
-      hudson.update!(start_month: "2020-03", end_month: "2021-06")
+      _contract, _eip, _trd, harlow = split_contract
+      harlow.update!(start_month: "2020-03", end_month: "2021-06")
 
       expect(cards.map(&:date_range)).to include("Nov 2018 – Aug 2019")
       expect(timeline.entries.select { |entry| entry.kind == :gap }.map(&:date_range)).to eq([ "Sep 2019 – Feb 2020" ])

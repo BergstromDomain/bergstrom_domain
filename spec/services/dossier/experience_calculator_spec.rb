@@ -45,15 +45,15 @@ RSpec.describe Dossier::ExperienceCalculator do
 
     it "Slices by Client, Industry and Role from Assignment dates, most years first" do
       mining = create(:dossier_industry, name: "Mining")
-      plotlogic = create(:dossier_organisation, name: "Plotlogic", industry: mining)
+      pitwise = create(:dossier_organisation, name: "Pitwise", industry: mining)
       lead = create(:dossier_role, name: "Test Lead")
-      assignment("2015-01", "2016-12", client: plotlogic, role: lead)
-      assignment("2017-01", "2017-06", client: plotlogic, role: create(:dossier_role, name: "Test Manager"))
+      assignment("2015-01", "2016-12", client: pitwise, role: lead)
+      assignment("2017-01", "2017-06", client: pitwise, role: create(:dossier_role, name: "Test Manager"))
       longest = assignment("2018-01", "2022-12", role: lead)
 
       clients = calculator.slice(:client)
-      expect(clients.map(&:label)).to eq([ longest.client.name, "Plotlogic" ])
-      expect(clients.last).to have_attributes(key: plotlogic, months: 30, assignment_count: 2, date_range: "Jan 2015 – Jun 2017")
+      expect(clients.map(&:label)).to eq([ longest.client.name, "Pitwise" ])
+      expect(clients.last).to have_attributes(key: pitwise, months: 30, assignment_count: 2, date_range: "Jan 2015 – Jun 2017")
       expect(calculator.slice(:role).map { |row| [ row.label, row.months ] }).to eq([ [ "Test Lead", 84 ], [ "Test Manager", 6 ] ])
       expect(calculator.slice(:industry).find { |row| row.key == mining }.duration).to eq("2+ years")
     end

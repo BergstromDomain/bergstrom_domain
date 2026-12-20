@@ -16,7 +16,7 @@ RSpec.describe Dossier::Import do
       name: Alex Example
       headline: Test Manager
       email: alex@example.com
-      phone: "0400 000000"
+      phone: "0491 570156"
       location: Brisbane, Australia
       citizenship: Australian
       linkedin_url: https://www.linkedin.com/in/alex-example/
@@ -52,7 +52,7 @@ RSpec.describe Dossier::Import do
             summary: The verbatim original summary.
             vendors:
               - { name: Secret Vendor, project: Licensing Portal, scope: Built the portal,
-                  staff: [ { name: Vera Vendor, position: Delivery Lead, email: vera@vendor.example, linkedin: "https://linkedin.com/in/vera", mobile: "+61 400 222 333", comment: Ran the releases } ] }
+                  staff: [ { name: Vera Vendor, position: Delivery Lead, email: vera@vendor.example, linkedin: "https://linkedin.com/in/vera", mobile: "+61 491 570 157", comment: Ran the releases } ] }
             tech_stack:
               operating_systems: Windows 10, Windows 11
               methodology: Hybrid
@@ -126,7 +126,7 @@ RSpec.describe Dossier::Import do
       profile = admin.reload.dossier_profile
       expect(profile).to have_attributes(
         display_name: "Alex Example", headline: "Test Manager", email: "alex@example.com",
-        phone: "0400 000000", location: brisbane, linkedin_url: "https://www.linkedin.com/in/alex-example/",
+        phone: "0491 570156", location: brisbane, linkedin_url: "https://www.linkedin.com/in/alex-example/",
         summary: "Test manager who tests things.", summary_first_person: "I test things.",
         summary_third_person: "Alex tests things.", classification: "restricted"
       )

@@ -9,7 +9,7 @@ RSpec.describe "Dossier Employment Type Engagements", type: :feature do
 
   let(:consultant) { create(:dossier_employment_type, name: "Consultant") }
   let(:contractor) { create(:dossier_employment_type, name: "Contractor") }
-  let(:qbcc) { create(:dossier_organisation, name: "Queensland Building and Construction Commission", abbreviation: "QBCC") }
+  let(:qlb) { create(:dossier_organisation, name: "Queensland Licensing Board", abbreviation: "QLB") }
 
   def engagement(user: charlie, type: consultant, title: "Test Manager", **dates)
     create(:dossier_engagement, user: user, employment_type: type, position_title: title, **dates)
@@ -23,7 +23,7 @@ RSpec.describe "Dossier Employment Type Engagements", type: :feature do
     it "Takes Charlie from a Timeline card's Employment Type to their Consultant Engagements, newest first" do
       older = engagement(title: "Test Analyst", start_on: Date.new(2015, 1, 1), end_on: Date.new(2016, 1, 1))
       newer = engagement(start_on: Date.new(2024, 9, 1), end_on: Date.new(2025, 6, 1))
-      create(:dossier_assignment, engagement: newer, client: qbcc, project: "Digital Licencing",
+      create(:dossier_assignment, engagement: newer, client: qlb, project: "Digital Licencing",
                                   start_on: Date.new(2024, 9, 1), end_on: Date.new(2025, 6, 1))
       sign_in_as(charlie)
       visit dossier_engagements_path
@@ -32,7 +32,7 @@ RSpec.describe "Dossier Employment Type Engagements", type: :feature do
 
       expect(page).to have_current_path(dossier_employment_type_path(consultant))
       expect(listed).to eq([ newer.to_toast_label, older.to_toast_label ])
-      expect(panel).to have_link("QBCC - Digital Licencing")
+      expect(panel).to have_link("QLB - Digital Licencing")
     end
 
     it "Links the Employment Type on the Engagement page" do

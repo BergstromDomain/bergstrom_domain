@@ -29,12 +29,12 @@ RSpec.describe "Dossier Timeline", type: :feature do
     end
   end
 
-  # PinnacleQM's shape: a contract with EIP, then TMR, and Hudson between them.
+  # PeakpointQM's shape: a contract with EIP, then TRD, and Harlow between them.
   def split_contract
-    contract = engagement("PinnacleQM", "2018-11", "2023-01")
+    contract = engagement("PeakpointQM", "2018-11", "2023-01")
     assignment(contract, "EIP", "2018-11", "2019-08")
-    assignment(contract, "TMR", "2020-09", "2023-01")
-    engagement("Hudson", "2019-12", "2020-09")
+    assignment(contract, "TRD", "2020-09", "2023-01")
+    engagement("Harlow", "2019-12", "2020-09")
     contract
   end
 
@@ -44,7 +44,7 @@ RSpec.describe "Dossier Timeline", type: :feature do
       engagement("Older", "2015-01", "2017-12")
       newer = permanent("Newer", "2018-06", "2022-06")
       create(:dossier_assignment, engagement: newer, start_month: "2018-06", end_month: "2020-01",
-                                  client: create(:dossier_organisation, name: "APA Group"), project: "Market Services")
+                                  client: create(:dossier_organisation, name: "Ashvale Energy"), project: "Market Services")
       sign_in_as(charlie)
       visit dossier_engagements_path
 
@@ -56,7 +56,7 @@ RSpec.describe "Dossier Timeline", type: :feature do
       within("[data-testid='engagement-card']", text: "Newer") do
         expect(page).to have_selector("[data-testid='engagement-type']", exact_text: newer.employment_type.name)
         expect(page).to have_selector("[data-testid='engagement-dates']", exact_text: "Jun 2018 – Jun 2022")
-        expect(page).to have_selector("[data-testid='assignment-row']", text: "APA Group - Market Services")
+        expect(page).to have_selector("[data-testid='assignment-row']", text: "Ashvale Energy - Market Services")
         within("[data-testid='timeline-bench']") do
           expect(page).to have_selector("[data-testid='timeline-bench-label']", exact_text: "Bench · 2+ years")
           expect(page).to have_selector(".dossier-assignment-row__dates", exact_text: "Feb 2020 – Jun 2022")
@@ -114,7 +114,7 @@ RSpec.describe "Dossier Timeline", type: :feature do
   describe "Happy Path" do
     context "career breaks, bench placement and split Engagements" do
       it "Shows a career break with its badge, the gap still beside it" do
-        engagement("Tilgin", "2005-03", "2012-09")
+        engagement("Torvik", "2005-03", "2012-09")
         engagement("SMS", "2013-05", "2018-11")
         create(:dossier_engagement, :career_break, user: charlie, position_title: "Time off", start_month: "2012-10", end_month: "2013-04")
         sign_in_as(charlie)
@@ -129,15 +129,15 @@ RSpec.describe "Dossier Timeline", type: :feature do
       end
 
       it "Places a bench between the Assignments either side of it, on the Timeline and the Engagement page" do
-        elysium = permanent("Elysium", "2024-09", "")
-        assignment(elysium, "QPT", "2024-09", "2025-05")
-        assignment(elysium, "DL", "2025-08", "") # a new Assignment goes on top
+        ember = permanent("Ember", "2024-09", "")
+        assignment(ember, "QST", "2024-09", "2025-05")
+        assignment(ember, "DL", "2025-08", "") # a new Assignment goes on top
         sign_in_as(charlie)
 
         visit dossier_engagements_path
-        expect(rows("[data-testid='engagement-card']")).to eq([ "Client DL - DL", "Bench · 2 months", "Client QPT - QPT" ])
-        visit dossier_engagement_path(elysium)
-        expect(rows("[data-testid='engagement-assignments']")).to eq([ "Client DL - DL", "Bench · 2 months", "Client QPT - QPT" ])
+        expect(rows("[data-testid='engagement-card']")).to eq([ "Client DL - DL", "Bench · 2 months", "Client QST - QST" ])
+        visit dossier_engagement_path(ember)
+        expect(rows("[data-testid='engagement-assignments']")).to eq([ "Client DL - DL", "Bench · 2 months", "Client QST - QST" ])
       end
 
       it "Splits a contract into two cards around another Engagement, the space before it a gap" do
@@ -146,13 +146,13 @@ RSpec.describe "Dossier Timeline", type: :feature do
         visit dossier_engagements_path
 
         cards = all("[data-testid='engagement-card']")
-        expect(cards.map { |card| card.find("[data-testid='engagement-title']").text }).to eq(%w[PinnacleQM Hudson PinnacleQM])
+        expect(cards.map { |card| card.find("[data-testid='engagement-title']").text }).to eq(%w[PeakpointQM Harlow PeakpointQM])
         expect(cards.map { |card| card.find("[data-testid='engagement-dates']").text })
           .to eq([ "Sep 2020 – Jan 2023", "Dec 2019 – Sep 2020", "Nov 2018 – Aug 2019" ])
-        expect(cards.first).to have_selector("[data-testid='assignment-row']", count: 1, text: "TMR")
+        expect(cards.first).to have_selector("[data-testid='assignment-row']", count: 1, text: "TRD")
         expect(cards.last).to have_selector("[data-testid='assignment-row']", count: 1, text: "EIP")
-        expect(cards.first).to have_link("PinnacleQM", href: dossier_engagement_path(contract))
-        expect(cards.last).to have_link("PinnacleQM", href: dossier_engagement_path(contract))
+        expect(cards.first).to have_link("PeakpointQM", href: dossier_engagement_path(contract))
+        expect(cards.last).to have_link("PeakpointQM", href: dossier_engagement_path(contract))
 
         click_link "Gap · 3 months"
         expect(page).to have_current_path(dossier_period_path(from: "2019-09-01", to: "2019-11-30"))
@@ -213,9 +213,9 @@ RSpec.describe "Dossier Timeline", type: :feature do
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
     it "Keeps a contract as one card when nothing else falls between its Assignments" do
-      contract = engagement("PinnacleQM", "2018-11", "2023-01")
+      contract = engagement("PeakpointQM", "2018-11", "2023-01")
       assignment(contract, "EIP", "2018-11", "2019-08")
-      assignment(contract, "TMR", "2020-09", "2023-01")
+      assignment(contract, "TRD", "2020-09", "2023-01")
       sign_in_as(charlie)
       visit dossier_engagements_path
 
@@ -225,7 +225,7 @@ RSpec.describe "Dossier Timeline", type: :feature do
     end
 
     it "Shows a permanent job without Assignments as one bench row" do
-      permanent("Antenn", "2004-01", "2005-01")
+      permanent("Alder", "2004-01", "2005-01")
       sign_in_as(charlie)
       visit dossier_engagements_path
 

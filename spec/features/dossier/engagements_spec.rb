@@ -50,18 +50,18 @@ RSpec.describe "Dossier Engagements", type: :feature do
     it "Shows Gap - Other Engagements between a split Engagement's Assignments, linking them" do
       contract = create(:dossier_engagement, user: charlie, employer: consultancy, start_month: "2018-11", end_month: "2023-01")
       create(:dossier_assignment, engagement: contract, project: "EIP", start_month: "2018-11", end_month: "2019-08")
-      create(:dossier_assignment, engagement: contract, project: "TMR", start_month: "2020-09", end_month: "2023-01")
-      hudson = create(:dossier_engagement, user: charlie, employer: create(:dossier_organisation, name: "Hudson"),
+      create(:dossier_assignment, engagement: contract, project: "TRD", start_month: "2020-09", end_month: "2023-01")
+      harlow = create(:dossier_engagement, user: charlie, employer: create(:dossier_organisation, name: "Harlow"),
                                            start_month: "2019-12", end_month: "2020-09")
       sign_in_as(charlie)
       visit dossier_engagement_path(contract)
 
       within("[data-testid='engagement-assignments']") do
-        expect(list_rows).to eq([ "#{contract.assignments.first.heading}", "Hudson", "#{contract.assignments.last.heading}" ])
+        expect(list_rows).to eq([ "#{contract.assignments.first.heading}", "Harlow", "#{contract.assignments.last.heading}" ])
         within("[data-testid='engagement-other-engagements']") do
-          expect(page).to have_text("Gap - Other Engagements · 1+ year: Hudson")
+          expect(page).to have_text("Gap - Other Engagements · 1+ year: Harlow")
           expect(page).to have_selector(".dossier-assignment-row__dates", exact_text: "Sep 2019 – Aug 2020")
-          expect(page).to have_link("Hudson", href: dossier_engagement_path(hudson))
+          expect(page).to have_link("Harlow", href: dossier_engagement_path(harlow))
         end
       end
     end
@@ -92,23 +92,23 @@ RSpec.describe "Dossier Engagements", type: :feature do
     it "Lists the user's Engagements newest first on the Timeline, each titled by its organisation" do
       create(:dossier_engagement, user: charlie, employer: create(:dossier_organisation, name: "Older Org"),
                                   position_title: "Test Analyst", start_month: "2010-01", end_month: "2012-01")
-      create(:dossier_engagement, user: charlie, employer: create(:dossier_organisation, name: "Elysium Digital"),
+      create(:dossier_engagement, user: charlie, employer: create(:dossier_organisation, name: "Ember Digital"),
                                   position_title: "Test Manager", start_month: "2015-01", end_month: "2018-01")
       sign_in_as(charlie)
       visit dossier_engagements_path
 
       titles = all("[data-testid='engagement-title'] a.data-table__name-link").map(&:text)
-      expect(titles).to eq([ "Elysium Digital", "Older Org" ])
-      expect(page).to have_no_text("Test Manager at Elysium Digital")
+      expect(titles).to eq([ "Ember Digital", "Older Org" ])
+      expect(page).to have_no_text("Test Manager at Ember Digital")
     end
 
     it "Titles the Engagement page by its organisation, the Position Title in its details" do
-      engagement = create(:dossier_engagement, user: charlie, employer: create(:dossier_organisation, name: "Elysium Digital"),
+      engagement = create(:dossier_engagement, user: charlie, employer: create(:dossier_organisation, name: "Ember Digital"),
                                                position_title: "Test Manager")
       sign_in_as(charlie)
       visit dossier_engagement_path(engagement)
 
-      expect(page).to have_selector("h1.page-title", exact_text: "Elysium Digital")
+      expect(page).to have_selector("h1.page-title", exact_text: "Ember Digital")
       expect(page).to have_text("Test Manager")
     end
 

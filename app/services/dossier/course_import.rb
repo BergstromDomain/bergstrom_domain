@@ -2,7 +2,7 @@
 
 # Applies a reviewed course manifest (see Dossier::CourseScan) to one user's
 # Credentials, and the course providers' descriptions
-# (db/seeds/dossier/course_providers.yml) to the shared Organisations, in one
+# (docs/private/seeds/course_providers.yml, git-ignored) to the shared Organisations, in one
 # transaction, returning what changed. Missing providers are added; a written
 # description is kept. A course matching one of the user's training
 # Credentials by title (any case) only fills that one's blanks: provider,
@@ -15,7 +15,7 @@ class Dossier::CourseImport
   def initialize(manifest, providers:, user:)
     @root = Pathname(manifest.fetch("root"))
     @courses = Array(manifest["courses"])
-    @providers = Array(providers)
+    @providers = checked_providers(providers)
     @user = user
     @report = []
   end
@@ -33,6 +33,19 @@ class Dossier::CourseImport
   private
 
   def note(line) = @report << line
+
+  # The providers come from a private file CI never sees, so its shape is checked here: a list of
+  # entries, each with a name.
+  def checked_providers(providers)
+    return [] if providers.nil?
+    raise Error, "The course providers must be a list of name and description entries." unless providers.is_a?(Array)
+
+    providers.each.with_index(1) do |row, number|
+      next if row.is_a?(Hash) && row["name"].present?
+
+      raise Error, "The course providers must be a list of name and description entries: entry #{number} has no name."
+    end
+  end
 
   def describe_provider(row)
     organisation = find_provider(row["name"])

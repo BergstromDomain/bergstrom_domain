@@ -5,12 +5,12 @@ require "rails_helper"
 # the Assignments each may have worked on with you.
 RSpec.describe Dossier::LinkedinScan do
   let(:charlie) { create(:user, :content_creator) }
-  let(:plotlogic) { create(:dossier_organisation, name: "Plotlogic") }
+  let(:pitwise) { create(:dossier_organisation, name: "Pitwise") }
   let(:engagement) do
-    create(:dossier_engagement, user: charlie, employer: plotlogic, start_on: Date.new(2023, 2, 1), end_on: Date.new(2024, 8, 1))
+    create(:dossier_engagement, user: charlie, employer: pitwise, start_on: Date.new(2023, 2, 1), end_on: Date.new(2024, 8, 1))
   end
   let!(:assignment) do
-    create(:dossier_assignment, engagement: engagement, client: plotlogic,
+    create(:dossier_assignment, engagement: engagement, client: pitwise,
                                 role: create(:dossier_role, name: "Test Lead"),
                                 start_on: Date.new(2023, 2, 1), end_on: Date.new(2024, 8, 1))
   end
@@ -40,24 +40,24 @@ RSpec.describe Dossier::LinkedinScan do
     end
 
     it "Suggests an Assignment at their company that ran when you connected" do
-      entry = scan(csv("Bo,Berg,https://www.linkedin.com/in/bo,,Plotlogic Pty Ltd,Developer,10 Jan 2024")).connections.sole
+      entry = scan(csv("Bo,Berg,https://www.linkedin.com/in/bo,,Pitwise Pty Ltd,Developer,10 Jan 2024")).connections.sole
 
       expect(entry["suggested"]).to eq([ { "assignment_id" => assignment.id,
-                                           "assignment" => "Test Lead at Plotlogic (Plotlogic, Feb 2023 – Aug 2024)" } ])
+                                           "assignment" => "Test Lead at Pitwise (Pitwise, Feb 2023 – Aug 2024)" } ])
     end
 
     it "Lists the suggestions by Assignment as Markdown" do
-      markdown = scan(csv("Bo,Berg,https://www.linkedin.com/in/bo,,Plotlogic,Developer,10 Jan 2024")).suggestions_markdown
+      markdown = scan(csv("Bo,Berg,https://www.linkedin.com/in/bo,,Pitwise,Developer,10 Jan 2024")).suggestions_markdown
 
-      expect(markdown).to include("1 suggestions", "## Test Lead at Plotlogic (Plotlogic, Feb 2023 – Aug 2024)",
-                                  "| [Bo Berg](https://www.linkedin.com/in/bo) | Plotlogic | Developer | 2024-01-10 |")
+      expect(markdown).to include("1 suggestions", "## Test Lead at Pitwise (Pitwise, Feb 2023 – Aug 2024)",
+                                  "| [Bo Berg](https://www.linkedin.com/in/bo) | Pitwise | Developer | 2024-01-10 |")
     end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
     it "Doesn't suggest an Assignment you'd left more than three months before connecting, or another company's" do
-      text = csv("Bo,Berg,https://www.linkedin.com/in/bo,,Plotlogic,Developer,10 Dec 2024",
+      text = csv("Bo,Berg,https://www.linkedin.com/in/bo,,Pitwise,Developer,10 Dec 2024",
                  "Cy,Cole,https://www.linkedin.com/in/cy,,Telstra,Developer,10 Jan 2024")
 
       expect(scan(text).connections.map { |entry| entry["suggested"] }).to eq([ [], [] ])
@@ -121,11 +121,11 @@ RSpec.describe Dossier::LinkedinScan do
 
     it "Ignores a deleted Assignment and another user's" do
       assignment.update!(deleted_at: Time.current)
-      create(:dossier_assignment, client: plotlogic, start_on: Date.new(2023, 2, 1), end_on: Date.new(2024, 8, 1),
-                                  engagement: create(:dossier_engagement, employer: plotlogic, start_on: Date.new(2023, 2, 1),
+      create(:dossier_assignment, client: pitwise, start_on: Date.new(2023, 2, 1), end_on: Date.new(2024, 8, 1),
+                                  engagement: create(:dossier_engagement, employer: pitwise, start_on: Date.new(2023, 2, 1),
                                                                           end_on: Date.new(2024, 8, 1)))
 
-      expect(scan(csv("Bo,Berg,https://www.linkedin.com/in/bo,,Plotlogic,Developer,10 Jan 2024")).connections.sole["suggested"])
+      expect(scan(csv("Bo,Berg,https://www.linkedin.com/in/bo,,Pitwise,Developer,10 Jan 2024")).connections.sole["suggested"])
         .to eq([])
     end
 

@@ -29,11 +29,11 @@ RSpec.describe "Dossier Assignment Tech Stack", type: :model do
     end
 
     it "Saves the System Under Test as Skills, like the other lists" do
-      record = assignment(systems_under_test_text: "Energy Components, SSRS reports")
+      record = assignment(systems_under_test_text: "Energy Metering, SSRS reports")
       record.save!
 
-      expect(record.skills_in(:system_under_test).map(&:name)).to eq([ "Energy Components", "SSRS reports" ])
-      expect(record.reload.systems_under_test_text).to eq("Energy Components, SSRS reports")
+      expect(record.skills_in(:system_under_test).map(&:name)).to eq([ "Energy Metering", "SSRS reports" ])
+      expect(record.reload.systems_under_test_text).to eq("Energy Metering, SSRS reports")
     end
 
     it "Creates unknown Skills in the Uncategorised Skill Category" do

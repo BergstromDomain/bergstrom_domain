@@ -61,7 +61,7 @@ publishing bergstromdomain.com (`Q-D21`): pick items back up from there when the
 
 1. **STAR review:** work through `Dossier_Assignment_Review.md`, starting with the suggested texts
    S-1 to S-19 from the 2026-12-08 import (they're in the `TODO_updates/` copies of your job files).
-   Assignment 129 (QPT "Safe and Sound CRS & Portal Project") is the Achievement template: STAR form,
+   Assignment 129 (QST "Safe and Sound CRS & Portal Project") is the Achievement template: STAR form,
    Tech and Soft Skills, every Tech Stack Skill named.
 2. **Examples for your current employer's Assignments**, which you said you'd add after Block 1 of the import.
 3. **Dev data clean-up** (planned 2026-11-06, in the app, on a large screen):
@@ -824,13 +824,13 @@ Roughly in the order they're likely to matter. None is needed to keep using Doss
 
 * **Print each Assignment's Tech Stack by Skill Category on the CV**
   (noted 2026-11-13). `Dossier::CvDocument` (~line 148) prints it by the internal stack lists
-  (`TechStack::LABELS`): every Skill under Testing lands in "Test Tools", so QPT reads "Test Tools:
+  (`TechStack::LABELS`): every Skill under Testing lands in "Test Tools", so QST reads "Test Tools:
   Azure DevOps, Provar, Test Strategy" although Test Strategy is under Testing › Test
   Documentation. The Assignment page already groups by category (`Dossier::AssignmentTechStack`):
   consider the same grouping for the Word/PDF and master CV.
 * **User guide: explain where a Tech Stack Skill shows, by its Skill Category** (requested
   2026-11-15). A Skill keeps its own category whichever field it's typed in, which confused
-  QPT's Tech Stack: CIMS and Genesys, filed in the top-level "System Under Test" category, went
+  QST's Tech Stack: CIMS and Genesys, filed in the top-level "System Under Test" category, went
   to Other Skills when typed under Business Applications, and the Assignment page then showed a
   "System Under Test" *block* (that category's Skills) as well as the Assignment's own System
   Under Test in the Summary. Explain in `docs/user-guide/dossier/01_your_profile_and_timeline.md`:
