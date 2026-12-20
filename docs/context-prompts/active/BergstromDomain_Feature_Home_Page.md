@@ -212,10 +212,15 @@ needed `action_text-trix` 2.1.21 for two new advisories.
   screen with motion allowed; the ring is tilted 6° as if seen from above); CSS section 15 rewritten;
   `home-hero.png` and `.home-grid*` removed; `app/assets/images/home/climbing.jpg` and
   `portrait-placeholder.svg`.
-* Guide chapters 1 and 2 rewritten, Gary's screenshots retaken. The screenshot helper no longer waits for
-  lazy images below the window (the cards further down the page).
+* Guide chapters 1 and 2 rewritten, Gary's screenshots retaken. The screenshot helper switches lazy
+  images to load before a capture and refuses a broken image (review round 1).
 * Found at phone width: the top bar is wider than a phone on every page (465 px on 390 px), not only home;
   **Snag #114**. The home page itself fits.
+
+**Done 2026-12-20 (PR #189).** Beyond the plan: only the front card opens its app, a click on a side card
+brings it to the front; a band leaves out its Coming Soon ring when nothing in it is planned. Open: Nik's
+real portrait (Snag #113), the top bar on phones (Snag #114), the drag-guard spec gap in
+`BergstromDomain_ToDo.md`.
 
 ---
 
