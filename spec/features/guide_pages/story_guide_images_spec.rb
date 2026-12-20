@@ -27,7 +27,7 @@ RSpec.describe "Story Guide Images", type: :feature, js: true, guide_image: true
   describe "Gary Guest" do
     it "Captures the home page and the top nav's menus" do
       visit root_path
-      capture_guide_image("home-grid", as: "story/gary_home")
+      capture_guide_image("home-hero", as: "story/gary_home")
 
       open_dropdown("top-nav-personal-apps")
       capture_guide_image(%w[top-nav top-nav-personal-apps-menu], as: "story/gary_apps_menu")
@@ -70,7 +70,7 @@ RSpec.describe "Story Guide Images", type: :feature, js: true, guide_image: true
   describe "Gary Signs Up" do
     it "Captures the sign-up journey" do
       visit root_path
-      capture_guide_image("home-audience-friends", as: "story/gary_sign_up_button")
+      capture_guide_image("home-join", as: "story/gary_sign_up_button")
 
       visit sign_up_path
       fill_in "First name", with: "Gary"

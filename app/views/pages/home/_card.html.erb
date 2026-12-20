@@ -1,0 +1,20 @@
+<%# locals: (app:, soon: false, index: nil) %>
+<li class="home-card<%= ' home-card--soon' if soon %>" data-testid="home-card" data-carousel-target="item"
+    <% if index %>data-index="<%= index %>"<% end %>>
+  <% if soon %>
+    <span class="home-card__badge">Coming Soon</span>
+    <%= image_tag app.thumbnail, alt: "", class: "home-card__image", loading: "lazy" %>
+    <div class="home-card__text">
+      <h3 class="home-card__name"><%= app.brand %></h3>
+      <p class="home-card__tagline"><%= app.tagline %></p>
+    </div>
+  <% else %>
+    <%= link_to public_send(app.path_helper), class: "home-card__link" do %>
+      <%= image_tag app.thumbnail, alt: "", class: "home-card__image", loading: "lazy" %>
+      <div class="home-card__text">
+        <h3 class="home-card__name"><%= app.brand %></h3>
+        <p class="home-card__tagline"><%= app.tagline %></p>
+      </div>
+    <% end %>
+  <% end %>
+</li>

@@ -97,11 +97,14 @@ module ScreenCapture
     browser&.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  # A half-loaded photo would be captured as it was at that moment.
+  # A half-loaded photo would be captured as it was at that moment. Lazy images (the home page's cards)
+  # are switched to load now, since growing the window for the capture would only start them then; and a
+  # broken image (complete but no pixels) keeps the wait going until it fails.
   def wait_for_images(session)
+    session.execute_script('document.querySelectorAll(\'img[loading="lazy"]\').forEach((img) => { img.loading = "eager" })')
     Capybara.using_wait_time(5) do
       session.document.synchronize do
-        loaded = session.evaluate_script("Array.from(document.images).every((img) => img.complete)")
+        loaded = session.evaluate_script("Array.from(document.images).every((img) => img.complete && img.naturalWidth > 0)")
         raise Capybara::ExpectationNotMet, "images still loading" unless loaded
       end
     end

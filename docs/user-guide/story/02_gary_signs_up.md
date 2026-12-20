@@ -12,9 +12,9 @@ supports_content_creator: false
 
 ## Step 1: Find the Sign Up Button
 
-![The For Friends & Family box on the home page, with its Sign Up button](images/gary_sign_up_button.png)
+![The bottom of the home page: "Do we know each other?" with a Sign Up button](images/gary_sign_up_button.png)
 
-The **Sign Up** button is on the home page, under **For Friends & Family**.
+The **Sign Up** button is at the bottom of the home page, under **Do we know each other?** (you only see it while you're signed out).
 
 ## Step 2: Read What You're Signing Up For
 

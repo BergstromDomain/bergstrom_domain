@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home page redesign: mockup</title>
+<style>
+/* docs/design/home-page/Home_Page_Mockup.html
+   Mockup for docs/context-prompts/active/BergstromDomain_Feature_Home_Page.md.
+   Colours are the live tokens: Personal D (light) and Professional B (dark).
+   System fonts only, as on the site. Thumbnails are 960x540 crops of the landing images. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e9e7e3; color: #222; line-height: 1.5; padding: 2rem 1.5rem 4rem; }
+.doc { max-width: 80rem; margin: 0 auto; }
+.doc > h1 { font-size: 1.75rem; margin-bottom: .25rem; }
+.doc p.lead { color: #555; max-width: 62em; margin-bottom: 1.5rem; }
+.doc > h2 { font-size: 1.35rem; margin: 2.5rem 0 .4rem; }
+.doc > p { color: #555; max-width: 62em; margin-bottom: 1rem; }
+.label { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #555; margin: .8rem 0 .4rem; }
+
+/* ---------- Tokens ---------- */
+.personal {
+  --bg: #f7f8fa; --surface: #fff; --raised: #eef2f7; --border: #dfe3ea;
+  --text: #1f2733; --muted: #5a6473; --accent: #3a5a8c;
+  --primary: #3a5a8c; --primary-text: #fff; --secondary: #e8edf4; --secondary-text: #1f2733;
+  --nav: #1f2a3a; --nav-text: #e7ebf1; --logo-accent: #8fb3e0;
+  --heading: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
+  --radius: 9999px;
+}
+.professional {
+  --bg: #111418; --surface: #1a1e24; --raised: #232830; --border: #2e343d;
+  --text: #e7e9ec; --muted: #9aa3ae; --accent: #6fd3cb;
+  --primary: #3fb8af; --primary-text: #0b1414; --secondary: #232830; --secondary-text: #e7e9ec;
+  --nav: #0b0d10; --nav-text: #e7e9ec; --logo-accent: #6fd3cb;
+  --heading: "IBM Plex Sans", system-ui, sans-serif;
+  --radius: .25rem;
+}
+
+/* ---------- Logos ---------- */
+.logos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+@media (max-width: 64rem) { .logos { grid-template-columns: 1fr; } }
+.logo-card { background: #fff; border: 1px solid #d5d2cc; border-radius: 10px; padding: 1rem; }
+.logo-card h3 { font-size: 1.05rem; margin-bottom: .15rem; }
+.logo-card p { color: #555; font-size: .9rem; margin-bottom: .6rem; }
+.bar { display: flex; align-items: center; gap: .55rem; height: 3.25rem; padding: 0 .9rem; border-radius: 8px; background: var(--nav); color: var(--nav-text); font-size: .9rem; margin-bottom: .45rem; }
+.bar svg { width: 28px; height: 28px; color: var(--nav-text); }
+.bar .word { font-weight: 700; letter-spacing: .01em; }
+.bar .menu { opacity: .8; margin-left: .9rem; }
+.bar .menu::after { content: " ▾"; font-size: .7rem; }
+.tabs { display: flex; gap: .4rem; align-items: flex-end; background: #dee1e6; border-radius: 8px 8px 0 0; padding: .45rem .5rem 0; }
+.tab { display: flex; align-items: center; gap: .45rem; background: #fff; border-radius: 8px 8px 0 0; padding: .4rem .7rem; font-size: .78rem; color: #333; min-width: 11rem; }
+.tab.dark { background: #35363a; color: #e8eaed; }
+.tab img { width: 16px; height: 16px; }
+.sizes { display: flex; gap: .9rem; align-items: center; margin-top: .6rem; }
+.sizes img { display: block; }
+.sizes span { font-size: .75rem; color: #666; }
+
+/* ---------- The home page pane ---------- */
+.pane { border-radius: 10px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.pane .topnav { display: flex; align-items: center; gap: 1.1rem; height: 3.5rem; padding: 0 1rem; background: var(--nav); color: var(--nav-text); font-size: .9rem; }
+.pane .topnav .home { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+.pane .topnav .home svg { width: 28px; height: 28px; }
+.pane .topnav .dd { opacity: .85; }
+.pane .topnav .dd::after { content: " ▾"; font-size: .7rem; }
+.pane .topnav .spacer { flex: 1; }
+.pane .topnav .signin { border: 1px solid var(--nav-text); border-radius: 6px; padding: .2rem .6rem; font-size: .8rem; opacity: .85; }
+
+.band { background: var(--bg); color: var(--text); padding: 2.5rem 2rem; }
+.band h2, .band h3, .hero h1 { font-family: var(--heading); }
+.btn { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem 1.1rem; border-radius: var(--radius); font-weight: 600; font-size: .9rem; text-decoration: none; border: 1px solid transparent; }
+.btn.primary { background: var(--primary); color: var(--primary-text); }
+.btn.secondary { background: var(--secondary); color: var(--secondary-text); border-color: var(--border); }
+.link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.25rem; }
+
+.hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2.5rem; align-items: center; }
+.hero h1 { font-size: 2.4rem; line-height: 1.15; margin-bottom: .8rem; }
+.hero p { font-size: 1.1rem; color: var(--muted); max-width: 34em; }
+.hero img { width: 100%; max-height: 26rem; object-fit: cover; border-radius: 14px; }
+
+.pro { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; margin-bottom: 2.5rem; }
+.pro h2 { font-size: 1.5rem; line-height: 1.25; margin: .8rem 0 .6rem; }
+.pro h3 { font-size: 1.1rem; margin-bottom: .5rem; }
+.pro p { color: var(--muted); margin-bottom: .6rem; }
+.portrait { width: 5.5rem; height: 5.5rem; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
+.steps { list-style: none; counter-reset: s; margin: .6rem 0 .9rem; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2rem 1fr; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--border); color: var(--muted); }
+.steps li::before { content: counter(s); width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--accent); font-weight: 700; font-size: .85rem; }
+.steps strong { color: var(--text); margin-right: .35rem; }
+
+.row-title { display: flex; align-items: baseline; gap: .75rem; margin-bottom: 1rem; }
+.row-title h2 { font-size: 1.45rem; }
+.row-title span { color: var(--muted); font-size: .9rem; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+.cards.one { grid-template-columns: 1fr; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.cards.one .card { flex-direction: row; }
+.cards.one .card img { width: 55%; }
+.card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+.card .txt { padding: .9rem 1rem 1.1rem; }
+.cards.one .card .txt { padding: 1.5rem 1.75rem; align-self: center; }
+.card h3 { font-size: 1.15rem; margin-bottom: .2rem; }
+.card p { color: var(--muted); font-style: italic; font-size: .95rem; }
+.card .open { display: inline-block; margin-top: .7rem; }
+.card.soon { position: relative; }
+.card.soon img { filter: grayscale(.85) opacity(.55); }
+.card.soon .badge { position: absolute; top: .7rem; left: .7rem; background: var(--nav); color: var(--nav-text); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: .25rem .6rem; border-radius: 9999px; }
+.card.soon h3 { color: var(--muted); }
+
+.join { display: flex; justify-content: space-between; align-items: center; gap: 2rem; background: var(--raised); }
+.join h2 { font-size: 1.35rem; margin-bottom: .3rem; }
+.join p { color: var(--muted); }
+.note { font-size: .85rem; color: #8a5a00; background: #fff6dc; border: 1px solid #f0d58a; border-radius: 8px; padding: .5rem .75rem; margin: .75rem 0; max-width: 62em; }
+
+.footer { background: var(--nav); color: var(--nav-text); font-size: .8rem; padding: .9rem 1.25rem; opacity: .95; }
+@media (max-width: 56rem) { .hero, .pro { grid-template-columns: 1fr; } .cards { grid-template-columns: 1fr 1fr; } .cards.one .card { flex-direction: column; } .cards.one .card img { width: 100%; } }
+</style>
+</head>
+<body>
+<!-- Logo symbols: each draws in currentColor (mountain) and var(--logo-accent) (accent). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo-a" viewBox="0 0 64 64">
+      <path fill="currentColor" d="M3 56 25 14l9 17 6-9 21 34z"/>
+      <path fill="var(--logo-accent)" d="M25 14c-1.5 8 4 12 0 19s-9 11-7 23h9c-2-9 6-13 4-22-1-6-6-10-6-20z"/>
+    </symbol>
+    <symbol id="logo-b" viewBox="0 0 64 64">
+      <path fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" d="M32 6 58 28v29H6V28z"/>
+      <path fill="var(--logo-accent)" d="M14 50 27 31l6 8 5-5 12 16z"/>
+    </symbol>
+    <symbol id="logo-c" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 44 24 14l10 16 6-8 18 22"/>
+      </g>
+      <path fill="none" stroke="var(--logo-accent)" stroke-width="4.5" stroke-linecap="round" d="M6 54c6-4 10-4 16 0s10 4 16 0 10-4 20 0"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="doc">
+  <h1>Home page redesign: mockup</h1>
+  <p class="lead">
+    Your suggestion from <code>tmp/bergstrom_home_page.zip</code> redrawn in the site's two styles: the page
+    itself is Personal (daylight and dusk blue, rounded headings, pill buttons), the band about your work is
+    Professional (graphite and teal, square buttons). The app cards use each app's tag line from
+    <code>AppCatalog</code>, and the "Coming Soon" cards are the planned apps that meet the rule: a tag line
+    in their plan and a landing image. Questions are in <code>BergstromDomain_Feature_Home_Page.md</code>.
+  </p>
+
+  <h2>1. Home icon and tab icon (Q-B1)</h2>
+  <p>Three options. In the top bar the shape is the bar's text colour and the accent follows the theme (blue on
+     Personal pages, teal on Dossier). The tab icon is the same shape on a dark rounded square, so it shows on both
+     light and dark browser tabs. The zip's <code>mountain-stream</code> logo is option A, redrawn.</p>
+
+  <div class="logos">
+    <div class="logo-card">
+      <h3>Option A: Berg och ström</h3>
+      <p>A mountain with a stream running down it: "berg" and "ström". The zip's idea in the site's colours.</p>
+      <div class="personal"><div class="bar"><svg><use href="#logo-a"/></svg><span class="word">Bergstrom Domain</span><span class="menu">Personal Apps</span></div></div>
+      <div class="professional"><div class="bar"><svg><use href="#logo-a"/></svg><span class="word">Bergstrom Domain</span><span class="menu">Professional Apps</span></div></div>
+      <div class="tabs"><div class="tab"><img src="favicon-a.svg" alt="">bergstromdomain.com</div><div class="tab dark"><img src="favicon-a.svg" alt="">Dark tab</div></div>
+      <div class="sizes"><img src="favicon-a.svg" width="16" height="16" alt=""><span>16</span><img src="favicon-a.svg" width="32" height="32" alt=""><span>32</span><img src="favicon-a.svg" width="64" height="64" alt=""><span>64 (phone home screen)</span></div>
+    </div>
+    <div class="logo-card">
+      <h3>Option B: Mountain home</h3>
+      <p>A house outline with a mountain inside. Reads as "Home" first, then as Bergström.</p>
+      <div class="personal"><div class="bar"><svg><use href="#logo-b"/></svg><span class="word">Bergstrom Domain</span><span class="menu">Personal Apps</span></div></div>
+      <div class="professional"><div class="bar"><svg><use href="#logo-b"/></svg><span class="word">Bergstrom Domain</span><span class="menu">Professional Apps</span></div></div>
+      <div class="tabs"><div class="tab"><img src="favicon-b.svg" alt="">bergstromdomain.com</div><div class="tab dark"><img src="favicon-b.svg" alt="">Dark tab</div></div>
+      <div class="sizes"><img src="favicon-b.svg" width="16" height="16" alt=""><span>16</span><img src="favicon-b.svg" width="32" height="32" alt=""><span>32</span><img src="favicon-b.svg" width="64" height="64" alt=""><span>64 (phone home screen)</span></div>
+    </div>
+    <div class="logo-card">
+      <h3>Option C: Line peaks</h3>
+      <p>Two peaks over a wave, drawn as lines like the Lucide icons the site already uses.</p>
+      <div class="personal"><div class="bar"><svg><use href="#logo-c"/></svg><span class="word">Bergstrom Domain</span><span class="menu">Personal Apps</span></div></div>
+      <div class="professional"><div class="bar"><svg><use href="#logo-c"/></svg><span class="word">Bergstrom Domain</span><span class="menu">Professional Apps</span></div></div>
+      <div class="tabs"><div class="tab"><img src="favicon-c.svg" alt="">bergstromdomain.com</div><div class="tab dark"><img src="favicon-c.svg" alt="">Dark tab</div></div>
+      <div class="sizes"><img src="favicon-c.svg" width="16" height="16" alt=""><span>16</span><img src="favicon-c.svg" width="32" height="32" alt=""><span>32</span><img src="favicon-c.svg" width="64" height="64" alt=""><span>64 (phone home screen)</span></div>
+    </div>
+  </div>
+
+  <h2>2. The home page</h2>
+  <p>Shown with logo option A and as Gary Guest (signed out), so the Sign Up band is at the bottom. Signed-in
+     visitors don't see it.</p>
+  <p class="note">The portrait in the zip (<code>home-portrait.jpg</code>) is only 77×100 pixels, so it looks soft
+     at this size. A larger photo is needed (Q-B4).</p>
+
+  <div class="pane personal">
+    <div class="topnav">
+      <span class="home"><svg><use href="#logo-a"/></svg>Bergstrom Domain</span>
+      <span class="dd">Personal Apps</span><span class="dd">Professional Apps</span><span class="dd">Info</span>
+      <span class="spacer"></span><span class="signin">Sign In</span>
+    </div>
+
+    <section class="band">
+      <div class="hero">
+        <div>
+          <h1>Hi, I'm Nik Bergström</h1>
+          <p>I'm a test manager and IT consultant in Brisbane, originally from Sweden. I built this site with AI,
+             for work and for the people I care about.</p>
+          <div class="actions">
+            <a class="btn primary">See My Professional Work</a>
+            <a class="btn secondary">Friends And Family</a>
+          </div>
+        </div>
+        <img src="home-climbing.jpg" alt="Nik climbing a dark rock face above a wide, forested valley">
+      </div>
+    </section>
+
+    <section class="band professional">
+      <div class="pro">
+        <div>
+          <img class="portrait" src="home-portrait.jpg" alt="Portrait of Nik in a suit and tie">
+          <h2>More than 25 years in testing, now building with AI</h2>
+          <p>I've led and carried out testing in government, financial services, utilities, healthcare and
+             telecommunications. I hold an M.Sc. in Engineering Physics from KTH in Stockholm and I'm ISTQB certified.</p>
+          <div class="actions"><a class="btn primary">Contact Me</a><a class="link">Find Me On LinkedIn</a></div>
+        </div>
+        <div>
+          <h3>How I build with AI</h3>
+          <p>Everything here is a working Rails application. Claude Code helps write it, and I run it the way I'd run a
+             delivery project.</p>
+          <ol class="steps">
+            <li><span><strong>Plan</strong>Each app starts as a written plan, split into small blocks.</span></li>
+            <li><span><strong>Test first</strong>A failing test describes the feature before any code exists.</span></li>
+            <li><span><strong>Build</strong>AI and I write the code together until the tests pass.</span></li>
+            <li><span><strong>Check</strong>Security, style and the full test suite run before every push.</span></li>
+          </ol>
+          <p>The result: Cookbook's first 13 blocks were finished in three days. <a class="link">Read The Blog</a></p>
+        </div>
+      </div>
+      <div class="row-title"><h2>Professional Apps</h2></div>
+      <div class="cards one">
+        <div class="card"><img src="thumbnails/dossier.jpg" alt="Open Dossier">
+          <div class="txt"><h3>Dossier</h3><p>Your whole career in one place, ready for any CV.</p><a class="link open">Open Dossier</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="row-title"><h2>Personal Apps</h2><span>For friends and family</span></div>
+      <div class="cards">
+        <div class="card"><img src="thumbnails/chronicle.jpg" alt="Open Chronicle"><div class="txt"><h3>Chronicle</h3><p>Write, publish, and share blog posts.</p></div></div>
+        <div class="card"><img src="thumbnails/cookbook.jpg" alt="Open Cookbook"><div class="txt"><h3>Cookbook</h3><p>Collect, cook, and share your favourite recipes.</p></div></div>
+        <div class="card"><img src="thumbnails/occasions.jpg" alt="Open Occasions"><div class="txt"><h3>Occasions</h3><p>Track people, events, and the connections between them.</p></div></div>
+      </div>
+      <div class="row-title" style="margin-top:2rem"><h2>Coming Soon</h2></div>
+      <div class="cards">
+        <div class="card soon"><span class="badge">Coming Soon</span><img src="thumbnails/docket.jpg" alt=""><div class="txt"><h3>Docket</h3><p>Make to-do lists, share them, and see what's due.</p></div></div>
+        <div class="card soon"><span class="badge">Coming Soon</span><img src="thumbnails/gallery.jpg" alt=""><div class="txt"><h3>Gallery</h3><p>Keep, sort, and share your photos and videos.</p></div></div>
+      </div>
+    </section>
+
+    <section class="band join">
+      <div><h2>Do we know each other?</h2><p>Sign up and I'll approve your account myself. Then you can see what we share with each other.</p></div>
+      <a class="btn primary">Sign Up</a>
+    </section>
+    <div class="footer">Footer as today</div>
+  </div>
+</div>
+</body>
+</html>
