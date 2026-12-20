@@ -97,11 +97,15 @@ module ScreenCapture
     browser&.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  # A half-loaded photo would be captured as it was at that moment.
+  # A half-loaded photo would be captured as it was at that moment. A lazy image outside the
+  # window (the home page's cards further down) doesn't load until it's scrolled to, so it isn't waited for.
   def wait_for_images(session)
     Capybara.using_wait_time(5) do
       session.document.synchronize do
-        loaded = session.evaluate_script("Array.from(document.images).every((img) => img.complete)")
+        loaded = session.evaluate_script(<<~JS)
+          Array.from(document.images).every((img) => img.complete ||
+            (img.loading === "lazy" && img.getBoundingClientRect().top > window.innerHeight))
+        JS
         raise Capybara::ExpectationNotMet, "images still loading" unless loaded
       end
     end

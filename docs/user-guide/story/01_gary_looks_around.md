@@ -14,9 +14,13 @@ This User Guide is told by the people who use the site, one chapter each: Gary t
 
 ## The Home Page
 
-![The home page: Bergstrom Domain, For Friends & Family with a Sign Up button, For Recruiters, and New Here?](images/gary_home.png)
+![The top of the home page: "Hi, I'm Nik Bergström", a short introduction, two buttons and a photo of Nik climbing](images/gary_home.png)
 
-> ![Gary](images/gary_guest_avatar.png) The home page is short: what the site is, who it's for, and a **Sign Up** button for friends and family. I left that for later and went looking around first.
+The home page starts with Nik saying hello, and two buttons: **See My Professional Work** jumps down to the dark Professional part of the page (Nik's work, how he builds with AI, and Dossier), and **Friends And Family** jumps to the Personal apps.
+
+The apps are shown as cards on a ring. **Next** and **Previous** under the ring turn it (so do the arrow keys, or dragging it with the mouse or a finger), and the card at the front opens its app. Under each ring, a smaller ring of grey cards shows the apps that are **Coming Soon**: they don't open yet.
+
+> ![Gary](images/gary_guest_avatar.png) I spun the Personal ring round a couple of times before opening anything. At the bottom there's a **Sign Up** button for people Nik knows. I left that for later and went looking around first.
 
 ## The Top Bar
 
