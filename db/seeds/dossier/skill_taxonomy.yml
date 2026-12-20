@@ -22,7 +22,6 @@ vendors:
   - { name: Apple }
   - { name: Adobe }
   - { name: Anthropic }
-  - { name: PinnacleQM }
 
 categories:
   - name: Testing
@@ -482,7 +481,6 @@ skills:
       description: "Atlassian's issue and project tracking tool for agile teams." }
   - { name: Mantis, category: Testing › Test & Issue Management, aliases: [MantisBT],
       description: "Open-source web-based bug tracker." }
-  - { name: QMFactory, category: Testing › Test & Issue Management, vendor: PinnacleQM }
   - { name: qTest, category: Testing › Test & Issue Management, vendor: Tricentis,
       description: "Tricentis' test management platform." }
   - { name: Quality Centre, category: Testing › Test & Issue Management,

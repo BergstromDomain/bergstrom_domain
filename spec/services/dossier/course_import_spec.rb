@@ -128,14 +128,6 @@ RSpec.describe Dossier::CourseImport do
       expect(charlie.dossier_credentials.find_by!(title: "Learning Docker").provider).to be_nil
     end
 
-    it "Has a name and a one- or two-sentence description for every provider in the committed seed" do
-      providers = YAML.safe_load_file(Rails.root.join("db/seeds/dossier/course_providers.yml"))
-
-      expect(providers.map { |row| row.keys.sort }.uniq).to eq([ %w[description name] ])
-      expect(providers.map { |row| row["name"].downcase }).to eq(providers.map { |row| row["name"].downcase }.uniq)
-      expect(providers.map { |row| row["description"].length }).to all(be_between(40, 240))
-    end
-
     it "Ignores another user's Credential of the same title" do
       create(:dossier_credential, credential_type: course_type, title: "Learning Docker")
       import([ entry ])

@@ -2,7 +2,7 @@
 
 # Applies a reviewed course manifest (see Dossier::CourseScan) to one user's
 # Credentials, and the course providers' descriptions
-# (db/seeds/dossier/course_providers.yml) to the shared Organisations, in one
+# (docs/private/seeds/course_providers.yml, git-ignored) to the shared Organisations, in one
 # transaction, returning what changed. Missing providers are added; a written
 # description is kept. A course matching one of the user's training
 # Credentials by title (any case) only fills that one's blanks: provider,
