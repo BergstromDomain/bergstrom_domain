@@ -73,9 +73,17 @@ export default class extends Controller {
     this.startX = event.clientX
     this.dragged = false
     const move = (e) => { if (Math.abs(e.clientX - this.startX) > 8) this.dragged = true }
-    const end = (e) => {
+    // A scroll that starts on the ring ends in pointercancel, not pointerup: stop listening either way.
+    const stop = () => {
       window.removeEventListener("pointermove", move)
       window.removeEventListener("pointerup", end)
+      window.removeEventListener("pointercancel", stop)
+    }
+    const end = (e) => {
+      stop()
+      // The click that ends a drag comes straight after pointerup; once it has been swallowed, forget the
+      // drag so a later Enter on the front link isn't swallowed too.
+      setTimeout(() => { this.dragged = false }, 0)
       const dx = e.clientX - this.startX
       if (Math.abs(dx) < 30) return
       const width = this.itemTargets[0].offsetWidth || 200
@@ -83,6 +91,7 @@ export default class extends Controller {
     }
     window.addEventListener("pointermove", move)
     window.addEventListener("pointerup", end)
+    window.addEventListener("pointercancel", stop)
   }
 
   render() {
