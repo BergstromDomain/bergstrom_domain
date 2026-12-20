@@ -10,8 +10,11 @@ RSpec.describe "Home carousel", type: :feature, js: true do
 
   def ring = find(ring_css)
 
-  def front_brand
-    ring.find("[data-testid='home-card'][data-front='true'] .home-card__name").text
+  def front(testid = "home-ring-personal") = "[data-testid='#{testid}'] [data-testid='home-card'][data-front='true']"
+
+  # A JS click: a native click on a 3D-turned card can dispatch nothing (spec/support/js_click_helper.rb).
+  def click_card_link(selector)
+    page.execute_script("document.querySelector(arguments[0]).click()", "#{selector} a")
   end
 
   def ready
@@ -24,7 +27,7 @@ RSpec.describe "Home carousel", type: :feature, js: true do
     before { ready }
 
     it "Turns the ring with Next" do
-      expect(front_brand).to eq("Chronicle")
+      expect(page).to have_css(front, text: "Chronicle")
       before_turn = ring.find(".home-ring__track")[:style]
 
       js_click("home-ring-personal-next")
@@ -34,7 +37,7 @@ RSpec.describe "Home carousel", type: :feature, js: true do
     end
 
     it "Opens the app on the front card" do
-      ring.find("[data-testid='home-card'][data-front='true'] a").click
+      click_card_link(front)
 
       expect(page).to have_current_path(chronicle_path)
     end
@@ -45,9 +48,7 @@ RSpec.describe "Home carousel", type: :feature, js: true do
     before { ready }
 
     it "Keeps the cards behind the front one out of the Tab order" do
-      tabbable = ring.all("[data-testid='home-card'] a").reject { |link| link[:tabindex] == "-1" }
-      expect(tabbable.map(&:text).join).to include("Chronicle")
-      expect(tabbable.size).to eq(1)
+      expect(ring).to have_css("[data-testid='home-card'] a:not([tabindex='-1'])", count: 1, text: "Chronicle")
 
       js_click("home-ring-personal-next")
 
@@ -75,21 +76,33 @@ RSpec.describe "Home carousel", type: :feature, js: true do
     end
 
     it "Brings a side card to the front instead of opening it" do
-      page.execute_script(<<~JS)
-        document.querySelector("#{ring_css} [data-testid='home-card'][data-index='1'] a").click()
-      JS
+      click_card_link("#{ring_css} [data-testid='home-card'][data-index='1']")
 
       expect(ring).to have_css("[data-testid='home-card'][data-front='true']", text: "Cookbook")
       expect(page).to have_current_path(root_path)
+      expect(page).to have_css("#{ring_css}[data-carousel-ready='true']")
     end
 
     it "Turns the ring by dragging" do
       stage = ring.find(".home-ring__stage")
+      width = ring.find(front).native.size.width
       page.driver.browser.action
-          .move_to(stage.native).click_and_hold.move_by(-250, 0).release.perform
+          .move_to(stage.native).click_and_hold.move_by(-(width + 10), 0).release.perform
 
       expect(ring).to have_css("[data-testid='home-card'][data-front='true']", text: "Cookbook")
       expect(page).to have_current_path(root_path)
+      expect(page).to have_css("#{ring_css}[data-carousel-ready='true']")
+    end
+
+    it "Turns a Coming Soon ring on its own" do
+      soon = AppCatalog.upcoming_personal.map(&:brand)
+      expect(page).to have_css("[data-testid='home-ring-personal-soon'][data-carousel-ready='true']")
+      expect(page).to have_css("[data-testid='home-ring-professional-soon'][data-carousel-ready='true']")
+
+      js_click("home-ring-personal-soon-next")
+
+      expect(page).to have_css(front("home-ring-personal-soon"), text: soon.second)
+      expect(page).to have_css(front, text: "Chronicle")
     end
   end
 
@@ -100,6 +113,30 @@ RSpec.describe "Home carousel", type: :feature, js: true do
       %w[Cookbook Docket Occasions Snag Chronicle].each do |brand|
         js_click("home-ring-personal-next")
         expect(ring).to have_css("[data-testid='home-card'][data-front='true']", text: brand)
+      end
+    end
+
+    it "Leaves the ring where it is after a small drag" do
+      ready
+      page.driver.browser.action
+          .move_to(ring.find(".home-ring__stage").native).click_and_hold.move_by(-15, 0).release.perform
+
+      expect(page).to have_css(front, text: "Chronicle")
+      expect(page).to have_current_path(root_path)
+    end
+
+    context "At phone width" do
+      after { page.current_window.resize_to(*ScreenCapture::WINDOW_SIZE) }
+
+      it "Lays the ring flat, every card opening its app, and turns it 3D again on a wide window" do
+        ready
+        page.current_window.resize_to(390, 900)
+
+        expect(page).to have_no_css("#{ring_css}.home-ring--3d")
+        expect(ring).to have_no_css("[data-testid='home-card'] a[tabindex]")
+
+        page.current_window.resize_to(*ScreenCapture::WINDOW_SIZE)
+        expect(page).to have_css("#{ring_css}.home-ring--3d")
       end
     end
 
@@ -116,8 +153,17 @@ RSpec.describe "Home carousel", type: :feature, js: true do
 
         transform = page.evaluate_script("getComputedStyle(document.querySelector(\"#{ring_css} .home-ring__track\")).transform")
         expect(transform).to eq("none")
-        expect(page).to have_no_css("[data-testid='home-ring-personal-next']", visible: :visible)
-        expect(ring.all("[data-testid='home-card'] a").map { |link| link[:tabindex] }.compact).to be_empty
+        %w[home-ring-personal home-ring-personal-soon home-ring-professional-soon].each do |testid|
+          expect(page).to have_no_css("[data-testid='#{testid}-next']", visible: :visible)
+        end
+        expect(ring).to have_no_css("[data-testid='home-card'] a[tabindex]")
+      end
+
+      it "Opens any card's app, not only the first" do
+        ready
+        click_card_link("#{ring_css} [data-testid='home-card'][data-index='2']")
+
+        expect(page).to have_current_path(docket_path)
       end
     end
   end

@@ -160,7 +160,17 @@ RSpec.describe "Home", type: :feature do
         expect(page).to have_css("##{id} h2, [data-testid='#{id}'] h2, [data-testid='#{id}'] h1", minimum: 1)
       end
       all("main img", visible: :all).each { |img| expect(img[:alt]).not_to be_nil, "#{img[:src]} has no alt" }
-      all(".home-card--soon img").each { |img| expect(img[:alt]).to eq("") }
+      expect(page).to have_css(".home-card--soon img", count: AppCatalog.upcoming.size)
+      expect(page).to have_no_css(".home-card--soon img:not([alt=''])")
+    end
+
+    it "Leaves out a band's Coming Soon ring when no app in it is planned" do
+      allow(AppCatalog).to receive(:upcoming_personal).and_return([])
+      visit root_path
+
+      expect(page).to have_no_css("[data-testid='home-ring-personal-soon']")
+      expect(find("#personal")).to have_no_css("h3", text: "Coming Soon")
+      expect(page).to have_css("[data-testid='home-ring-professional-soon']")
     end
   end
 end
