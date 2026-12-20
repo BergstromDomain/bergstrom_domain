@@ -31,6 +31,8 @@ class SnagTodoImportService
   LOOSE_CHECKBOX = /\A\s*(?:[-*+]|\d+\.)\s*\[[^\]]?\]/
 
   TAG = /\[(\d+)[^\]]*\]|\b(CRITICAL|BLOCKING|HIGH|MEDIUM|LOW|LISTED)\b/
+  # A full stop that ends a sentence: not the one inside "e.g.", "i.e." or "etc.".
+  SENTENCE = /\A.*?(?<!\be\.g|\bi\.e|\betc)\.(?=\s|\z)/
   LEADING_TAGS = /\A(?:(?:\[\d+[^\]]*\]|CRITICAL|BLOCKING|HIGH|MEDIUM|LOW|LISTED)\s*\/?\s*)+/
 
   def initialize(paths: Dir.glob(Rails.root.join(DEFAULT_FILES)).sort, reporter_email: nil)
@@ -146,7 +148,7 @@ class SnagTodoImportService
 
   def summary_for(lines)
     text = lines.first(3).join(" ").sub(LEADING_TAGS, "").gsub(/\*\*|`/, "").squish
-    sentence = text[/\A.*?\.(?=\s|\z)/] || text
+    sentence = text[SENTENCE] || text
     sentence.length > Snag::SUMMARY_MAX_LENGTH ? "#{sentence[0, Snag::SUMMARY_MAX_LENGTH - 1].rstrip}…" : sentence
   end
 

@@ -171,6 +171,12 @@ RSpec.describe SnagTodoImportService do
       expect(service(file).plan.first[:summary]).to eq("app/x.rb:8 (as of abc): Something breaks.")
     end
 
+    it "Doesn't end the Summary's sentence at e.g., i.e. or etc." do
+      file = write("Snag_ToDos.md", "- [ ] Add fields (e.g. street, i.e. where, etc. and so on). Later text.\n")
+
+      expect(service(file).plan.first[:summary]).to eq("Add fields (e.g. street, i.e. where, etc. and so on).")
+    end
+
     it "Makes one snag of the same item written twice in one run" do
       file = write("Snag_ToDos.md", "- [ ] The same finding.\n- [ ] The same finding.\n")
 
