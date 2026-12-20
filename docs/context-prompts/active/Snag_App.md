@@ -1,6 +1,6 @@
 > **How to use this doc:** answer under OPEN QUESTIONS. ⭐ = needed before Block 1 (all answered 2026-12-19). A blank `A:` means "take the Default".
 
-> **Plan, 2026-12-19.** Block 0 (scaffold and landing page) is done (PR #180). This revision merges Nik's
+> **Plan, 2026-12-19.** Blocks 0–6 are done (PRs #180–#183, #185–#187, 2026-12-20); the ToDo import ran on development the same day (Snag #1–#112); what's left is Phase 2. Block 0 (scaffold and landing page) was PR #180. This revision merges Nik's
 > ideas of 2026-12-19 (who reports, where from, the fields, visibility, update, no delete) into the plan;
 > each is marked "(Nik, 2026-12-19)". Everything marked "Proposal:" is Claude's suggestion. Until Snag
 > holds them, defects stay in `templates/Defect_-_TEMPLATE.md`, `docs/defect-log.md` and the `*_ToDos.md` files.
@@ -260,7 +260,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * An import of today's `docs/context-prompts/active/*_ToDos.md` lines (one snag per `- [ ]` line), run
   through the data-import skill: dry run, Nik's OK, then apply.
 
-**Built 2026-12-20 on `feature/snag-claude-code-todos`** (Nik: "build with the suggestions for B4,5,6"):
+**Done 2026-12-20 (PR #187).** Built on `feature/snag-claude-code-todos` (Nik: "build with the suggestions for B4,5,6"):
 * Description box: the Snag form loads `actiontext` CSS (`content_for :head`, as comments do); the editor
   has `.form-control`'s surface, border, radius and focus ring.
 * `SnagReportService` + `snag:report[SUMMARY,APP,KIND] DESCRIPTION_FILE=path` (REPORTER_EMAIL optional;
@@ -269,6 +269,9 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
   other files). New Source `todo_file` (string enum, no migration). A dry run on 2026-12-20 planned 108
   creates, none refused: Core 73, Snag 19, Chronicle 7, Occasions 6, Docket 3; Medium 67, Low 39, High 2.
 * The real import on development follows the data-import skill after the merge; production is Nik's.
+* **Imported on development 2026-12-20** (data-import skill, Nik's OK): 112 open items became Snag #1–#112
+  (core 73, snag 23, blog_posts 7, event_tracker 6, docket 3); the verifier first caught a summary cut at
+  "e.g." (fixed before the apply). A second dry run plans 0 creates. Production is Nik's, after go-live.
 
 ## Left Navbar
 * **VIEWS:** Snag (landing page, `bug`); My Snags (`inbox`, signed in); All Snags (`clipboard-list`,
