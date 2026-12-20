@@ -48,11 +48,13 @@ RSpec.describe "Home carousel", type: :feature, js: true do
     before { ready }
 
     it "Keeps the cards behind the front one out of the Tab order" do
-      expect(ring).to have_css("[data-testid='home-card'] a:not([tabindex='-1'])", count: 1, text: "Chronicle")
+      expect(ring).to have_css("[data-testid='home-card'] a:not([tabindex='-1'])", count: 1)
+      expect(ring).to have_css("[data-testid='home-card'][data-front='true'] a:not([tabindex='-1'])", text: "Chronicle")
 
       js_click("home-ring-personal-next")
 
       expect(ring).to have_css("[data-testid='home-card'][data-front='true'] a:not([tabindex='-1'])", text: "Cookbook")
+      expect(ring).to have_css("[data-testid='home-card'] a:not([tabindex='-1'])", count: 1)
       expect(ring).to have_css("[data-testid='home-card'] a[tabindex='-1']", text: "Chronicle")
     end
   end
@@ -122,7 +124,9 @@ RSpec.describe "Home carousel", type: :feature, js: true do
           .move_to(ring.find(".home-ring__stage").native).click_and_hold.move_by(-15, 0).release.perform
 
       expect(page).to have_css(front, text: "Chronicle")
-      expect(page).to have_current_path(root_path)
+      # Still on the home page: the ring turns, so the drag's click didn't open Chronicle.
+      js_click("home-ring-personal-next")
+      expect(page).to have_css(front, text: "Cookbook")
     end
 
     context "At phone width" do

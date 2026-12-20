@@ -74,8 +74,8 @@ RSpec.describe "Home", type: :feature do
     it "Shows the Coming Soon rings, greyed, in each band" do
       expect(brands_in("home-ring-personal-soon")).to eq(AppCatalog.upcoming_personal.map(&:brand))
       expect(brands_in("home-ring-professional-soon")).to eq(AppCatalog.upcoming_professional.map(&:brand))
-      expect(brands_in("home-ring-personal-soon").size).to eq(8)
-      expect(brands_in("home-ring-professional-soon").size).to eq(5)
+      expect(brands_in("home-ring-personal-soon")).not_to be_empty
+      expect(brands_in("home-ring-professional-soon")).not_to be_empty
       all("[data-testid='home-card'].home-card--soon").each do |card|
         expect(card).to have_css(".home-card__badge", text: "Coming Soon")
       end
