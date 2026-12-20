@@ -232,7 +232,7 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
   `AppCatalog` key; Core when it isn't an app page).
 * A link on the home page (with home page Block 3).
 
-**Built 2026-12-20 on `feature/snag-report-anywhere`** (Nik agreed the test design, "Build"):
+**Done 2026-12-20 (PR #186).** Built on `feature/snag-report-anywhere` (Nik agreed the test design, "Build"):
 * `Snag.app_for_path`: the path's route → controller → app (`APP_FOR_PAGE`, `APP_FOR_CONTROLLER`,
   `dossier/*`); Core otherwise. `Snag.local_path` + `normalizes :page_url`: a path on this site only, no
   query string or fragment, max 500 (`PAGE_URL_MAX_LENGTH`).
@@ -243,12 +243,32 @@ the `*_ToDos.md` files), and feed the DORA metrics plan (`future/BergstromDomain
 * Found in the build: the form's hidden field shows the value as given, not the normalized one, so `new`
   cleans `from` itself before building the snag.
 * The home page link waits for home page Block 3.
+* Review round 1: the snag's page links Page only if it is still a local path (`Snag.local_path` in the
+  view); specs for every landing page and an app table that names only routed controllers.
 
 ## Block 6: Snags from Claude Code and the ToDo files (`Snag: feat:`)
+* **Change (Nik, 2026-12-20, from manual testing of Block 5; `tmp/screenshots/DescriptionField.png`):** the
+  Description box is still not obvious as the place to type. Give the editor a visible border and a white
+  background. Found with it: the toolbar shows as plain text buttons ("Bold", "Italic"…) instead of icons,
+  because the Snag form never loads Trix's stylesheet (`stylesheet_link_tag "actiontext"`, which
+  `comments/_form.html.erb` loads through `content_for :head`). Load it on the Snag form (or once in the
+  layout for every Trix editor), then style `.snag-description trix-editor` (border, white background,
+  padding) in `application.css`. Spec: the form page links the actiontext stylesheet. Check the edit form,
+  the comment box under a snag, and dark mode.
 * A rake task, e.g. `bin/rails "snag:report[Summary,App,Type]"` with the description from a file, for
   Claude Code in the terminal, with `source: claude_code` (Q-B4, Q-B5).
 * An import of today's `docs/context-prompts/active/*_ToDos.md` lines (one snag per `- [ ]` line), run
   through the data-import skill: dry run, Nik's OK, then apply.
+
+**Built 2026-12-20 on `feature/snag-claude-code-todos`** (Nik: "build with the suggestions for B4,5,6"):
+* Description box: the Snag form loads `actiontext` CSS (`content_for :head`, as comments do); the editor
+  has `.form-control`'s surface, border, radius and focus ring.
+* `SnagReportService` + `snag:report[SUMMARY,APP,KIND] DESCRIPTION_FILE=path` (REPORTER_EMAIL optional;
+  reporter = first System Admin); a problem aborts with the reason, nothing saved.
+* `SnagTodoImportService` + `snag:import_todos` (DRY_RUN=1 plans; OUT= writes plan.json / log.json; FILES=
+  other files). New Source `todo_file` (string enum, no migration). A dry run on 2026-12-20 planned 108
+  creates, none refused: Core 73, Snag 19, Chronicle 7, Occasions 6, Docket 3; Medium 67, Low 39, High 2.
+* The real import on development follows the data-import skill after the merge; production is Nik's.
 
 ## Left Navbar
 * **VIEWS:** Snag (landing page, `bug`); My Snags (`inbox`, signed in); All Snags (`clipboard-list`,
@@ -707,6 +727,95 @@ Delete (unchanged).
 - The home page link waits for home page Block 3; the footer link is on the home page already.
 - No migration: `page_url` exists (Block 1).
 
+
+## Block 6: Claude Code, the ToDo files, and the Description box
+
+### Scope
+Three parts, one PR:
+1. **The Description box** (Nik's change): load Trix's stylesheet on the Snag form, then a border, a white
+   background and padding on the editor.
+2. **`snag:report`**, a rake task Claude Code (or Nik) runs in a terminal to report one snag (Q-B4).
+3. **`snag:import_todos`**, a rake task that reads the open `- [ ]` items in
+   `docs/context-prompts/active/*_ToDo*.md` and makes one snag each: `plan` shows what it would do, `apply`
+   does it. The real run on development follows the data-import skill after the merge (backup, dry run,
+   the verifier, Nik's OK, apply, check); production is Nik's to run later (Claude never runs it).
+
+No page, controller or Policy change: both tasks are operator tools with no web persona (matrix: "Report
+from the terminal: operator only"). The logic lives in two services, `SnagReportService` and
+`SnagTodoImportService`, so the specs test them directly and the rake tasks stay thin.
+
+**Proposals in this design** (say if any is wrong):
+* **`snag:report`:** `bin/rails "snag:report[Summary,app,kind]" DESCRIPTION_FILE=path`. `app` is an App key
+  (`recipes`, `core`, …); `kind` is optional (Bug). Prints "Snag #N reported: /snag/snags/N"; on a problem
+  it prints why and exits non-zero, nothing saved. Status New, Priority Medium, Source Claude Code.
+* **Reporter** (Q-B5, Option A): Nik's account, found as the first System Admin (lowest id), so his email is
+  never typed or stored in the repo; `REPORTER_EMAIL=…` picks someone else. No System Admin and no
+  `REPORTER_EMAIL`: it refuses.
+* **Import, file → App:** Chronicle_ToDos → Chronicle, Occasions_ToDos → Occasions, Docket_ToDos → Docket,
+  Snag_ToDos → Snag; BergstromDomain_ToDo and Claude_ToDos → Core.
+* **Import, each item:** the item's text with its continuation lines (and nested bullets) is the
+  Description, ending "Imported from <file>, <section heading>"; the **Summary** is its first sentence,
+  without the severity tag and Markdown marks (`**`, backticks), cut to 120 characters with "…".
+  **Type**: Bug in a "Review findings not fixed" section, Other elsewhere. **Priority** from the tag:
+  CRITICAL or BLOCKING → Critical, HIGH or [8]–[10] → High,
+  MEDIUM or [5]–[7] → Medium, LOW, LISTED or [1]–[4] → Low, no tag → Medium. **Source**: a new value
+  **ToDo file** (`todo_file`; a string enum, no migration), so imported snags can be told from Claude's
+  own reports. Reporter as for `snag:report`.
+* **Running it twice adds nothing**: an item whose Summary and App already exist on a `todo_file` snag is
+  "skip as existing" in the plan. `- [x]` items are skipped. `apply` creates everything in one transaction:
+  if one snag is invalid, none is saved and it says which item.
+* **Q-B6 default (Option B):** the files stay the master copy until Snag is in production, so nothing
+  is ticked or removed from them; Block 6 only reads them.
+
+### Persona × action matrix
+No web action changes. The Description box is on the Report and Edit forms, which every persona who could
+reach them before still reaches (Blocks 1–2); the two rake tasks have no web persona.
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Loads Trix's stylesheet on the Report and Edit forms | Uno | Uno's New snag | GET new; GET edit | each page links `actiontext` CSS | request · spec/requests/snags_spec.rb |
+| H2 | Reports a snag for Claude Code, New and Medium, from the first System Admin | — | Sam (sys admin) | `SnagReportService.call(summary:, description:, app: "recipes")` | saved; reporter Sam; source claude_code; New; Medium; Bug | service · spec/services/snag_report_service_spec.rb |
+| H3 | Reports from the terminal and prints where the snag is | — | Sam; a description file | invoke `snag:report[...]` with DESCRIPTION_FILE | one snag; output "Snag #N reported: /snag/snags/N" | task · spec/lib/tasks/snag_rake_spec.rb |
+| H4 | Plans one snag per open ToDo item with its App, Type, Priority, Summary and Description | — | a fixture ToDos file: a review section with [6], HIGH and LISTED items, an Open section with an untagged item | `SnagTodoImportService.new(paths).plan` | four "create" rows: Medium/High/Low/Medium; Bug, Bug, Bug, Other; App from the file name; Description ends "Imported from …" | service · spec/services/snag_todo_import_service_spec.rb |
+| H5 | Applies the plan, creating the snags as ToDo-file snags | — | as H4 | `apply` | four snags, source todo_file, reporter Sam; the log lists their ids | service · snag_todo_import_service_spec |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Refuses an unknown App and saves nothing | — | Sam | call with app "gallery" | error "App is not included in the list"; no snag | service · snag_report_service_spec |
+| N2 | Refuses a blank Summary or Description and says which | — | Sam | call with summary "" | error names Summary; no snag | service · snag_report_service_spec |
+| N3 | Refuses when there is no System Admin and no REPORTER_EMAIL | — | no sys admin | call | error "No reporter: …"; no snag | service · snag_report_service_spec |
+| N4 | Refuses an unknown REPORTER_EMAIL, and the task exits non-zero | — | Sam | invoke the task with REPORTER_EMAIL=nobody@example.com | output names the problem; SystemExit with failure; no snag | task · snag_rake_spec |
+| N5 | Leaves out ticked `- [x]` items | — | a fixture with one ticked item | plan | not in the plan | service · snag_todo_import_service_spec |
+| N6 | Skips items already imported | — | apply once | plan again | every row "skip as existing"; apply adds nothing | service · snag_todo_import_service_spec |
+| N7 | Saves nothing when one item would be invalid, and names it | — | a fixture whose item can't become a snag (e.g. the App is retired: a stubbed file → App map) | apply | no snags; the error names the file and line | service · snag_todo_import_service_spec |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Uses REPORTER_EMAIL when given | — | Sam, Adam | call with reporter_email Adam's | reporter Adam | service · snag_report_service_spec |
+| A2 | Takes the Type from the task and keeps the description's paragraphs | — | Sam; a two-paragraph file | `snag:report[...,new_feature]` | New Feature; two paragraphs in the Description | task · snag_rake_spec |
+| A3 | Cuts a long first sentence to 120 characters with an ellipsis | — | an item of 300 characters with no full stop | plan | Summary 120 characters, ending "…" | service · snag_todo_import_service_spec |
+| A4 | Files BergstromDomain and Claude items under Core | — | fixtures named BergstromDomain_ToDo.md, Claude_ToDos.md | plan | App core | service · snag_todo_import_service_spec |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Refuses a Summary over 120 characters from the terminal (no silent cut) | — | Sam | call with 121 characters | error names Summary; no snag | service · snag_report_service_spec |
+| E2 | Strips Markdown marks and the severity tag from the Summary | — | item `- [ ] MEDIUM \`app/x.rb:8\` (as of abc): **Something** breaks. Fix: …` | plan | Summary "app/x.rb:8 (as of abc): Something breaks." | service · snag_todo_import_service_spec |
+| E3 | Plans nothing for a file with no open items | — | a file with only headings | plan | empty | service · snag_todo_import_service_spec |
+| E4 | Keeps continuation lines and nested bullets with their item | — | an item over three lines with a nested bullet | plan | one row; Description has all of it; the nested bullet isn't its own snag | service · snag_todo_import_service_spec |
+
+**Totals:** Happy 5 · Negative 7 · Alternative 4 · Edge 4 = **20**. The Description box's look (border,
+white background, dark mode) is a manual check.
+
+### Assumptions
+- The import's specs write their own ToDo files to a temporary folder, never the real ones, so the specs
+  don't change when the files do.
+- The real import (108 open items today) is run after the merge, per the data-import skill, and its plan
+  goes to Nik before `apply`.
+
 ---
 
 # OPEN QUESTIONS
@@ -815,7 +924,7 @@ A: Not now (Nik, 2026-12-19): the admin reports it and names the friend in a com
 
 Default: **Option A**: no new way into the production site; an API can come later.
 
-A: Saved for Block 6 (Nik, 2026-12-19).
+A: Option A, a rake task (Nik, 2026-12-20).
 
 **Q-B5. (Block 6) Who is the Reporter of a snag that Claude Code adds?**
 * **Option A:** Nik's own account, with Source "Claude Code".
@@ -823,7 +932,7 @@ A: Saved for Block 6 (Nik, 2026-12-19).
 
 Default: **Option A**: no extra account to manage; Source shows where it came from.
 
-A: Saved for Block 6 (Nik, 2026-12-19).
+A: Option A, Nik's account, found as the first System Admin; `REPORTER_EMAIL` picks someone else (Nik, 2026-12-20).
 
 **Q-B6. (Block 6) Once the ToDo files are imported, which one is the master copy?**
 * **Option A:** Snag, from the import on; the `*_ToDos.md` files are retired.
@@ -832,7 +941,7 @@ A: Saved for Block 6 (Nik, 2026-12-19).
 Default: **Option B**: the development database can be reset, so the files stay the safe copy until
 production.
 
-A: Saved for Block 6 (Nik, 2026-12-19).
+A: Option B, the files stay the master copy until Snag is in production (Nik, 2026-12-20).
 
 ## Answered before Block 0
 **⭐ Q-S1. Technical name, commit prefix and route** (replaces question 1 below).

@@ -25,7 +25,7 @@ class Snag < ApplicationRecord
                   default: :new, prefix: :status, validate: true
   enum :priority, { critical: "critical", high: "high", medium: "medium", low: "low" }, default: :medium, prefix: :priority,
                   validate: true
-  enum :source,   { user: "user", claude_code: "claude_code" }, default: :user, prefix: :source
+  enum :source,   { user: "user", claude_code: "claude_code", todo_file: "todo_file" }, default: :user, prefix: :source
 
   normalizes :summary, with: ->(summary) { summary.strip }
   normalizes :fixed_in, with: ->(fixed_in) { fixed_in.strip.presence }

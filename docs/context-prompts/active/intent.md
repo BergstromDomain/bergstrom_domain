@@ -1,31 +1,31 @@
-# Intent: Snag Block 5 (Report from anywhere)
+# Intent: Snag Block 6 (Claude Code, the ToDo files, the Description box)
 
 * **Updated:** 2026-12-20
-* **Plan doc:** `docs/context-prompts/active/Snag_App.md` (TEST DESIGN, Block 5)
-* **Branch:** `feature/snag-report-anywhere`. Home page Block 3 (the page itself) is next on the home page side.
+* **Plan doc:** `docs/context-prompts/active/Snag_App.md` (TEST DESIGN, Block 6)
+* **Branch:** `feature/snag-claude-code-todos`. Home page Block 3 (the page itself) is next on the home page side.
 
 ## Goal
-A signed-in user reports a snag from any page through "Report A Snag" in the footer, and the form already
-knows the page and its app.
+Claude Code reports snags from the terminal, today's ToDo items become snags, and the Description box is
+clearly a box to type in.
 
 ## Why now
-* Nik wants reporting one click away without cluttering pages (Q-B1, Option A); the reporter shouldn't have
-  to say where they were.
+* Nik wants the site's ToDos and defects in Snag, with Claude Code adding to it directly (2026-12-19), and
+  found the Description box unclear in manual testing (2026-12-20).
 
 ## In scope
-* Block 5: the footer link, the App worked out from the page's path, the page kept on the snag and shown on
-  its page.
+* `snag:report` (Q-B4 Option A, Q-B5 Option A), `snag:import_todos` with a plan and an apply, the
+  Description box's stylesheet and border.
 
 ## Out of scope
-* The home page link (home page Block 3), Claude Code and ToDo import (Block 6), emails (Phase 2).
+* Running the import on production (Nik's), ticking or removing ToDo lines (Q-B6 Option B: the files stay
+  the master copy until production), an API, ship-block writing findings into Snag (Phase 2).
 
 ## Done when
-* The 17 cases in TEST DESIGN, Block 5 pass: Charlie reports from a recipe with Cookbook chosen and the page
-  kept; Gary and a revoked user see no link; outside URLs are dropped.
-* All CI green; Nik has reported from a few pages in the browser.
+* The 20 cases in TEST DESIGN, Block 6 pass; all CI green.
+* After the merge: the import run on development through the data-import skill, with Nik's OK on its plan.
 
 ## Constraints
-* **Permissions:** the link = signed-in users Policy lets report (`can_create?` on `:snag`); unchanged
-  otherwise. The page is set by the system once, never edited.
-* **Data:** no migration (`page_url` exists since Block 1); only a path on this site, no query string.
-* **Privacy:** no query strings or other sites' URLs stored; a snag stays reporter and admins only.
+* **Permissions:** no web change; the tasks are operator tools (development by Claude, production by Nik).
+* **Data:** no migration (Source `todo_file` is a new string value); the import only adds snags, never
+  changes or deletes, and a second run adds nothing.
+* **Privacy:** Nik's email isn't typed or stored: the reporter is found as the first System Admin.

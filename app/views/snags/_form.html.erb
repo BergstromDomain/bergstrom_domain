@@ -1,3 +1,8 @@
+<%# Trix's own stylesheet (the editor's box and its toolbar icons), as comments/_form.html.erb loads it. %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "actiontext" %>
+<% end %>
+
 <%= form_with model: snag, url: snag.persisted? ? snag_snag_path(snag) : snag_snags_path,
       class: "resource-form resource-form--wide", data: { testid: "snag-form" } do |f| %>
   <%= render "dossier/shared/form_errors", record: snag, noun: "snag" %>
