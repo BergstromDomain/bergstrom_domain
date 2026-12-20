@@ -68,7 +68,7 @@ check() {
   case "$expect" in
     deny|allow) got=allow; [[ "$out" == *'"permissionDecision": "deny"'* || "$out" == *'"permissionDecision":"deny"'* ]] && got=deny ;;
     note|quiet) got=quiet; [[ "$out" == *additionalContext* ]] && got=note ;;
-    exit0|exit1) got="exit${out%%$'\n'*}" ;;
+    exit0|exit1|exit2) got="exit${out%%$'\n'*}" ;;
   esac
   for v in "$REAL_MAIL" "$REAL_MAIL2" "$AU_MOBILE" "$AU_MOBILE_INTL" "$AU_LANDLINE" "$SE_MOBILE" "$SE_MOBILE_INTL" \
            "$SE_LANDLINE" "Zorblatt" "Quexford" "ZQX"; do
@@ -210,6 +210,103 @@ $out" "" "names aren't"
 rm "$d/docs/private/data-guard-names.txt"
 check "46. name list missing: session start says names aren't checked" exit0 "0
 $(ctx "$d")" "names aren't being checked"
+check "47. hooks path not .githooks: session start says the commit check is off" exit0 "0
+$(ctx "$d")" "pre-commit"
+git -C "$d" config core.hooksPath .githooks
+check "48. hooks path .githooks: no such line" exit0 "0
+$(ctx "$d")" "" "pre-commit"
+
+# ── Review round 1 (silent-failure-hunter): the commit check never passes what it didn't check ──
+d=$(new_repo r)
+check "49. UTF-16 text is read, not skipped" exit1 \
+  "$(printf 'owner: %s\n' "$REAL_MAIL" | iconv -f UTF-8 -t UTF-16 > "$d/spec/export.csv"; git -C "$d" add -A; staged "$d")" \
+  "spec/export.csv:1: email address"
+git -C "$d" reset -q --hard
+check "50. any other binary file stops the commit as not checked" exit1 \
+  "$(printf 'a\0b %s\n' "$REAL_MAIL" > "$d/spec/cv.docx"; git -C "$d" add -A; staged "$d")" "spec/cv.docx: binary file, not checked"
+git -C "$d" reset -q --hard
+check "51. an image passes" exit0 "$(printf '\x89PNG\r\n\x1a\n\0\0' > "$d/logo.png"; git -C "$d" add -A; staged "$d")"
+git -C "$d" reset -q --hard
+ENTRY=$(printf 'a\0b\n' > "$d/spec/cv.docx"; cd "$d" && "$GUARD" allow-entry spec/cv.docx)
+check "52. allow-entry prints a binary line" exit0 "0
+$ENTRY" "binary"
+printf '%s\n' "${ENTRY/REASON?/made-up CV for the export spec}" > "$d/.claude/hooks/data-guard-allow.txt"
+check "53. an allowed binary file passes" exit0 "$(git -C "$d" add -A; staged "$d")"
+git -C "$d" reset -q --hard; rm -f "$d/.claude/hooks/data-guard-allow.txt"
+ln -s spec/a_spec.rb "$d/link"; git -C "$d" add link; git -C "$d" commit -q -m link
+check "54. a symlink turned into a file is checked" exit1 \
+  "$(rm "$d/link"; printf '%s\n' "$REAL_MAIL" > "$d/link"; git -C "$d" add -A; staged "$d")" "link:1: email address"
+git -C "$d" reset -q --hard
+chmod 000 "$d/docs/private/data-guard-names.txt"
+check "55. an unreadable name list stops the commit" exit1 \
+  "$(echo ok >> "$d/spec/a_spec.rb"; git -C "$d" add -A; staged "$d")" "can't be read"
+chmod 644 "$d/docs/private/data-guard-names.txt"; git -C "$d" reset -q --hard
+
+printf 'x %s\n' "$REAL_MAIL" > "$d/spec/locked_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m locked
+chmod 000 "$d/spec/locked_spec.rb"
+check "56. scan of a file it can't read fails, not clean" exit2 "$(scan "$d")" "data-guard"
+chmod 644 "$d/spec/locked_spec.rb"
+check "57. scan of a missing path fails" exit2 "$(scan "$d" spec/nope_spec.rb)" "not found"
+check "58. scan of a directory checks the tracked files in it" exit1 "$(scan "$d" spec)" "spec/locked_spec.rb:1: email address"
+
+out=$(write_json "$d/spec/new_spec.rb" "$REAL_MAIL" | TMPDIR="$WORK/no-such-dir" "$GUARD" write); code=$?
+check "59. no temp dir: the write hook lets the write through" exit0 "$code
+$out"
+out=$(prompt_json "$d" "hi" | TMPDIR="$WORK/no-such-dir" "$GUARD" prompt); code=$?
+check "60. no temp dir: the prompt hook stays quiet" exit0 "$code
+$out"
+out=$(cd "$d" && TMPDIR="$WORK/no-such-dir" "$GUARD" staged 2>&1); code=$?
+check "61. no temp dir: the commit stops" exit1 "$code
+$out" "data-guard"
+
+# ── Review round 1 (pr-test-analyzer) ───────────────────────────────────────────────────────
+d=$(new_repo t)
+check "62. real number one comma after a made-up one denied" deny \
+  "$(write_hook "$d/spec/n_spec.rb" "0491 570 156,$AU_MOBILE")" "phone number"
+check "63. real number one space after a made-up one denied" deny \
+  "$(write_hook "$d/spec/n_spec.rb" "0491 570 156 $SE_MOBILE")" "phone number"
+check "64. the same in a commit stops it" exit1 \
+  "$(printf '0491 570 156,%s\n' "$AU_MOBILE" > "$d/spec/n_spec.rb"; git -C "$d" add -A; staged "$d")" "spec/n_spec.rb:1: phone number"
+git -C "$d" reset -q --hard; rm -f "$d/spec/n_spec.rb"
+
+ENTRY=$(cd "$d" && printf 'x %s\n' "$REAL_MAIL2" > spec/allowed_spec.rb && "$GUARD" allow-entry spec/allowed_spec.rb)
+rm "$d/spec/allowed_spec.rb"
+printf '%s\n' "$ENTRY" > "$d/.claude/hooks/data-guard-allow.txt"
+check "65. an allow line pasted with its REASON? placeholder doesn't count" deny \
+  "$(write_hook "$d/spec/allowed_spec.rb" "y $REAL_MAIL2")" "email"
+printf '%s\n' "${ENTRY/REASON?/made-up address the spec needs}" > "$d/.claude/hooks/data-guard-allow.txt"
+check "66. an allowed value in another value's file: the other value is still denied" deny \
+  "$(write_hook "$d/spec/allowed_spec.rb" "y $REAL_MAIL2 and $REAL_MAIL")" "email"
+check "67. allow line lets a commit of that value at that path through" exit0 \
+  "$(printf 'y %s\n' "$REAL_MAIL2" > "$d/spec/allowed_spec.rb"; git -C "$d" add -A; staged "$d")"
+git -C "$d" commit -q -m allowed
+check "68. the allowed value copied to another path stops the commit" exit1 \
+  "$(cp "$d/spec/allowed_spec.rb" "$d/spec/moved_spec.rb"; git -C "$d" add -A; staged "$d")" "spec/moved_spec.rb:1: email address"
+git -C "$d" reset -q --hard
+check "69. scan honours the allow line" exit0 "$(scan "$d" spec/allowed_spec.rb)"
+rm "$d/.claude/hooks/data-guard-allow.txt"
+
+printf 'old: %s\n' "$REAL_MAIL" > "$d/spec/r_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m r
+check "70. a pure rename of a file with an old value passes" exit0 \
+  "$(git -C "$d" mv spec/r_spec.rb spec/r2_spec.rb; staged "$d")"
+check "71. a new value in the renamed file stops the commit at its line" exit1 \
+  "$(printf 'new: %s\n' "$AU_MOBILE" >> "$d/spec/r2_spec.rb"; git -C "$d" add -A; staged "$d")" "spec/r2_spec.rb:2: phone number"
+git -C "$d" reset -q --hard
+
+check "72. NotebookEdit adding a value denied" deny "$(jq -n --arg f "$d/n.ipynb" --arg s "x = '$AU_MOBILE'" \
+  '{tool_name:"NotebookEdit", tool_input:{notebook_path:$f, new_source:$s}}' | "$GUARD" write)" "phone number"
+
+# The name list lives only in the main checkout; a worktree uses it.
+git -C "$d" worktree add -q "$WORK/wt" -b wt 2>/dev/null
+check "73. worktree: a listed name is denied with the main checkout's list" deny \
+  "$(write_hook "$WORK/wt/app.rb" "client: Quexford")" "name from the private list"
+check "74. worktree: a commit with a listed name stops" exit1 \
+  "$(printf 'Quexford\n' > "$WORK/wt/app.rb"; git -C "$WORK/wt" add -A; staged "$WORK/wt")" "app.rb:1: name from the private list"
+check "75. worktree: no warning at session start" exit0 "0
+$(ctx "$WORK/wt")" "" "names aren't"
+rm "$d/docs/private/data-guard-names.txt"
+check "76. worktree: neither checkout has the list, so the warning shows" exit0 "0
+$(ctx "$WORK/wt")" "names aren't being checked"
 
 echo; echo "$PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]]

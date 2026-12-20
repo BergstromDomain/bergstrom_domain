@@ -38,7 +38,9 @@
 # *@users.noreply.github.com, noreply@anthropic.com; and the made-up phone ranges below.
 #
 # Matching runs under LC_ALL=C, so no file is skipped for an odd byte; the cost is that a
-# listed name with a non-ASCII letter (Å, Ä, Ö) is matched in its listed case only.
+# listed name with a non-ASCII letter (Å, Ä, Ö) is matched in its listed case only. A binary file
+# (a NUL byte) can't be read as text: UTF-16 text is converted and read, images pass, and any
+# other binary file stops a commit (and is reported by scan) unless it has an allow line.
 
 set -u
 set -o pipefail
@@ -62,22 +64,33 @@ FAKE_PHONE_PREFIXES=(
 )
 
 EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
-# A number can't follow a digit, letter, "-", ".", ":" or "/" (so 2026-03-14 10:30 isn't one), nor run on
-# into "-", ":", "/" or a digit or letter. The extra character either side is stripped in normalise.
-PRE='(^|[^0-9A-Za-z_.:/+-]|tel:)'
-POST='([^0-9A-Za-z_:/-]|$)'
-PHONE_RES=(
-  "$PRE"'(\+61[ -]?4[0-9]{2}|04[0-9]{2})[ -]?[0-9]{3}[ -]?[0-9]{3}'"$POST"                     # AU mobile
-  "$PRE"'(\+61[ -]?[2378]|\(0[2378]\)|0[2378])[ -]?[0-9]{4}[ -]?[0-9]{4}'"$POST"                # AU landline
-  "$PRE"'(\+46[ -]?7[02369]|07[02369])[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?[0-9]{2}'"$POST"           # SE mobile
-  "$PRE"'(\+46[ -]?(\(0\)[ -]?)?[1-9][0-9]{0,2}[ -]?|0[1-9][0-9]{0,2}-[ ]?)[0-9]{2,3}([ ]?[0-9]{2,3}){1,2}'"$POST"  # SE landline
+# A number can't follow a digit, letter, "-", ".", ":" or "/" (so 2026-03-14 10:30 isn't one), except
+# "tel:", nor run on into "-", ":", "/" or a digit or letter. Both checks are zero-width look-arounds
+# (grep -P), so a number one character after another number is still found.
+PRE='(?:(?<=tel:)|(?<![0-9A-Za-z_.:/+-]))'
+POST='(?![0-9A-Za-z_:/-])'
+PHONE_ALTS=(
+  '(?:\+61[ -]?4[0-9]{2}|04[0-9]{2})[ -]?[0-9]{3}[ -]?[0-9]{3}'                          # AU mobile
+  '(?:\+61[ -]?[2378]|\(0[2378]\)|0[2378])[ -]?[0-9]{4}[ -]?[0-9]{4}'                     # AU landline
+  '(?:\+46[ -]?7[02369]|07[02369])[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?[0-9]{2}'                # SE mobile
+  '(?:\+46[ -]?(?:\(0\)[ -]?)?[1-9][0-9]{0,2}[ -]?|0[1-9][0-9]{0,2}-[ ]?)[0-9]{2,3}(?:[ ]?[0-9]{2,3}){1,2}'  # SE landline
 )
+PHONE_RE="$PRE(?:$(IFS='|'; printf '%s' "${PHONE_ALTS[*]}"))$POST"
 # What looks like an address but is a file (icon@2x.png, lib@1.2.3.min.js).
 FILE_TLDS=" js mjs css scss map png jpg jpeg gif svg webp ico rb erb haml yml yaml json md txt html htm xml sh py ts tsx "
 
-declare -A KIND_LABEL=([email]="email address" [phone]="phone number" [name]="name from the private list")
+declare -A KIND_LABEL=([email]="email address" [phone]="phone number" [name]="name from the private list" [binary]="binary file, not checked")
+# Images are let through as binary files; any other binary file stops a commit unless allowed.
+IMAGE_EXTS=" png jpg jpeg gif webp ico woff woff2 "
 
-TMP=$(mktemp -d) || exit 2
+# No temp dir: the write and prompt hooks fail open, the commit stops, the rest fail.
+if ! TMP=$(mktemp -d 2>/dev/null); then
+  case "$MODE" in
+    write|prompt) exit 0 ;;
+    staged) echo "data-guard.sh (hook 8): the check itself failed (no temp directory), so the commit is stopped." >&2; exit 1 ;;
+    *) echo "data-guard.sh: no temp directory" >&2; exit 2 ;;
+  esac
+fi
 trap 'rm -rf "$TMP"' EXIT
 
 # grep that treats "no match" (1) as success and only a real error (2) as failure.
@@ -85,27 +98,29 @@ g() { command grep "$@"; local s=$?; (( s <= 1 )) || return "$s"; return 0; }
 
 # ── Setup per repo ──────────────────────────────────────────────────────────────────────────
 NAMES_FILE=""        # the list in use, "" when there is none
+NAMES_UNREADABLE=""  # set when a list exists but can't be read
 ALLOW_KEYS=()        # "path<TAB>kind<TAB>hash"
 declare -A ALLOW_PATH=()
 
 load_names() {       # load_names <repo root>: splits the list into case-insensitive and case-sensitive files
   local root=$1 common main line
-  : > "$TMP/names_ci"; : > "$TMP/names_cs"; NAMES_FILE=""
-  if [[ -r "$root/$NAMES_REL" ]]; then
+  : > "$TMP/names_ci"; : > "$TMP/names_cs"; NAMES_FILE=""; NAMES_UNREADABLE=""
+  if [[ -e "$root/$NAMES_REL" ]]; then
     NAMES_FILE="$root/$NAMES_REL"
   else
     common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common=""
     main=$(dirname "$common")
-    [[ -n "$common" && -r "$main/$NAMES_REL" ]] && NAMES_FILE="$main/$NAMES_REL"
+    [[ -n "$common" && -e "$main/$NAMES_REL" ]] && NAMES_FILE="$main/$NAMES_REL"
   fi
   [[ -n "$NAMES_FILE" ]] || return 0
+  if [[ ! -r "$NAMES_FILE" ]]; then NAMES_UNREADABLE=$NAMES_FILE; NAMES_FILE=""; return 0; fi
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%$'\r'}"
     line="${line#"${line%%[![:space:]]*}"}"; line="${line%"${line##*[![:space:]]}"}"
     [[ -z "$line" || "$line" == \#* ]] && continue
     if [[ "$line" == =* ]]; then printf '%s\n' "${line#=}" >> "$TMP/names_cs"
     else printf '%s\n' "$line" >> "$TMP/names_ci"; fi
-  done < "$NAMES_FILE"
+  done < "$NAMES_FILE" || { NAMES_UNREADABLE=$NAMES_FILE; NAMES_FILE=""; }
 }
 
 load_allow() {       # load_allow <repo root>
@@ -115,7 +130,7 @@ load_allow() {       # load_allow <repo root>
   while IFS=$'\t' read -r path kind hash reason || [[ -n "$path" ]]; do
     [[ -z "$path" || "$path" == \#* ]] && continue
     reason="${reason//[[:space:]]/}"
-    [[ -n "$kind" && -n "$hash" && -n "$reason" ]] || continue
+    [[ -n "$kind" && -n "$hash" && -n "$reason" && "$reason" != "REASON?" ]] || continue
     ALLOW_KEYS+=("$path"$'\t'"$kind"$'\t'"$hash"); ALLOW_PATH["$path"]=1
   done < "$root/$ALLOW_REL"
 }
@@ -135,15 +150,18 @@ allowed_by_file() {  # allowed_by_file <path> <kind> <norm>
 # keeps each file's own path. Values stay inside this script: callers print only line and kind.
 find_in() {
   local label=$1; shift
-  local args=(-I -H -n -o -Z) re
+  local args=(-I -H -n -o -Z) rc=0
   {
-    g "${args[@]}" -E -e "$EMAIL_RE" -- "$@" | tr '\0' '\t' | sed 's/\t/\temail\t/'
-    local pe=(); for re in "${PHONE_RES[@]}"; do pe+=(-e "$re"); done
-    g "${args[@]}" -E "${pe[@]}" -- "$@" | tr '\0' '\t' | sed 's/\t/\tphone\t/'
-    [[ -s "$TMP/names_ci" ]] && { g "${args[@]}" -i -w -F -f "$TMP/names_ci" -- "$@" | tr '\0' '\t' | sed 's/\t/\tname\t/'; }
-    [[ -s "$TMP/names_cs" ]] && { g "${args[@]}" -w -F -f "$TMP/names_cs" -- "$@" | tr '\0' '\t' | sed 's/\t/\tname\t/'; }
-    true
-  } > "$TMP/raw" || return 2
+    g "${args[@]}" -E -e "$EMAIL_RE" -- "$@" | tr '\0' '\t' | sed 's/\t/\temail\t/' || rc=2
+    g "${args[@]}" -P -e "$PHONE_RE" -- "$@" | tr '\0' '\t' | sed 's/\t/\tphone\t/' || rc=2
+    if [[ -s "$TMP/names_ci" ]]; then
+      g "${args[@]}" -i -w -F -f "$TMP/names_ci" -- "$@" | tr '\0' '\t' | sed 's/\t/\tname\t/' || rc=2
+    fi
+    if [[ -s "$TMP/names_cs" ]]; then
+      g "${args[@]}" -w -F -f "$TMP/names_cs" -- "$@" | tr '\0' '\t' | sed 's/\t/\tname\t/' || rc=2
+    fi
+  } > "$TMP/raw" || rc=2
+  (( rc == 0 )) || return 2
   local file kind rest line raw norm
   while IFS=$'\t' read -r file kind rest; do
     line="${rest%%:*}"; raw="${rest#*:}"
@@ -152,6 +170,35 @@ find_in() {
     printf '%s\t%s\t%s\t%s\n' "$file" "$line" "$kind" "$norm"
   done < "$TMP/raw" | sort -u -t$'\t' -k1,1 -k2,2n -k3,3 -k4,4
 }
+
+# find_any <label> <file>…  -> like find_in, for files that may be binary (staged, scan, allow-entry).
+# grep -I skips binary files, so they are sorted out first: UTF-16 text (with a byte-order mark)
+# is converted and read; an image is let through; any other binary file becomes a "binary" find.
+find_any() {
+  local label=$1; shift
+  local list f name text=() rc=0
+  declare -A isbin=()
+  list=$(g -I -L -e '' -- "$@") || return 2          # binary and empty files
+  while IFS= read -r f; do [[ -n "$f" && -s "$f" ]] && isbin["$f"]=1; done <<< "$list"
+  for f in "$@"; do [[ -n "${isbin[$f]:-}" ]] || text+=("$f"); done
+  if (( ${#text[@]} )); then find_in "$label" "${text[@]}" || return 2; fi
+  for f in "${!isbin[@]}"; do
+    name=$f; [[ "$label" == "-" ]] || name=$label
+    if is_utf16 "$f" && iconv -f UTF-16 -t UTF-8 "$f" > "$TMP/utf8" 2>/dev/null; then
+      find_in "$name" "$TMP/utf8" || rc=2
+      continue
+    fi
+    local ext="${name##*.}"; ext="${ext,,}"
+    [[ "$name" == *.* && "$IMAGE_EXTS" == *" $ext "* ]] && continue
+    printf '%s\t0\tbinary\t-\n' "$name"
+  done
+  return "$rc"
+}
+
+is_utf16() { local bom; bom=$(head -c2 -- "$1" | od -An -tx1 | tr -d ' \n'); [[ "$bom" == fffe || "$bom" == feff ]]; }
+
+# describe <path> <line> <kind>: how a find is shown. Never the value.
+describe() { if [[ "$3" == binary ]]; then printf '%s: %s' "$1" "${KIND_LABEL[$3]}"; else printf '%s:%s: %s' "$1" "$2" "${KIND_LABEL[$3]}"; fi; }
 
 # normalise <kind> <raw>: prints the value in a comparable form, or fails when it's an exception.
 normalise() {
@@ -177,6 +224,7 @@ normalise() {
       local p; for p in "${FAKE_PHONE_PREFIXES[@]}"; do [[ "$v" == "$p"* ]] && return 1; done
       ;;
     name) v="${raw,,}" ;;
+    binary) v="-" ;;
     *) return 1 ;;
   esac
   printf '%s' "$v"
@@ -191,7 +239,7 @@ keep_new() {
     while IFS=$'\t' read -r f l k v; do old["$k"$'\t'"$v"]=1; done < "$oldf"
   fi
   while IFS=$'\t' read -r f l k v; do
-    [[ -n "${old["$k"$'\t'"$v"]:-}" ]] && continue
+    [[ "$k" != binary && -n "${old["$k"$'\t'"$v"]:-}" ]] && continue
     printf '%s\t%s\t%s\t%s\n' "$f" "$l" "$k" "$v"
   done
 }
@@ -310,9 +358,10 @@ mode_staged() {
   root=$(git rev-parse --show-toplevel 2>/dev/null) || stop_commit "not in a git repo"
   cd "$root" || stop_commit "can't enter the repo"
   load_names "$root"; load_allow "$root"
+  [[ -z "$NAMES_UNREADABLE" ]] || stop_commit "the name list $NAMES_REL can't be read"
   [[ -n "$NAMES_FILE" ]] || echo "data-guard.sh: no $NAMES_REL, so names aren't being checked (emails and phone numbers are)." >&2
   local has_head=1; git rev-parse -q --verify HEAD >/dev/null || has_head=0
-  git diff --cached --name-status -z -M --diff-filter=ACMR > "$TMP/staged" || stop_commit "git diff failed"
+  git diff --cached --name-status -z -M --diff-filter=ACMRT > "$TMP/staged" || stop_commit "git diff failed"
   : > "$TMP/finds"
   while IFS= read -r -d '' status; do
     IFS= read -r -d '' a || stop_commit "unexpected git diff output"
@@ -321,27 +370,37 @@ mode_staged() {
     git show ":$b" > "$TMP/new_file" 2>/dev/null || stop_commit "can't read the staged $b"
     : > "$TMP/old_file"
     (( has_head )) && git show "HEAD:$a" > "$TMP/old_file" 2>/dev/null
-    find_in "$b" "$TMP/old_file" > "$TMP/old" || stop_commit "grep failed"
-    find_in "$b" "$TMP/new_file" | keep_new "$TMP/old" >> "$TMP/finds" || stop_commit "grep failed"
+    find_any "$b" "$TMP/old_file" > "$TMP/old" || stop_commit "grep failed on $a at HEAD"
+    find_any "$b" "$TMP/new_file" > "$TMP/new_finds" || stop_commit "grep failed on the staged $b"
+    keep_new "$TMP/old" < "$TMP/new_finds" >> "$TMP/finds" || stop_commit "comparing with HEAD failed"
   done < "$TMP/staged"
   drop_allowed < "$TMP/finds" > "$TMP/new" || stop_commit "allow check failed"
   [[ -s "$TMP/new" ]] || exit 0
   {
     echo "data-guard.sh (hook 8): commit stopped. The staged changes add personal data:"
     local f l k v
-    while IFS=$'\t' read -r f l k v; do printf '  %s:%s: %s\n' "$f" "$l" "${KIND_LABEL[$k]}"; done < "$TMP/new" | uniq
-    echo "Replace it with made-up data or take it out. A real exception needs an allow line with a reason in $ALLOW_REL (data-guard.sh allow-entry <file> prints one)."
+    while IFS=$'\t' read -r f l k v; do printf '  %s\n' "$(describe "$f" "$l" "$k")"; done < "$TMP/new" | uniq
+    echo "Replace it with made-up data or take it out (a binary file can't be checked: commit a text form, or add an allow line). A real exception needs an allow line with a reason in $ALLOW_REL (data-guard.sh allow-entry <file> prints one)."
   } >&2
   exit 1
 }
+
+scan_failed() { echo "data-guard.sh: the check itself failed (grep couldn't read a file), so nothing is reported clean." >&2; exit 2; }
 
 mode_scan() {
   local root
   root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "data-guard.sh: not in a git repo" >&2; exit 2; }
   load_names "$root"; load_allow "$root"
+  [[ -z "$NAMES_UNREADABLE" ]] || { echo "data-guard.sh: the name list $NAMES_REL can't be read" >&2; exit 2; }
   [[ -n "$NAMES_FILE" ]] || echo "data-guard.sh: no $NAMES_REL, so names aren't being checked." >&2
   if [[ $# -gt 0 ]]; then
-    printf '%s\0' "$@" > "$TMP/files"
+    : > "$TMP/files"
+    local arg
+    for arg in "$@"; do
+      if [[ -f "$arg" ]]; then printf '%s\0' "$arg" >> "$TMP/files"
+      elif [[ -d "$arg" ]]; then git ls-files -z -- "$arg" >> "$TMP/files" || { echo "data-guard.sh: git ls-files failed" >&2; exit 2; }
+      else echo "data-guard.sh: not found: $arg" >&2; exit 2; fi
+    done
   else
     (cd "$root" && git ls-files -z) > "$TMP/files" || { echo "data-guard.sh: git ls-files failed" >&2; exit 2; }
     cd "$root" || exit 2
@@ -352,14 +411,14 @@ mode_scan() {
   while IFS= read -r -d '' f; do
     [[ -f "$f" ]] || continue
     batch+=("$f")
-    if (( ${#batch[@]} >= 400 )); then find_in - "${batch[@]}" >> "$TMP/all" || exit 2; batch=(); fi
+    if (( ${#batch[@]} >= 400 )); then find_any - "${batch[@]}" >> "$TMP/all" || scan_failed; batch=(); fi
   done < "$TMP/files"
-  (( ${#batch[@]} )) && { find_in - "${batch[@]}" >> "$TMP/all" || exit 2; }
+  if (( ${#batch[@]} )); then find_any - "${batch[@]}" >> "$TMP/all" || scan_failed; fi
   drop_allowed < "$TMP/all" > "$TMP/new" || exit 2
   local n; n=$(wc -l < "$TMP/new" | tr -d ' ')
   if (( n == 0 )); then echo "data-guard.sh: no personal data found."; exit 0; fi
   local l k v
-  while IFS=$'\t' read -r f l k v; do printf '%s:%s: %s\n' "$f" "$l" "${KIND_LABEL[$k]}"; done < "$TMP/new" | uniq
+  while IFS=$'\t' read -r f l k v; do printf '%s\n' "$(describe "$f" "$l" "$k")"; done < "$TMP/new" | uniq
   echo "data-guard.sh: $n find(s)." >&2
   exit 1
 }
@@ -371,8 +430,8 @@ mode_allow_entry() {
   rel="$(cd "$(dirname "$file")" && pwd)/$(basename "$file")"; rel="${rel#"$root"/}"
   load_names "$root"
   local f l k v
-  find_in "$rel" "$file" | while IFS=$'\t' read -r f l k v; do
-    printf '# line %s: %s\n%s\t%s\t%s\tREASON?\n' "$l" "${KIND_LABEL[$k]}" "$rel" "$k" "$(value_hash "$k" "$v")"
+  find_any "$rel" "$file" | while IFS=$'\t' read -r f l k v; do
+    printf '# %s\n%s\t%s\t%s\tREASON?\n' "$(describe "$rel" "$l" "$k")" "$rel" "$k" "$(value_hash "$k" "$v")"
   done
 }
 
