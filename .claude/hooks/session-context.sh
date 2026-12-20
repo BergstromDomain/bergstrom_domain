@@ -8,6 +8,9 @@
 #   - the last 3 commit subjects
 #   - docs/context-prompts/active/intent.md, first 60 lines, then a count of the rest
 #     (one line saying so if the file is missing)
+#   - one line when docs/private/data-guard-names.txt (hook 8's private name list) is missing here
+#     and in the main checkout, saying names aren't being checked. The list itself is never read.
+#   - one line when core.hooksPath isn't .githooks, so the pre-commit data check isn't running
 #
 # The working directory comes from the input's `cwd` (a worktree or a subdirectory), else
 # $CLAUDE_PROJECT_DIR; paths are then taken from the repo root.
@@ -67,6 +70,21 @@ else
   INTENT_BLOCK="No $INTENT_PATH yet: ask what we are working on, or write one from docs/context-prompts/templates/Intent_-_TEMPLATE.md."
 fi
 
+NAMES_REL="docs/private/data-guard-names.txt"
+NAMES_NOTE=""
+if [[ ! -r "$NAMES_REL" ]]; then
+  COMMON=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+  if [[ -z "$COMMON" || ! -r "$(dirname "$COMMON")/$NAMES_REL" ]]; then
+    NAMES_NOTE=$'\n\n'"Data guard (hook 8): no $NAMES_REL, so names aren't being checked (emails and phone numbers still are). Nik writes that file; Claude never creates or reads it."
+  fi
+fi
+
+HOOKS_PATH=$(git config core.hooksPath 2>/dev/null || true); HOOKS_PATH="${HOOKS_PATH%/}"
+MAIN_TOP=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo .)")
+if [[ "$HOOKS_PATH" != .githooks && "$HOOKS_PATH" != "$TOP/.githooks" && "$HOOKS_PATH" != "$MAIN_TOP/.githooks" ]]; then
+  NAMES_NOTE+=$'\n\n'"Git hooks (hook 8): core.hooksPath is not .githooks, so the pre-commit data check and the commit-message check don't run. Nik fixes it with: git config core.hooksPath .githooks"
+fi
+
 OUT="# Session context (from .claude/hooks/session-context.sh)
 
 Branch: $BRANCH
@@ -77,7 +95,7 @@ $STATUS_TEXT
 ## Last $COMMITS commits
 $LOG
 
-$INTENT_BLOCK"
+$INTENT_BLOCK$NAMES_NOTE"
 
 if [[ ${#OUT} -gt $MAX_CHARS ]]; then
   OUT="${OUT:0:$MAX_CHARS}"$'\n'"… (session context cut at $MAX_CHARS characters)"

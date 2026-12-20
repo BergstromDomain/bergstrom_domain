@@ -26,6 +26,10 @@ case "$FILE" in
   */.env|.env) deny "$FILE" "$SECRETS" ;;
   */.env.*|.env.*) deny "$FILE" "$SECRETS" ;;
   *.pem) deny "$FILE" "$SECRETS" ;;
+  */docs/private/data-guard-names.txt|docs/private/data-guard-names.txt)
+    deny "$FILE" "hook 8's private name list. Nik writes it himself; Claude never creates, edits or reads it." ;;
+  */.claude/hooks/data-guard-allow.txt|.claude/hooks/data-guard-allow.txt)
+    deny "$FILE" "hook 8's exceptions. Only Nik adds a line: show him the output of .claude/hooks/data-guard.sh allow-entry <file> and why the value belongs in the repo." ;;
 esac
 
 # A migration that has already run is recorded in db/structure.sql's schema_migrations

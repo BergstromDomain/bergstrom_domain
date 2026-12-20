@@ -1,0 +1,6 @@
+#!/bin/bash
+# .githooks/pre-merge-commit
+#
+# A merge that commits by itself (no conflicts) skips pre-commit, so hook 8's data check runs here
+# too: same rules, same script.
+exec "$(git rev-parse --show-toplevel)/.githooks/pre-commit"

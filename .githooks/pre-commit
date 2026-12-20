@@ -1,0 +1,14 @@
+#!/bin/bash
+# .githooks/pre-commit
+#
+# Hook 8 (data guard) on every commit, Nik's or Claude's: stops the commit when the staged changes
+# add an email address, an Australian or Swedish phone number, or a name from the private list.
+# The rules live in .claude/hooks/data-guard.sh; this only calls it. If the check itself fails,
+# the commit stops too.
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+GUARD="$ROOT/.claude/hooks/data-guard.sh"
+if [[ ! -x "$GUARD" ]]; then
+  echo "pre-commit: $GUARD is missing or not executable, so the data guard can't run. Commit stopped." >&2
+  exit 1
+fi
+exec "$GUARD" staged
