@@ -1,7 +1,7 @@
 # Claude Code Tooling: What's Installed
 
 Snapshot of the Claude Code skills, subagents and hooks available in this repo, as of
-**2026-12-17** (after step 3h: the database-changes skill with the read-only migration-reviewer subagent, the deploy-readiness skill and a hookify rule that blocks every `kamal` command; step 3f added the rails-conventions skill, which holds the app code patterns CLAUDE.md
+**2026-12-19** (step 3i PR A added hook 8, the data guard; after step 3h: the database-changes skill with the read-only migration-reviewer subagent, the deploy-readiness skill and a hookify rule that blocks every `kamal` command; step 3f added the rails-conventions skill, which holds the app code patterns CLAUDE.md
 used to; step 3e added Bullet report mode, the n-plus-one-hunter subagent and the go-live N+1 survey; step 3d added the data-import skill and the import-verifier subagent). The roadmap (what to build next, priorities,
 reasons) lives in `docs/context-prompts/active/Claude_Plan_Develop_Skills.md`; this file only records what
 exists today.
@@ -14,7 +14,7 @@ Commit prefix for all of this: `Claude: <type>: …` (added in PR #150). Use `te
 |---|---|---|
 | Project skills | 9 | `.claude/skills/<name>/` (all tracked) |
 | Subagents | 8 | `.claude/agents/` (`ci-runner`, `pr-test-analyzer`, `silent-failure-hunter`, `test-code-reviewer`, `persona-permission-auditor`, `import-verifier`, `n-plus-one-hunter`, `migration-reviewer`) |
-| Hook scripts | 4 | `.claude/hooks/protect-files.sh`, `.claude/hooks/rubocop-on-edit.sh`, `.claude/hooks/spec-with-code.sh`, `.claude/hooks/session-context.sh` |
+| Hook scripts | 5 | `.claude/hooks/protect-files.sh`, `.claude/hooks/rubocop-on-edit.sh`, `.claude/hooks/spec-with-code.sh`, `.claude/hooks/session-context.sh`, `.claude/hooks/data-guard.sh` (also run by `.githooks/pre-commit`) |
 | Hookify rules | 13 | `.claude/hookify.*.local.md` |
 
 ## Project skills
@@ -134,9 +134,10 @@ The two reviewers are adapted from Anthropic's `pr-review-toolkit` v1.0.1 (Apach
 
 | Hook | Event | What it does |
 |---|---|---|
-| `.claude/hooks/protect-files.sh` | PreToolUse Edit/Write | Denies edits to `.env*`, `config/master.key`, `config/credentials*`, `*.pem`, and to any migration whose version is already recorded in `db/structure.sql` (new migrations stay editable). |
+| `.claude/hooks/protect-files.sh` | PreToolUse Edit/Write | Denies edits to `.env*`, `config/master.key`, `config/credentials*`, `*.pem`, and to any migration whose version is already recorded in `db/structure.sql` (new migrations stay editable). Also hook 8's two files that only Nik writes: `docs/private/data-guard-names.txt` and `.claude/hooks/data-guard-allow.txt` (step 3i PR A). |
 | `.claude/hooks/spec-with-code.sh` | Stop | When Claude tries to end its turn and Ruby code under `app/` or `lib/` changed on the branch (vs `git merge-base origin/main HEAD`, plus uncommitted and untracked files) with no change under `spec/`, sends it back with a TDD reminder naming the files, **once per file per branch** (files already named are remembered in the git directory). Allows the stop when `stop_hook_active` is true; fails open outside a git repo, without `origin/main` or on any error. 15 offline tests in `.claude/hooks/tests/spec-with-code.test.sh` (PR #158; repeat-reminder fix 2026-12-16). |
-| `.claude/hooks/session-context.sh` | SessionStart (`startup`, `resume`, `clear`, `compact`) | Hook 6. Prints the branch, `git status --short` (first 20 lines, then a count), the last 3 commit subjects and `docs/context-prompts/active/intent.md` (first 60 lines, then a count; one line if it's missing), capped at 9,000 characters; Claude Code adds the plain stdout to Claude's context. Reads the directory from the input's `cwd` (worktrees). Fails open: bad input, no `jq`, not a git repo → nothing, exit 0. 28 offline tests and a live test (step 3c PR A). |
+| `.claude/hooks/session-context.sh` | SessionStart (`startup`, `resume`, `clear`, `compact`) | Hook 6. Prints the branch, `git status --short` (first 20 lines, then a count), the last 3 commit subjects and `docs/context-prompts/active/intent.md` (first 60 lines, then a count; one line if it's missing), capped at 9,000 characters; one line when hook 8's private name list is missing (names aren't being checked); Claude Code adds the plain stdout to Claude's context. Reads the directory from the input's `cwd` (worktrees). Fails open: bad input, no `jq`, not a git repo → nothing, exit 0. 28 offline tests and a live test (step 3c PR A). |
+| `.claude/hooks/data-guard.sh` | PreToolUse Edit/Write/MultiEdit/NotebookEdit, UserPromptSubmit, git `pre-commit` | Hook 8 (step 3i PR A). Keeps email addresses, Australian and Swedish phone numbers and the names on Nik's private list (`docs/private/data-guard-names.txt`, git-ignored, never committed or read out) out of the public repo. **Write:** denies a write that adds any, naming line and kind, never the value; skips git-ignored files and files outside the repo; fails open. **Prompt:** never blocks, adds a note not to copy the data into a file. **Commit** (`.githooks/pre-commit`): stops the commit, and stops it too if the check itself fails. Only new text counts (a value the file already held doesn't block). Exceptions: example/test domains, noreply addresses, the made-up phone ranges in the script, and lines Nik adds to `.claude/hooks/data-guard-allow.txt` (`data-guard.sh allow-entry <file>` prints one). `data-guard.sh scan` checks every tracked file. 48 offline tests in `.claude/hooks/tests/data-guard.test.sh`. Doesn't see the Rails app's own Claude API calls: app 1 needs its own check. |
 | `.claude/hooks/rubocop-on-edit.sh` | PostToolUse Edit/Write/MultiEdit | Runs `bin/rubocop -a` (safe autocorrect, never `-A`) on the edited Ruby file in this repo, and reports back to Claude, as `additionalContext`, what it fixed and what's left. Silent when clean. Replaced an inline `bin/rubocop …; true` whose output never reached Claude (exit 0 output only goes to the transcript) and which failed outside the repo root. |
 
 ### Hookify rules (`.claude/hookify.*.local.md`, committed on purpose)
@@ -150,7 +151,7 @@ The two reviewers are adapted from Anthropic's `pr-review-toolkit` v1.0.1 (Apach
 | `block-git-reset-hard` | block | `git reset --hard` |
 | `block-rm-rf` | block | `rm -rf` and variants |
 | `block-delete-all-destroy-all` | block | `delete_all` / `destroy_all` via rails runner/console, `ruby -e`, psql, rake |
-| `block-protected-files-shell-write` | block | Shell writes (`>`, `tee`, `sed -i`, `cp`, `mv`, `rm`…) to secrets, `db/structure.sql`, `.claude/settings*.json`; `rails credentials:edit` |
+| `block-protected-files-shell-write` | block | Shell writes (`>`, `tee`, `sed -i`, `cp`, `mv`, `rm`…) to secrets, `db/structure.sql`, `.claude/settings*.json`, hook 8's name list and allow file; `rails credentials:edit` |
 | `block-secrets-edit` | block | Edit/Write to `.env*` (not `.env.example`), master key, credentials, `*.pem` |
 | `block-structure-sql-edit` | block | Edit/Write to `db/structure.sql` |
 | `block-claude-settings-edit` | block | Edit/Write to `.claude/settings.json`, `settings.local.json`, `~/.claude/settings.json` |
