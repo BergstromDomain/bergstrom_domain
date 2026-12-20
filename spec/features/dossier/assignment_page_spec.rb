@@ -7,8 +7,8 @@ RSpec.describe "Dossier Assignment page", type: :feature do
   let(:charlie) { create(:user, :content_creator) }
   let(:chris)   { create(:user, :content_creator) }
 
-  let!(:apa) do
-    create(:dossier_organisation, name: "APA Group", abbreviation: "APA",
+  let!(:ashvale) do
+    create(:dossier_organisation, name: "Ashvale Energy", abbreviation: "AVE",
                                   description: "Australia's largest natural gas infrastructure business.")
   end
   let(:engagement) { create(:dossier_engagement, user: charlie, start_month: "2019-01", end_month: "2020-12") }
@@ -21,16 +21,16 @@ RSpec.describe "Dossier Assignment page", type: :feature do
   let(:sut)        { create(:dossier_skill_category, name: "System Under Test") }
 
   let(:assignment) do
-    create(:dossier_skill, name: "Energy Components", skill_category: sut)
+    create(:dossier_skill, name: "Energy Metering", skill_category: sut)
     create(:dossier_skill, name: "SSRS", skill_category: sut)
     create(:dossier_skill, name: "Quality Center", skill_category: management)
     create(:dossier_skill, name: "PL/SQL", skill_category: queries)
     windows = create(:dossier_skill, name: "Windows", skill_category: systems)
     create(:dossier_skill, name: "XP", skill_category: systems, parent: windows)
-    create(:dossier_assignment, engagement: engagement, client: apa, classification: "unrestricted",
-                                project: "Energy Components Upgrade",
-                                summary: "Led all testing for the upgrade of Energy Components.",
-                                systems_under_test_na: false, systems_under_test_text: "Energy Components, SSRS",
+    create(:dossier_assignment, engagement: engagement, client: ashvale, classification: "unrestricted",
+                                project: "Energy Metering Upgrade",
+                                summary: "Led all testing for the upgrade of Energy Metering.",
+                                systems_under_test_na: false, systems_under_test_text: "Energy Metering, SSRS",
                                 test_tools_na: false, test_tools_text: "Quality Center",
                                 other_tools_na: false, other_tools_text: "PL/SQL",
                                 operating_systems_na: false, operating_systems_text: "Windows (XP)")
@@ -51,13 +51,13 @@ RSpec.describe "Dossier Assignment page", type: :feature do
       sign_in_as(charlie)
       visit dossier_assignment_path(assignment)
 
-      expect(page).to have_selector("h1.page-title", exact_text: "APA Group - Energy Components Upgrade")
+      expect(page).to have_selector("h1.page-title", exact_text: "Ashvale Energy - Energy Metering Upgrade")
       expect(summary).to have_selector("[data-testid='assignment-client-description']",
                                        text: "Australia's largest natural gas infrastructure business.")
       expect(summary).to have_selector("[data-testid='assignment-summary']",
-                                       text: "Led all testing for the upgrade of Energy Components.")
+                                       text: "Led all testing for the upgrade of Energy Metering.")
       within(summary.find("[data-testid='assignment-systems-under-test']")) do
-        expect(page).to have_link("Energy Components")
+        expect(page).to have_link("Energy Metering")
         expect(page).to have_link("SSRS")
       end
       expect(summary.find("[data-testid='assignment-vendors']")).to have_link("Quorum")
@@ -70,8 +70,8 @@ RSpec.describe "Dossier Assignment page", type: :feature do
 
       expect(panel_order).to eq(%w[assignment-summary-panel show-panel-metadata assignment-achievements tech-stack
                                    training-panel assignment-colleagues show-panel-actions])
-      expect(page).to have_selector("[data-testid='assignment-client']", text: "APA Group (APA)")
-      expect(page).to have_selector("[data-testid='assignment-project']", text: "Energy Components Upgrade")
+      expect(page).to have_selector("[data-testid='assignment-client']", text: "Ashvale Energy (AVE)")
+      expect(page).to have_selector("[data-testid='assignment-project']", text: "Energy Metering Upgrade")
     end
 
     it "Shows the Tech Stack as a table per category, in order: the category as its label, a column per sub-category" do
@@ -83,7 +83,7 @@ RSpec.describe "Dossier Assignment page", type: :feature do
       ])
       expect(blocks.map { |block| cells(block) }).to eq([ [ "Quality Center" ], [ "Windows (XP)" ], [ "PL/SQL" ] ])
       within(find("[data-testid='tech-stack']")) do
-        expect(page).not_to have_text("Energy Components")
+        expect(page).not_to have_text("Energy Metering")
         expect(page).to have_link("Windows")
         click_link "XP"
       end
@@ -149,7 +149,7 @@ RSpec.describe "Dossier Assignment page", type: :feature do
       visit dossier_assignment_path(assignment)
 
       expect(page).to have_current_path(new_session_path)
-      expect(page).not_to have_text("APA Group")
+      expect(page).not_to have_text("Ashvale Energy")
     end
 
     it "Hides the Vendor and Customer from the Summary when there are none" do

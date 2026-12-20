@@ -23,12 +23,12 @@ RSpec.describe Dossier::CvDocument do
   describe "Happy Path" do
     it "Heads the CV with the name, headline and contact details" do
       profile(headline: "Senior Test Consultant", location: create(:dossier_location, city: "Sydney", country: "Australia"),
-              email: "alex@example.com", phone: "+61 400 000 000", website_url: "https://alex.example",
+              email: "alex@example.com", phone: "+61 491 570 156", website_url: "https://alex.example",
               linkedin_url: "https://linkedin.com/in/alex", github_url: "https://github.com/alex")
 
       expect(cv.header.name).to eq("Alex Example")
       expect(cv.header.headline).to eq("Senior Test Consultant")
-      expect(cv.header.contacts).to eq([ "Sydney, Australia", "alex@example.com", "+61 400 000 000", "https://alex.example",
+      expect(cv.header.contacts).to eq([ "Sydney, Australia", "alex@example.com", "+61 491 570 156", "https://alex.example",
                                          "https://linkedin.com/in/alex", "https://github.com/alex" ])
     end
 
@@ -298,14 +298,14 @@ RSpec.describe Dossier::CvDocument do
 
     it "Heads a permanent job's second role by the organisation alone, the Role on its own line" do
       profile
-      tilgin = create(:dossier_organisation, name: "Tilgin")
-      job = engagement(:permanent, employer: tilgin, position_title: "Test Manager", start_month: "2005-03", end_month: "2009-08")
+      torvik = create(:dossier_organisation, name: "Torvik")
+      job = engagement(:permanent, employer: torvik, position_title: "Test Manager", start_month: "2005-03", end_month: "2009-08")
       job.assignments.sole.update!(start_month: "2006-08", role: create(:dossier_role, name: "Test Manager"))
-      create(:dossier_assignment, engagement: job, client: tilgin, start_month: "2005-03", end_month: "2006-07",
+      create(:dossier_assignment, engagement: job, client: torvik, start_month: "2005-03", end_month: "2006-07",
                                   role: create(:dossier_role, name: "Test Analyst"))
 
       assignments = cv.experience.first.assignments
-      expect(assignments.map { |a| [ a.heading, a.role ] }).to eq([ [ "Tilgin", "Test Manager" ], [ "Tilgin", "Test Analyst" ] ])
+      expect(assignments.map { |a| [ a.heading, a.role ] }).to eq([ [ "Torvik", "Test Manager" ], [ "Torvik", "Test Analyst" ] ])
     end
 
     it "Keeps a Contribution a CV Variant ticks, dated to the year when that's all it has" do

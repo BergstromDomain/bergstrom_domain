@@ -15,7 +15,7 @@ RSpec.describe Dossier::CvDocx do
   describe "Happy Path" do
     it "Lays out the header, summary, Experience, Skills, Credentials and Contributions in the Classic styles" do
       create(:dossier_profile, user: user, display_name: "Alex Example", headline: "Test Lead",
-                               email: "alex@example.com", phone: "0400 000 000", summary_first_person: "I lead test teams.")
+                               email: "alex@example.com", phone: "0491 570 156", summary_first_person: "I lead test teams.")
       job = create(:dossier_engagement, user: user, position_title: "Test Consultant",
                                         employer: create(:dossier_organisation, name: "Bridge"),
                                         employment_type: create(:dossier_employment_type, name: "Consultant"))
@@ -29,7 +29,7 @@ RSpec.describe Dossier::CvDocx do
                                     event: create(:dossier_organisation, name: "All Things Testing"))
 
       expect(paragraphs.first(4)).to eq([ [ "Title", "Alex Example" ], [ "Subtitle", "Test Lead" ],
-                                          [ "Contacts", "alex@example.com · 0400 000 000" ], [ nil, "I lead test teams." ] ])
+                                          [ "Contacts", "alex@example.com · 0491 570 156" ], [ nil, "I lead test teams." ] ])
       expect(texts_in("Heading1")).to eq([ "Experience", "Skills", "Certifications", "Presentations & Community" ])
       expect(texts_in("Heading2")).to eq([ "Test Consultant" ])
       expect(texts_in("Heading3")).to eq([ "Westpac" ])

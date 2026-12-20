@@ -69,7 +69,7 @@ class Dossier::LinkedinImport
     note "Updated #{person.full_name}: #{filled.join(', ')}"
   end
 
-  # "Test Manager at Elysium Digital", or whichever of the two there is.
+  # "Test Manager at Ember Digital", or whichever of the two there is.
   def description(row)
     [ row["position"], row["company"] ].map(&:presence).compact.join(" at ").presence
   end

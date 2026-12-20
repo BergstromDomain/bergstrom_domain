@@ -63,16 +63,16 @@ RSpec.describe Dossier::Assignment, type: :model do
     end
 
     it "Is titled 'Client - Project' with the client's full name on its own page" do
-      assignment = build(:dossier_assignment, engagement: engagement, project: "Energy Components Upgrade",
-                                              client: build(:dossier_organisation, name: "APA Group", abbreviation: "APA"))
-      expect(assignment.title).to eq("APA Group - Energy Components Upgrade")
+      assignment = build(:dossier_assignment, engagement: engagement, project: "Energy Metering Upgrade",
+                                              client: build(:dossier_organisation, name: "Ashvale Energy", abbreviation: "AVE"))
+      expect(assignment.title).to eq("Ashvale Energy - Energy Metering Upgrade")
     end
 
     it "Is named 'Client - Role' when it has no Project, as a permanent job is" do
       assignment = build(:dossier_assignment, engagement: engagement, project: nil,
                                               role: build(:dossier_role, name: "Test Manager"),
-                                              client: build(:dossier_organisation, name: "Plotlogic"))
-      expect([ assignment.heading, assignment.title ]).to eq([ "Plotlogic - Test Manager", "Plotlogic - Test Manager" ])
+                                              client: build(:dossier_organisation, name: "Pitwise"))
+      expect([ assignment.heading, assignment.title ]).to eq([ "Pitwise - Test Manager", "Pitwise - Test Manager" ])
     end
 
     it "Is headed 'Client - Project' on the Timeline" do
@@ -142,9 +142,9 @@ RSpec.describe Dossier::Assignment, type: :model do
   describe "Alternative Paths" do
     it "Falls back to the Engagement's position title without a Project or a Role" do
       assignment = build(:dossier_assignment, engagement: engagement, project: " ", role: nil,
-                                              client: build(:dossier_organisation, name: "APA Group", abbreviation: "APA"))
+                                              client: build(:dossier_organisation, name: "Ashvale Energy", abbreviation: "AVE"))
       expect(assignment.project).to be_nil
-      expect([ assignment.heading, assignment.title ]).to eq([ "APA - Test Consultant", "APA Group - Test Consultant" ])
+      expect([ assignment.heading, assignment.title ]).to eq([ "AVE - Test Consultant", "Ashvale Energy - Test Consultant" ])
     end
 
     it "Leaves the Role out of the CV heading, which shows it on its own line" do

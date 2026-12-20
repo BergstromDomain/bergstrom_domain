@@ -7,9 +7,9 @@ require "rails_helper"
 RSpec.describe "Dossier Contributions", type: :feature do
   let(:charlie) { create(:user, :content_creator) }
   let!(:meetup) { create(:dossier_organisation, name: "All Things Testing Brisbane") }
-  let(:elysium) do
+  let(:ember) do
     create(:dossier_engagement, user: charlie, position_title: "Test Manager",
-                                employer: create(:dossier_organisation, name: "Elysium Digital"), start_month: "2024-09", end_month: "")
+                                employer: create(:dossier_organisation, name: "Ember Digital"), start_month: "2024-09", end_month: "")
   end
 
   def table(kind) = find("[data-testid='contributions-#{kind}']")
@@ -17,7 +17,7 @@ RSpec.describe "Dossier Contributions", type: :feature do
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
     it "Adds a talk with its event, date, Skills and poster, from the left nav" do
-      elysium
+      ember
       sign_in_as(charlie)
       visit dossier_contributions_path
       within("[data-testid='left-nav']") { click_link "Add A Contribution" }
@@ -29,10 +29,10 @@ RSpec.describe "Dossier Contributions", type: :feature do
       select "November", from: "Date Month"
       fill_in "Date Day", with: "19"
       fill_in "Location", with: "Gold Tower, Level 27, 10 Eagle St, Brisbane City"
-      fill_in "Presented As", with: "Test Manager, Elysium Digital"
+      fill_in "Presented As", with: "Test Manager, Ember Digital"
       fill_in "Link", with: "https://www.meetup.com/all-things-testing-brisbane/"
       fill_in "Technical Skills", with: "Robot Framework, Knowledge Sharing"
-      select "Test Manager at Elysium Digital (Sep 2024 – Present)", from: "During"
+      select "Test Manager at Ember Digital (Sep 2024 – Present)", from: "During"
       attach_file "Files", file_fixture("test_image.png")
       click_button "Add Contribution"
 
@@ -42,9 +42,9 @@ RSpec.describe "Dossier Contributions", type: :feature do
       expect(page).to have_link("All Things Testing Brisbane", href: dossier_organisation_path(meetup))
       expect(page).to have_selector("[data-testid='contribution-date']", text: "19 Nov 2024")
       expect(page).to have_selector("[data-testid='contribution-location']", text: "Gold Tower")
-      expect(page).to have_selector("[data-testid='contribution-presented-as']", text: "Test Manager, Elysium Digital")
+      expect(page).to have_selector("[data-testid='contribution-presented-as']", text: "Test Manager, Ember Digital")
       expect(page).to have_link("https://www.meetup.com/all-things-testing-brisbane/")
-      expect(page).to have_link("Test Manager at Elysium Digital", href: dossier_engagement_path(elysium))
+      expect(page).to have_link("Test Manager at Ember Digital", href: dossier_engagement_path(ember))
       expect(page).to have_link("Robot Framework")
       expect(page).to have_selector("[data-testid='contribution-files'] img")
     end
@@ -102,11 +102,11 @@ RSpec.describe "Dossier Contributions", type: :feature do
 
     it "Offers only your own Engagements as During" do
       create(:dossier_engagement, position_title: "Someone Else's Job")
-      elysium
+      ember
       sign_in_as(charlie)
       visit new_dossier_contribution_path
 
-      expect(page).to have_select("During", with_options: [ "Test Manager at Elysium Digital (Sep 2024 – Present)" ])
+      expect(page).to have_select("During", with_options: [ "Test Manager at Ember Digital (Sep 2024 – Present)" ])
       expect(page).not_to have_select("During", with_options: [ "Someone Else's Job" ], wait: 0)
     end
 

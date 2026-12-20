@@ -47,13 +47,13 @@ RSpec.describe Dossier::AssignmentTechStack do
     end
 
     it "Lists the System Under Test separately, leaving it out of the blocks" do
-      skill("Energy Components", sut)
+      skill("Energy Metering", sut)
       skill("SSRS", sut)
       skill("Jira", management)
-      assignment = assignment_with(systems_under_test: "Energy Components, SSRS", test_tools: "Jira")
+      assignment = assignment_with(systems_under_test: "Energy Metering, SSRS", test_tools: "Jira")
       stack = described_class.new(assignment)
 
-      expect(stack.systems_under_test.map { |family| label(family) }).to eq([ "Energy Components", "SSRS" ])
+      expect(stack.systems_under_test.map { |family| label(family) }).to eq([ "Energy Metering", "SSRS" ])
       expect(layout(stack).map(&:first)).to eq([ "Testing" ])
     end
   end
@@ -91,11 +91,11 @@ RSpec.describe Dossier::AssignmentTechStack do
 
     it "Keeps the System Under Test in the order entered, the main system first" do
       skill("SSRS", sut)
-      skill("Energy Components", sut)
+      skill("Energy Metering", sut)
       skill("Historian", sut)
-      stack = described_class.new(assignment_with(systems_under_test: "Energy Components, SSRS, Historian"))
+      stack = described_class.new(assignment_with(systems_under_test: "Energy Metering, SSRS, Historian"))
 
-      expect(stack.systems_under_test.map { |family| label(family) }).to eq([ "Energy Components", "SSRS", "Historian" ])
+      expect(stack.systems_under_test.map { |family| label(family) }).to eq([ "Energy Metering", "SSRS", "Historian" ])
     end
   end
 

@@ -58,13 +58,13 @@ class Dossier::Assignment < ApplicationRecord
   end
 
   # "Client - Project", to tell one client's Assignments apart; without a
-  # Project (a permanent job's own work) "Client - Role", as "Plotlogic - Test
+  # Project (a permanent job's own work) "Client - Role", as "Pitwise - Test
   # Manager". role: false leaves the Role out, where it shows on its own line.
   def heading(role: true)
     [ client&.short_name, name_part(role) ].compact.join(" - ")
   end
 
-  # "APA Group - Energy Components Upgrade": the page title, with the client's
+  # "Ashvale Energy - Energy Metering Upgrade": the page title, with the client's
   # full name.
   def title
     [ client&.name, name_part(true) ].compact.join(" - ")

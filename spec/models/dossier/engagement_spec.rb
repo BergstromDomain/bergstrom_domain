@@ -165,9 +165,9 @@ RSpec.describe Dossier::Engagement, type: :model do
     end
 
     it "Lets a career break have an employer, heading it by the employer's name" do
-      employer = create(:dossier_organisation, name: "Antenn Consulting")
+      employer = create(:dossier_organisation, name: "Alder Consulting")
       time_off = create(:dossier_engagement, :career_break, employer: employer, position_title: "Career change")
-      expect([ time_off.heading, time_off.to_toast_label ]).to eq([ "Antenn Consulting", "Career change at Antenn Consulting" ])
+      expect([ time_off.heading, time_off.to_toast_label ]).to eq([ "Alder Consulting", "Career change at Alder Consulting" ])
     end
   end
 

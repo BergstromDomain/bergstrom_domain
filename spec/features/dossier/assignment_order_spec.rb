@@ -8,11 +8,11 @@ RSpec.describe "Dossier Assignment order", type: :feature do
   let(:charlie) { create(:user, :content_creator) }
   let(:chris)   { create(:user, :content_creator) }
 
-  let(:qbcc) { create(:dossier_organisation, name: "Queensland Building and Construction Commission", abbreviation: "QBCC") }
+  let(:qlb) { create(:dossier_organisation, name: "Queensland Licensing Board", abbreviation: "QLB") }
   let(:engagement) { create(:dossier_engagement, user: charlie, start_month: "2024-09", end_month: "2026-12") }
 
   def assignment(project, start_month, end_month)
-    create(:dossier_assignment, engagement: engagement, client: qbcc, project: project,
+    create(:dossier_assignment, engagement: engagement, client: qlb, project: project,
                                 start_month: start_month, end_month: end_month)
   end
 
@@ -27,7 +27,7 @@ RSpec.describe "Dossier Assignment order", type: :feature do
       assignment("FSIP", "2026-05", "2026-12")
       sign_in_and_settle(charlie)
       visit dossier_engagement_path(engagement)
-      expect(rows.first(2)).to eq([ "QBCC - FSIP", "QBCC - Portfolio Test Manager" ])
+      expect(rows.first(2)).to eq([ "QLB - FSIP", "QLB - Portfolio Test Manager" ])
 
       scroll_top = "document.querySelector('.site-main').scrollTop"
       up = all("[data-testid='assignment-move-up']", minimum: 2)[1]
@@ -40,7 +40,7 @@ RSpec.describe "Dossier Assignment order", type: :feature do
       expect(page.evaluate_script(scroll_top)).to be_within(5).of(before)
 
       visit dossier_engagements_path
-      expect(rows.first(2)).to eq([ "QBCC - Portfolio Test Manager", "QBCC - FSIP" ])
+      expect(rows.first(2)).to eq([ "QLB - Portfolio Test Manager", "QLB - FSIP" ])
     end
   end
 
