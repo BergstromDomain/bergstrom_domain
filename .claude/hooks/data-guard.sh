@@ -113,14 +113,19 @@ load_names() {       # load_names <repo root>: splits the list into case-insensi
     [[ -n "$common" && -e "$main/$NAMES_REL" ]] && NAMES_FILE="$main/$NAMES_REL"
   fi
   [[ -n "$NAMES_FILE" ]] || return 0
-  if [[ ! -r "$NAMES_FILE" ]]; then NAMES_UNREADABLE=$NAMES_FILE; NAMES_FILE=""; return 0; fi
+  if [[ ! -f "$NAMES_FILE" || ! -r "$NAMES_FILE" ]] || ! cat -- "$NAMES_FILE" > "$TMP/names_raw" 2>/dev/null \
+     || command grep -q -a -P '\x00' "$TMP/names_raw"; then
+    NAMES_UNREADABLE=$NAMES_FILE; NAMES_FILE=""; return 0
+  fi
+  local first=1
   while IFS= read -r line || [[ -n "$line" ]]; do
+    if (( first )); then line="${line#$'\xef\xbb\xbf'}"; first=0; fi
     line="${line%$'\r'}"
     line="${line#"${line%%[![:space:]]*}"}"; line="${line%"${line##*[![:space:]]}"}"
     [[ -z "$line" || "$line" == \#* ]] && continue
     if [[ "$line" == =* ]]; then printf '%s\n' "${line#=}" >> "$TMP/names_cs"
     else printf '%s\n' "$line" >> "$TMP/names_ci"; fi
-  done < "$NAMES_FILE" || { NAMES_UNREADABLE=$NAMES_FILE; NAMES_FILE=""; }
+  done < "$TMP/names_raw"
 }
 
 load_allow() {       # load_allow <repo root>
@@ -150,7 +155,7 @@ allowed_by_file() {  # allowed_by_file <path> <kind> <norm>
 # keeps each file's own path. Values stay inside this script: callers print only line and kind.
 find_in() {
   local label=$1; shift
-  local args=(-I -H -n -o -Z) rc=0
+  local args=(-a -H -n -o -Z) rc=0
   {
     g "${args[@]}" -E -e "$EMAIL_RE" -- "$@" | tr '\0' '\t' | sed 's/\t/\temail\t/' || rc=2
     g "${args[@]}" -P -e "$PHONE_RE" -- "$@" | tr '\0' '\t' | sed 's/\t/\tphone\t/' || rc=2
@@ -172,25 +177,28 @@ find_in() {
 }
 
 # find_any <label> <file>…  -> like find_in, for files that may be binary (staged, scan, allow-entry).
-# grep -I skips binary files, so they are sorted out first: UTF-16 text (with a byte-order mark)
-# is converted and read; an image is let through; any other binary file becomes a "binary" find.
+# A file is binary when it holds a NUL byte anywhere (grep -I only looks at its first buffer, so a
+# late NUL would hide the rest). UTF-16 text (with a byte-order mark) is converted and read, unless
+# it still holds a NUL; an image is let through; any other binary file becomes a "binary" find
+# whose value is a hash of its bytes, so an allow line covers that content only.
 find_any() {
   local label=$1; shift
   local list f name text=() rc=0
   declare -A isbin=()
-  list=$(g -I -L -e '' -- "$@") || return 2          # binary and empty files
-  while IFS= read -r f; do [[ -n "$f" && -s "$f" ]] && isbin["$f"]=1; done <<< "$list"
+  list=$(g -l -a -P -e '\x00' -- "$@") || return 2   # files holding a NUL byte anywhere
+  while IFS= read -r f; do [[ -n "$f" ]] && isbin["$f"]=1; done <<< "$list"
   for f in "$@"; do [[ -n "${isbin[$f]:-}" ]] || text+=("$f"); done
   if (( ${#text[@]} )); then find_in "$label" "${text[@]}" || return 2; fi
   for f in "${!isbin[@]}"; do
     name=$f; [[ "$label" == "-" ]] || name=$label
-    if is_utf16 "$f" && iconv -f UTF-16 -t UTF-8 "$f" > "$TMP/utf8" 2>/dev/null; then
+    if is_utf16 "$f" && iconv -f UTF-16 -t UTF-8 "$f" > "$TMP/utf8" 2>/dev/null \
+       && ! command grep -q -a -P '\x00' "$TMP/utf8"; then
       find_in "$name" "$TMP/utf8" || rc=2
       continue
     fi
     local ext="${name##*.}"; ext="${ext,,}"
     [[ "$name" == *.* && "$IMAGE_EXTS" == *" $ext "* ]] && continue
-    printf '%s\t0\tbinary\t-\n' "$name"
+    printf '%s\t0\tbinary\t%s\n' "$name" "$(sha256sum < "$f" | cut -c1-16)"
   done
   return "$rc"
 }
@@ -224,7 +232,7 @@ normalise() {
       local p; for p in "${FAKE_PHONE_PREFIXES[@]}"; do [[ "$v" == "$p"* ]] && return 1; done
       ;;
     name) v="${raw,,}" ;;
-    binary) v="-" ;;
+    binary) v=$raw ;;
     *) return 1 ;;
   esac
   printf '%s' "$v"
@@ -240,7 +248,7 @@ keep_new() {
   fi
   while IFS=$'\t' read -r f l k v; do
     [[ "$k" != binary && -n "${old["$k"$'\t'"$v"]:-}" ]] && continue
-    printf '%s\t%s\t%s\t%s\n' "$f" "$l" "$k" "$v"
+    printf '%s\t%s\t%s\t%s\n' "$f" "$l" "$k" "$v" || return 2
   done
 }
 
@@ -249,7 +257,7 @@ drop_allowed() {
   local f l k v
   while IFS=$'\t' read -r f l k v; do
     allowed_by_file "$f" "$k" "$v" && continue
-    printf '%s\t%s\t%s\t%s\n' "$f" "$l" "$k" "$v"
+    printf '%s\t%s\t%s\t%s\n' "$f" "$l" "$k" "$v" || return 2
   done
 }
 
@@ -370,8 +378,8 @@ mode_staged() {
     git show ":$b" > "$TMP/new_file" 2>/dev/null || stop_commit "can't read the staged $b"
     : > "$TMP/old_file"
     (( has_head )) && git show "HEAD:$a" > "$TMP/old_file" 2>/dev/null
-    find_any "$b" "$TMP/old_file" > "$TMP/old" || stop_commit "grep failed on $a at HEAD"
-    find_any "$b" "$TMP/new_file" > "$TMP/new_finds" || stop_commit "grep failed on the staged $b"
+    find_any "$b" "$TMP/old_file" > "$TMP/old" || stop_commit "grep failed on $a (see grep's message above)"
+    find_any "$b" "$TMP/new_file" > "$TMP/new_finds" || stop_commit "grep failed on $b (see grep's message above)"
     keep_new "$TMP/old" < "$TMP/new_finds" >> "$TMP/finds" || stop_commit "comparing with HEAD failed"
   done < "$TMP/staged"
   drop_allowed < "$TMP/finds" > "$TMP/new" || stop_commit "allow check failed"
@@ -385,7 +393,7 @@ mode_staged() {
   exit 1
 }
 
-scan_failed() { echo "data-guard.sh: the check itself failed (grep couldn't read a file), so nothing is reported clean." >&2; exit 2; }
+scan_failed() { echo "data-guard.sh: the check itself failed (see grep's message above), so nothing is reported clean." >&2; exit 2; }
 
 mode_scan() {
   local root
@@ -395,28 +403,39 @@ mode_scan() {
   [[ -n "$NAMES_FILE" ]] || echo "data-guard.sh: no $NAMES_REL, so names aren't being checked." >&2
   if [[ $# -gt 0 ]]; then
     : > "$TMP/files"
-    local arg
+    local arg rel n
     for arg in "$@"; do
-      if [[ -f "$arg" ]]; then printf '%s\0' "$arg" >> "$TMP/files"
-      elif [[ -d "$arg" ]]; then git ls-files -z -- "$arg" >> "$TMP/files" || { echo "data-guard.sh: git ls-files failed" >&2; exit 2; }
+      if [[ -f "$arg" ]]; then
+        rel=$(realpath -s --relative-to="$root" -- "$arg") || { echo "data-guard.sh: can't place $arg in the repo" >&2; exit 2; }
+        printf '%s\0' "$rel" >> "$TMP/files"
+      elif [[ -d "$arg" ]]; then
+        git ls-files -z --full-name -- "$arg" > "$TMP/dir" || { echo "data-guard.sh: git ls-files failed" >&2; exit 2; }
+        n=$(tr -cd '\0' < "$TMP/dir" | wc -c)
+        (( n > 0 )) || { echo "data-guard.sh: no tracked files in $arg, so nothing was checked" >&2; exit 2; }
+        cat "$TMP/dir" >> "$TMP/files"
       else echo "data-guard.sh: not found: $arg" >&2; exit 2; fi
     done
+    cd "$root" || exit 2
   else
     (cd "$root" && git ls-files -z) > "$TMP/files" || { echo "data-guard.sh: git ls-files failed" >&2; exit 2; }
     cd "$root" || exit 2
   fi
   : > "$TMP/all"
   # find_in in batches so a big repo doesn't overflow the argument list
-  local batch=() f
+  local batch=() f missing=0
   while IFS= read -r -d '' f; do
-    [[ -f "$f" ]] || continue
+    [[ -f "$f" ]] || { missing=$((missing + 1)); continue; }
     batch+=("$f")
     if (( ${#batch[@]} >= 400 )); then find_any - "${batch[@]}" >> "$TMP/all" || scan_failed; batch=(); fi
   done < "$TMP/files"
   if (( ${#batch[@]} )); then find_any - "${batch[@]}" >> "$TMP/all" || scan_failed; fi
   drop_allowed < "$TMP/all" > "$TMP/new" || exit 2
   local n; n=$(wc -l < "$TMP/new" | tr -d ' ')
-  if (( n == 0 )); then echo "data-guard.sh: no personal data found."; exit 0; fi
+  (( missing == 0 )) || echo "data-guard.sh: $missing tracked file(s) missing from the working tree, not checked." >&2
+  if (( n == 0 )); then
+    (( missing == 0 )) || exit 2
+    echo "data-guard.sh: no personal data found."; exit 0
+  fi
   local l k v
   while IFS=$'\t' read -r f l k v; do printf '%s\n' "$(describe "$f" "$l" "$k")"; done < "$TMP/new" | uniq
   echo "data-guard.sh: $n find(s)." >&2
@@ -430,9 +449,10 @@ mode_allow_entry() {
   rel="$(cd "$(dirname "$file")" && pwd)/$(basename "$file")"; rel="${rel#"$root"/}"
   load_names "$root"
   local f l k v
-  find_any "$rel" "$file" | while IFS=$'\t' read -r f l k v; do
+  find_any "$rel" "$file" > "$TMP/entry" || { echo "data-guard.sh: the check itself failed on $file" >&2; exit 2; }
+  while IFS=$'\t' read -r f l k v; do
     printf '# %s\n%s\t%s\t%s\tREASON?\n' "$(describe "$rel" "$l" "$k")" "$rel" "$k" "$(value_hash "$k" "$v")"
-  done
+  done < "$TMP/entry"
 }
 
 case "$MODE" in

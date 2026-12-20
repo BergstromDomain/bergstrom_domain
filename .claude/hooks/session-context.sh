@@ -79,8 +79,9 @@ if [[ ! -r "$NAMES_REL" ]]; then
   fi
 fi
 
-HOOKS_PATH=$(git config core.hooksPath 2>/dev/null || true)
-if [[ "${HOOKS_PATH%/}" != *.githooks ]]; then
+HOOKS_PATH=$(git config core.hooksPath 2>/dev/null || true); HOOKS_PATH="${HOOKS_PATH%/}"
+MAIN_TOP=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo .)")
+if [[ "$HOOKS_PATH" != .githooks && "$HOOKS_PATH" != "$TOP/.githooks" && "$HOOKS_PATH" != "$MAIN_TOP/.githooks" ]]; then
   NAMES_NOTE+=$'\n\n'"Git hooks (hook 8): core.hooksPath is not .githooks, so the pre-commit data check and the commit-message check don't run. Nik fixes it with: git config core.hooksPath .githooks"
 fi
 

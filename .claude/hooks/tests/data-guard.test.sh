@@ -308,5 +308,61 @@ rm "$d/docs/private/data-guard-names.txt"
 check "76. worktree: neither checkout has the list, so the warning shows" exit0 "0
 $(ctx "$WORK/wt")" "names aren't being checked"
 
+# ── Review round 2 (pr-test-analyzer) ───────────────────────────────────────────────────────
+d=$(new_repo u)
+late_nul() { yes 'plain text line of a long export' | head -c 300000; printf '\n\0\nowner: %s\n' "$REAL_MAIL"; }
+check "77. a NUL byte after 300 KB of short lines: the commit stops" exit1 \
+  "$(late_nul > "$d/spec/dump.sql"; git -C "$d" add -A; staged "$d")" "spec/dump.sql: binary file, not checked"
+git -C "$d" commit -q -m dump 2>/dev/null; git -C "$d" add -A; git -C "$d" -c core.hooksPath=/dev/null commit -q -m dump
+check "78. ...and scan reports it" exit1 "$(scan "$d")" "spec/dump.sql: binary file, not checked"
+check "79. UTF-16 text still holding a NUL character is reported, not skipped" exit1 \
+  "$(printf 'a\0b %s\n' "$REAL_MAIL" | iconv -f UTF-8 -t UTF-16 > "$d/spec/u16.csv"; git -C "$d" add -A; staged "$d")" "spec/u16.csv"
+git -C "$d" reset -q --hard
+ENTRY=$(printf 'a\0made-up\n' > "$d/spec/cv.docx"; cd "$d" && "$GUARD" allow-entry spec/cv.docx)
+printf '%s\n' "${ENTRY/REASON?/made-up CV for the export spec}" > "$d/.claude/hooks/data-guard-allow.txt"
+check "80. an allowed binary file passes while unchanged" exit0 "$(git -C "$d" add -A; staged "$d")"
+check "81. ...and stops the commit once its content changes" exit1 \
+  "$(printf 'a\0other content\n' > "$d/spec/cv.docx"; git -C "$d" add -A; staged "$d")" "spec/cv.docx: binary file, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/spec/cv.docx" "$d/.claude/hooks/data-guard-allow.txt"
+check "82. scan of a folder with no tracked files fails, not clean" exit2 "$(scan "$d" docs/private)" "no tracked files"
+ENTRY=$(printf 'x %s\n' "$REAL_MAIL2" > "$d/spec/al_spec.rb"; cd "$d" && "$GUARD" allow-entry spec/al_spec.rb)
+mkdir -p "$d/.claude/hooks"   # case 80's reset --hard removed the folder with the staged allow file
+printf '%s\n' "${ENTRY/REASON?/made-up}" > "$d/.claude/hooks/data-guard-allow.txt"
+git -C "$d" add spec/al_spec.rb; git -C "$d" -c core.hooksPath=/dev/null commit -q -m al
+check "83. scan with a ./ path honours the allow line" exit0 "$(scan "$d" ./spec/al_spec.rb)"
+check "84. scan from a subfolder honours the allow line" exit0 "$(scan "$d/spec" al_spec.rb)"
+git -C "$d" config core.hooksPath /somewhere/else/.githooks
+check "85. hooks path pointing at another folder's .githooks: session start warns" exit0 "0
+$(ctx "$d")" "pre-commit"
+git -C "$d" config --unset core.hooksPath
+check "86. hooks path unset: session start warns" exit0 "0
+$(ctx "$d")" "pre-commit"
+
+# ── Review round 2 (silent-failure-hunter) ──────────────────────────────────────────────────
+d=$(new_repo v)
+mv "$d/docs/private/data-guard-names.txt" "$d/docs/private/list.bak"; mkdir "$d/docs/private/data-guard-names.txt"
+check "87. a name list that is a folder stops the commit" exit1 \
+  "$(echo ok >> "$d/spec/a_spec.rb"; git -C "$d" add -A; staged "$d")" "can't be read"
+rmdir "$d/docs/private/data-guard-names.txt"; git -C "$d" reset -q --hard
+{ printf '\xef\xbb\xbf'; printf 'Zorblatt Industries\nQuexford\n'; } > "$d/docs/private/data-guard-names.txt"
+check "88. a byte-order mark doesn't hide the list's first name" deny \
+  "$(write_hook "$d/app.rb" "Zorblatt Industries")" "name from the private list"
+printf 'x %s\n' "$REAL_MAIL" > "$d/spec/gone_spec.rb"; git -C "$d" add -A; git -C "$d" -c core.hooksPath=/dev/null commit -q -m gone
+rm "$d/spec/gone_spec.rb"
+check "89. scan says when tracked files are missing and weren't checked" exit2 "$(scan "$d")" "not checked"
+git -C "$d" checkout -q -- spec/gone_spec.rb
+
+# A merge that commits by itself runs pre-merge-commit, which runs the same check.
+d=$(new_repo m); mkdir -p "$d/.githooks"
+cp "$REPO_ROOT/.githooks/pre-commit" "$REPO_ROOT/.githooks/pre-merge-commit" "$d/.githooks/"; cp "$GUARD" "$d/.claude/hooks/"
+git -C "$d" add -A; git -C "$d" -c core.hooksPath=/dev/null commit -q -m hooks
+git -C "$d" switch -q -c side; printf 'x %s\n' "$AU_MOBILE" > "$d/spec/side_spec.rb"
+git -C "$d" add -A; git -C "$d" -c core.hooksPath=/dev/null commit -q -m side
+git -C "$d" switch -q main; echo more >> "$d/spec/a_spec.rb"; git -C "$d" commit -q -am more
+git -C "$d" config core.hooksPath .githooks
+out=$(git -C "$d" merge -q --no-edit side 2>&1); code=$?
+check "90. a merge bringing in a new value is stopped" exit1 "$code
+$out" "spec/side_spec.rb:1: phone number"
+
 echo; echo "$PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]]
