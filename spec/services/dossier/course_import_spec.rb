@@ -63,6 +63,19 @@ RSpec.describe Dossier::CourseImport do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Refuses a providers list whose entry has no name, saving nothing" do
+      providers = [ { "name" => "Made-Up Academy", "description" => "An invented school." }, { "description" => "No name here." } ]
+
+      expect { import([ entry ], providers: providers) }
+        .to raise_error(described_class::Error, /course providers .* entry 2 has no name/)
+      expect([ Dossier::Organisation.count, Dossier::Credential.count ]).to eq([ 0, 0 ])
+    end
+
+    it "Refuses course providers that aren't a list" do
+      expect { import([], providers: { "Made-Up Academy" => "An invented school." }) }
+        .to raise_error(described_class::Error, /course providers must be a list/)
+    end
+
     it "Saves nothing when an entry is invalid, naming it" do
       expect { import([ entry(title: "Fine"), entry(title: "", folder: "Udemy/Broken") ]) }
         .to raise_error(described_class::Error, /Udemy\/Broken: Title can't be blank/)

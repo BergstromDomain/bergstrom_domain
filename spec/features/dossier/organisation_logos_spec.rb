@@ -117,10 +117,10 @@ RSpec.describe "Dossier Organisation logos", type: :feature do
       with_logo(qst)
       sign_in_as(adam)
       visit edit_dossier_organisation_path(qst)
-      fill_in "Abbreviation", with: "PT"
+      fill_in "Abbreviation", with: "ST"
       click_button "Update Organisation"
 
-      expect(qst.reload).to have_attributes(abbreviation: "PT")
+      expect(qst.reload).to have_attributes(abbreviation: "ST")
       expect(qst.logo).to be_attached
     end
   end

@@ -69,6 +69,7 @@ namespace :dossier do
               "(docs/private/seeds/course_providers.yml): copy it there, or give its path with PROVIDERS=<path>."
       end
       providers = YAML.safe_load_file(providers_path)
+      abort "Nothing applied. #{providers_path} holds no course providers." if providers.blank?
       manifest = args[:manifest].present? ? YAML.safe_load_file(args[:manifest]) : { "root" => Dir.pwd, "courses" => [] }
       report = Dossier::CourseImport.new(manifest, providers: providers, user: user).apply!(dry_run: dry_run)
       puts report.empty? ? "Nothing to change." : report

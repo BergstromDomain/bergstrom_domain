@@ -60,7 +60,7 @@ RSpec.describe Dossier::OrganisationLogos do
     end
 
     it "Ignores a trailing \"logo\", underscores, hyphens and spacing in the file name" do
-      pinnacle = create(:dossier_organisation, name: "PeakpointQM")
+      peakpoint = create(:dossier_organisation, name: "PeakpointQM")
       ember  = create(:dossier_organisation, name: "Ember Digital")
       logo("Peakpoint_QM_logo.jpeg")
       logo("Ember_Digital-Logo.png")
@@ -69,7 +69,7 @@ RSpec.describe Dossier::OrganisationLogos do
       expect(run).to eq([ "Attached: Ember_Digital-Logo.png → Ember Digital",
                           "Attached: Peakpoint_QM_logo.jpeg → PeakpointQM",
                           "Attached: QST logo.jpg → Queensland State Trustee" ])
-      expect([ pinnacle.reload.logo, ember.reload.logo, qst.reload.logo ]).to all(be_attached)
+      expect([ peakpoint.reload.logo, ember.reload.logo, qst.reload.logo ]).to all(be_attached)
     end
   end
 
