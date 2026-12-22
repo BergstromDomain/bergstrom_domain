@@ -126,6 +126,7 @@ From Gary Guest's side, once built:
 # DEVELOPMENT BLOCKS
 
 ## Block 1: Only active users can sign in
+**Done 2026-12-22 (PR #194).** Differences from the plan: on a public page the reason is shown with the signed-out page (flash.now); Action Cable got the same active check; Suspend is one transaction; rubyzip bumped to 3.9.0 in the same PR.
 * Status check in `SessionsController#create` with the per-state messages; `find_session_by_cookie` ignores non-active users; `suspend` deletes the user's sessions; self-suspend in Settings ends all of the user's sessions, not only the current one (Proposal, from the audit).
 * Specs: request + feature (Pat and Sue refused with their messages, wrong password unchanged, Uno allowed, Sue signed out on her next request after Sam suspends her).
 * Closes S5. Fixes the security gap on its own.
