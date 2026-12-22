@@ -49,6 +49,17 @@ RSpec.describe "User Actions", type: :feature do
       expect(active_user.reload.status).to eq("suspended")
     end
 
+    it "Ends all of the suspended user's sessions, on every device" do
+      2.times { |i| active_user.sessions.create!(user_agent: "Device #{i}", ip_address: "127.0.0.#{i + 2}") }
+      sign_in_as sam
+      visit system_admin_user_path(active_user)
+
+      click_button "Suspend"
+
+      expect(page).to have_css("[data-testid='flash-notice']", text: "has been suspended.")
+      expect(active_user.sessions.count).to eq(0)
+    end
+
     it "Sends a suspension email" do
       sign_in_as sam
       visit system_admin_user_path(active_user)
@@ -82,6 +93,18 @@ RSpec.describe "User Actions", type: :feature do
 
   # 2) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Leaves other users' sessions alone when one user is suspended" do
+      ulrika = create(:user, first_name: "Ulrika", last_name: "User")
+      ulrika.sessions.create!(user_agent: "Ulrika's device", ip_address: "127.0.0.9")
+      sign_in_as sam
+      visit system_admin_user_path(active_user)
+
+      click_button "Suspend"
+
+      expect(page).to have_css("[data-testid='flash-notice']", text: "has been suspended.")
+      expect(ulrika.sessions.count).to eq(1)
+    end
+
     it "Does not show a Suspend button for the signed-in system admin" do
       sign_in_as sam
       visit system_admin_user_path(sam)

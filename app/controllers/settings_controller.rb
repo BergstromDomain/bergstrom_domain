@@ -45,6 +45,7 @@ class SettingsController < ApplicationController
 
   def destroy
     Current.user.update_column(:status, "suspended")
+    Current.user.sessions.where.not(id: Current.session.id).destroy_all
     terminate_session
     redirect_to root_path, notice: "Your account has been suspended."
   end

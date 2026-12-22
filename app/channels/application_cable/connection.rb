@@ -8,9 +8,9 @@ module ApplicationCable
 
     private
       def set_current_user
-        if session = Session.find_by(id: cookies.signed[:session_id])
-          self.current_user = session.user
-        end
+        # Only an active user's session connects, as for the web pages (Authentication).
+        session = Session.find_by(id: cookies.signed[:session_id])
+        self.current_user = session.user if session&.user&.active?
       end
   end
 end

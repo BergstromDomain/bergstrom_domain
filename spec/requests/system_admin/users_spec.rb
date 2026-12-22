@@ -21,6 +21,24 @@ RSpec.describe "Users", type: :request do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Refuses Gary's POST to suspend, leaving the user active and signed in" do
+      active_user.sessions.create!(user_agent: "Their device", ip_address: "127.0.0.2")
+      post suspend_system_admin_user_path(active_user)
+      expect(response).to redirect_to(new_session_path)
+      expect(active_user.reload.status).to eq("active")
+      expect(active_user.sessions.count).to eq(1)
+    end
+
+    it "Refuses Adam Admin's POST to suspend, leaving the user active and signed in" do
+      adam = create(:user, :admin, first_name: "Adam", last_name: "Admin")
+      active_user.sessions.create!(user_agent: "Their device", ip_address: "127.0.0.2")
+      sign_in_as(adam)
+      post suspend_system_admin_user_path(active_user)
+      expect(response).to redirect_to(root_path)
+      expect(active_user.reload.status).to eq("active")
+      expect(active_user.sessions.count).to eq(1)
+    end
+
     it "Redirects a non-system-admin POST to approve" do
       post approve_system_admin_user_path(pat)
       expect(response).to redirect_to(new_session_path)

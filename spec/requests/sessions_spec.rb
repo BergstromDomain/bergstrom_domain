@@ -1,0 +1,132 @@
+# spec/requests/sessions_spec.rb
+require "rails_helper"
+
+# Sign-in respects User#status: only active users get a session (Sign-up Block 1).
+RSpec.describe "Sessions", type: :request do
+  let(:pat) { create(:user, first_name: "Pat", last_name: "Pending",   status: "pending") }
+  let(:sue) { create(:user, first_name: "Sue", last_name: "Suspended", status: "suspended") }
+  let(:uno) { create(:user, first_name: "Uno", last_name: "User") }
+
+  let(:pending_message)   { "Your sign up request is waiting for a system admin's approval." }
+  let(:suspended_message) { "Your account is suspended." }
+  let(:wrong_message)     { "Try another email address or password." }
+
+  def sign_in_with(user, password: "password123", email: user.email_address)
+    post session_path, params: { email_address: email, password: password }
+  end
+
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
+    it "Gives Uno a session and a session cookie" do
+      expect { sign_in_with(uno) }.to change(uno.sessions, :count).by(1)
+      expect(response).to redirect_to(root_url)
+      expect(cookies[:session_id]).to be_present
+    end
+  end
+
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
+    it "Refuses Pat with the pending message, creating no session and no cookie" do
+      pat
+      expect { sign_in_with(pat) }.not_to change(Session, :count)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:alert]).to eq(pending_message)
+      expect(cookies[:session_id]).to be_blank
+    end
+
+    it "Refuses Sue with the suspended message, creating no session and no cookie" do
+      sue
+      expect { sign_in_with(sue) }.not_to change(Session, :count)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:alert]).to eq(suspended_message)
+      expect(cookies[:session_id]).to be_blank
+    end
+
+    it "Gives Pat the ordinary message for a wrong password, not her status" do
+      pat
+      expect { sign_in_with(pat, password: "wrong-password") }.not_to change(Session, :count)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:alert]).to eq(wrong_message)
+    end
+
+    it "Gives Sue the ordinary message for a wrong password, not her status" do
+      sue
+      expect { sign_in_with(sue, password: "wrong-password") }.not_to change(Session, :count)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:alert]).to eq(wrong_message)
+    end
+  end
+
+  # 3) Alternative Paths ───────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Lets Pat sign in once she has been approved" do
+      pat.update!(status: "active")
+      expect { sign_in_with(pat) }.to change(pat.sessions, :count).by(1)
+      expect(response).to redirect_to(root_url)
+    end
+
+    it "Lets Sue sign in again once she has been reactivated" do
+      sue.update!(status: "active")
+      expect { sign_in_with(sue) }.to change(sue.sessions, :count).by(1)
+      expect(response).to redirect_to(root_url)
+    end
+
+    it "Lets Pat reset her password but still refuses her sign-in with the pending message" do
+      patch password_path(pat.password_reset_token),
+            params: { password: "new-password1", password_confirmation: "new-password1" }
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:notice]).to eq("Password has been reset.")
+
+      expect { sign_in_with(pat, password: "new-password1") }.not_to change(Session, :count)
+      expect(flash[:alert]).to eq(pending_message)
+    end
+
+    it "Doesn't send Pat on to the page she asked for before signing in" do
+      get settings_path
+      expect(response).to redirect_to(new_session_path)
+
+      sign_in_with(pat)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:alert]).to eq(pending_message)
+    end
+
+    # White-box: every app Start Page choice an active user can sign in to (Authentication#*_start_page_url).
+    {
+      %w[blog_posts filter_posts]         => ->(_user) { filter_blog_posts_url },
+      %w[blog_posts my_published_posts]   => ->(user) { filter_blog_posts_url(author_id: user.id, published: "published") },
+      %w[blog_posts my_unpublished_posts] => ->(user) { filter_blog_posts_url(author_id: user.id, published: "draft") },
+      %w[recipes food_types]              => ->(_user) { food_types_url },
+      %w[recipes languages]               => ->(_user) { languages_url },
+      %w[event_tracker events_by_day]     => ->(_user) { events_by_day_url },
+      %w[event_tracker events_by_week]    => ->(_user) { events_by_week_url },
+      %w[event_tracker events_by_month]   => ->(_user) { events_by_month_url },
+      %w[event_tracker event_types]       => ->(_user) { event_types_url }
+    }.each do |(app, start_page), expected_url|
+      it "Sends Uno to the #{app} '#{start_page}' Start Page after signing in" do
+        uno.update!(start_page: app)
+        uno.app_settings_for(app).update!(start_page: start_page)
+        sign_in_with(uno)
+        expect(response).to redirect_to(instance_exec(uno, &expected_url))
+      end
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    it "Refuses a suspended System Admin too: status beats role" do
+      # Sam SysAdmin after being suspended: the role doesn't get round the status check.
+      suspended_sam = create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin", status: "suspended")
+      expect { sign_in_with(suspended_sam) }.not_to change(Session, :count)
+      expect(flash[:alert]).to eq(suspended_message)
+      expect(response).to redirect_to(new_session_path)
+      expect(cookies[:session_id]).to be_blank
+    end
+
+    it "Refuses Sue with the suspended message when her email is typed in capitals" do
+      sign_in_with(sue, email: sue.email_address.upcase)
+      expect(flash[:alert]).to eq(suspended_message)
+      expect(response).to redirect_to(new_session_path)
+      expect(sue.sessions.count).to eq(0)
+    end
+  end
+end
