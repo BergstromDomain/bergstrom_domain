@@ -1,7 +1,7 @@
 # app/controllers/registrations_controller.rb
 class RegistrationsController < ApplicationController
   allow_unauthenticated_access
-  rate_limit to: 5, within: 1.hour, only: :create, with: -> { redirect_to sign_up_path, alert: "Try again later." }
+  rate_limit to: 5, within: 1.hour, only: :create, with: -> { redirect_to sign_up_path, alert: "Too many sign-ups from this network. Try again in an hour." }
 
   def new
     @user = User.new

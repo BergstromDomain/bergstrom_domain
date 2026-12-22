@@ -51,6 +51,15 @@ RSpec.describe "Registrations", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Refuses a sixth sign-up from the same network within an hour, saving nothing and sending nothing" do
+      # The test cache counts nothing, so the store reports the sixth attempt directly.
+      allow(RegistrationsController.cache_store).to receive(:increment).and_return(6)
+      expect { sign_up }.not_to have_enqueued_mail(UserMailer, :verify_email)
+      expect(response).to redirect_to(sign_up_path)
+      expect(flash[:alert]).to eq("Too many sign-ups from this network. Try again in an hour.")
+      expect(User.count).to eq(0)
+    end
+
     it "Sends no email when the address is already taken" do
       create(:user, email_address: "gary.guest@example.com")
       expect { sign_up }.not_to have_enqueued_mail(UserMailer, :verify_email)

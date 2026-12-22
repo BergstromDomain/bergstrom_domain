@@ -20,6 +20,8 @@ RSpec.describe "Email Verifications", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Your email address is verified.")
       expect(response.body).to include("A system admin will now review your request.")
+      expect(response.body).to include("verified-home-link")
+      expect(response.body).not_to include("verified-sign-in-link")
       expect(pat.reload).to be_email_verified
     end
   end
@@ -31,6 +33,7 @@ RSpec.describe "Email Verifications", type: :request do
       get verify_email_path(token: token.sub(/.\z/) { |c| c == "A" ? "B" : "A" })
       expect(response).to have_http_status(:not_found)
       expect(response.body).to include(invalid_message)
+      expect(response.body).to include("Ask a system admin for help")
       expect(pat.reload).not_to be_email_verified
     end
 
@@ -58,7 +61,7 @@ RSpec.describe "Email Verifications", type: :request do
     it "Verifies Uno, who is active, and offers Sign In" do
       get verify_link(uno)
       expect(response.body).to include("Your email address is verified.")
-      expect(response.body).to include(new_session_path)
+      expect(response.body).to include("verified-sign-in-link")
       expect(response.body).not_to include("A system admin will now review your request.")
       expect(uno.reload).to be_email_verified
     end
@@ -67,6 +70,7 @@ RSpec.describe "Email Verifications", type: :request do
       get verify_link(sue)
       expect(sue.reload).to be_email_verified
       expect(response.body).not_to include("A system admin will now review your request.")
+      expect(response.body).not_to include("verified-sign-in-link")
 
       post session_path, params: { email_address: sue.email_address, password: "password123" }
       expect(flash[:alert]).to eq("Your account is suspended.")

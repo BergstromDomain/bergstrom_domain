@@ -58,9 +58,10 @@ RSpec.describe UserMailer, type: :mailer do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
-    it "Sends the verification email from the no-reply address" do
+    it "Sends the approval and suspension emails from the no-reply address too" do
       uno = create(:user, first_name: "Uno", last_name: "User")
-      expect(UserMailer.verify_email(uno).from).to eq([ "no-reply@bergstromdomain.com" ])
+      expect(UserMailer.approved(uno).from).to eq([ "no-reply@bergstromdomain.com" ])
+      expect(UserMailer.suspended(uno).from).to eq([ "no-reply@bergstromdomain.com" ])
     end
   end
 

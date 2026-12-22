@@ -7,7 +7,7 @@
     <%= lucide_icon "mail-warning", size: 18, class: "show-panel--info__icon" %>
     <div>
       <p>This link is invalid or has expired.</p>
-      <p>Links in the verification email work for 24 hours, and only for the address they were sent to.</p>
+      <p>Links in the verification email work for <%= User::EMAIL_VERIFICATION_VALID_FOR.in_hours.to_i %> hours, and only for the address they were sent to. Ask a system admin for help.</p>
     </div>
   </div>
 
