@@ -1,5 +1,6 @@
 # spec/mailers/user_mailer_spec.rb
 require "rails_helper"
+require Rails.root.join("spec/mailers/previews/user_mailer_preview")
 
 RSpec.describe UserMailer, type: :mailer do
   # 1) Happy Path ─────────────────────────────────────────────────────────────
@@ -11,6 +12,64 @@ RSpec.describe UserMailer, type: :mailer do
       expect(mail.subject).to eq("Your registration request")
       expect(mail.html_part.body.to_s).to include("Hi Pat,")
       expect(mail.text_part.body.to_s).to include("Hi Pat,")
+    end
+
+    it "Writes the verification email to the new address, with a link that verifies it" do
+      pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending")
+      mail = UserMailer.verify_email(pat)
+
+      expect(mail.to).to eq([ pat.email_address ])
+      expect(mail.from).to eq([ "no-reply@bergstromdomain.com" ])
+      expect(mail.subject).to eq("Verify your email address")
+      [ mail.html_part.body.to_s, mail.text_part.body.to_s ].each do |body|
+        expect(body).to include("Hi Pat,")
+        expect(body).to include("24 hours")
+        token = body[%r{/verify_email/([^"\s<]+)}, 1]
+        expect(User.find_by_token_for(:email_verification, CGI.unescape(token))).to eq(pat)
+      end
+    end
+
+    it "Writes the approval email to the approved user" do
+      uno = create(:user, first_name: "Uno", last_name: "User")
+      mail = UserMailer.approved(uno)
+      expect(mail.to).to eq([ uno.email_address ])
+      expect(mail.subject).to eq("Your account has been approved")
+      expect(mail.text_part.body.to_s).to include("Hi Uno,")
+    end
+
+    it "Writes the suspension email to the suspended user" do
+      sue = create(:user, first_name: "Sue", last_name: "Suspended", status: "suspended")
+      mail = UserMailer.suspended(sue)
+      expect(mail.to).to eq([ sue.email_address ])
+      expect(mail.subject).to eq("Your account has been suspended")
+      expect(mail.text_part.body.to_s).to include("Hi Sue,")
+    end
+  end
+
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
+    it "Gives each user a different link" do
+      pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending")
+      uno = create(:user, first_name: "Uno", last_name: "User")
+      expect(UserMailer.verify_email(pat).text_part.body.to_s)
+        .not_to include(UserMailer.verify_email(uno).text_part.body.to_s[%r{/verify_email/\S+}])
+    end
+  end
+
+  # 3) Alternative Paths ───────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Sends the verification email from the no-reply address" do
+      uno = create(:user, first_name: "Uno", last_name: "User")
+      expect(UserMailer.verify_email(uno).from).to eq([ "no-reply@bergstromdomain.com" ])
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    it "Previews the verification email with a made-up example.com user, not a real one" do
+      mail = UserMailerPreview.new.verify_email
+      expect(mail.to).to eq([ "gary.guest@example.com" ])
+      expect(User.count).to eq(0)
     end
   end
 end

@@ -45,6 +45,23 @@ class User < ApplicationRecord
   validates :last_name,  presence: true
   validates :status,     presence: true
 
+  # ── Email verification ────────────────────────────────────────────────────
+  # The link in the verification email works for 24 hours, and only for the address it was sent to.
+  EMAIL_VERIFICATION_VALID_FOR = 24.hours
+
+  generates_token_for :email_verification, expires_in: EMAIL_VERIFICATION_VALID_FOR do
+    email_address
+  end
+
+  def email_verified?
+    email_verified_at.present?
+  end
+
+  # Keeps the first verification time when the link is used again.
+  def verify_email!
+    update!(email_verified_at: Time.current) unless email_verified?
+  end
+
   # ── Helper methods ───────────────────────────────────────────────────────────
   def can_export?
     content_creator? || admin? || system_admin?

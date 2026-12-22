@@ -1,6 +1,7 @@
 # app/controllers/registrations_controller.rb
 class RegistrationsController < ApplicationController
   allow_unauthenticated_access
+  rate_limit to: 5, within: 1.hour, only: :create, with: -> { redirect_to sign_up_path, alert: "Try again later." }
 
   def new
     @user = User.new
@@ -17,8 +18,9 @@ class RegistrationsController < ApplicationController
 
     if @user.save
       @user.profile_image.attach(params[:user][:profile_image])
-      # TODO: send verification email via UserMailer (Post #19)
-      redirect_to root_path, notice: "Your sign up request has been submitted."
+      UserMailer.verify_email(@user).deliver_later
+      redirect_to root_path,
+                  notice: "Your sign up request has been submitted. Check your inbox to verify your email address."
     else
       render :new, status: :unprocessable_entity
     end

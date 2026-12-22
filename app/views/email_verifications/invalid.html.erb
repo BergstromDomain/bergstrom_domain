@@ -1,0 +1,19 @@
+<div class="auth-layout">
+  <div class="page-header">
+    <h1 class="page-title">Verify Email</h1>
+  </div>
+
+  <div class="show-panel show-panel--info" data-testid="email-verification-invalid">
+    <%= lucide_icon "mail-warning", size: 18, class: "show-panel--info__icon" %>
+    <div>
+      <p>This link is invalid or has expired.</p>
+      <p>Links in the verification email work for 24 hours, and only for the address they were sent to.</p>
+    </div>
+  </div>
+
+  <div class="show-panel show-panel--actions" style="justify-content: flex-end;">
+    <%= link_to root_path, class: "btn btn-secondary", data: { testid: "verification-invalid-home-link" } do %>
+      <%= lucide_icon "house", size: 16 %> Home
+    <% end %>
+  </div>
+</div>
