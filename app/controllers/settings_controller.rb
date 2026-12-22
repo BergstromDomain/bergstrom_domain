@@ -14,11 +14,12 @@ class SettingsController < ApplicationController
 
   def update
     @user = Current.user
-    original_email = @user.email_address
+    @user.assign_attributes(settings_params)
+    # A new address isn't verified: clear the flag in the same save, so it can't stay set on its own.
+    @user.email_verified_at = nil if @user.email_address_changed?
 
-    if @user.update(settings_params)
-      if @user.email_address != original_email
-        @user.update_column(:email_verified_at, nil)
+    if @user.save
+      if @user.saved_change_to_email_address?
         UserMailer.verify_email(@user).deliver_later
         redirect_to settings_path,
                     notice: "Your details have been updated. Check your inbox to verify your new email address."

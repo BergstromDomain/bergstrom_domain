@@ -65,6 +65,12 @@ RSpec.describe "Email Verifications", type: :request do
       expect(flash[:alert]).to eq("Too many requests. Try again in 15 minutes.")
     end
 
+    it "Still opens the Resend page once the limit is reached" do
+      allow(EmailVerificationsController.cache_store).to receive(:increment).and_return(4)
+      get new_email_verification_path
+      expect(response).to have_http_status(:ok)
+    end
+
     it "Still sends the third resend within 15 minutes" do
       allow(EmailVerificationsController.cache_store).to receive(:increment).and_return(3)
       expect { resend_to(pat.email_address) }.to have_enqueued_mail(UserMailer, :verify_email).with(pat)
