@@ -38,8 +38,14 @@ Choose **Sign Up**. You'll be taken back to the home page with this message:
 
 ![Your sign up request has been submitted.](images/gary_sign_up_submitted.png)
 
+The message also asks you to check your inbox.
+
+## Step 5: Verify Your Email Address
+
+An email from no-reply@bergstromdomain.com arrives with a **Verify Email** link. Open it within 24 hours: the page that opens confirms your email address is verified. If the link has expired, ask a system admin for help.
+
 ## What Happens Next
 
-Your request is now **pending**. A system admin reviews each request, normally within 24 hours, and approves it. Until then, keep using the site as a guest.
+Your request is now **pending**. Once your email address is verified, a system admin reviews your request, normally within 24 hours, and approves it. Until then, keep using the site as a guest: signing in tells you your request is still waiting.
 
 > ![Gary](images/gary_guest_avatar.png) Once my request was approved, I could sign in with my email address and password, using **Sign In** in the top bar. Ulrika takes over in the next chapter and shows what you can do once you're in.
