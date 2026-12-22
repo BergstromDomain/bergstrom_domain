@@ -313,7 +313,7 @@ Proposals:
 - The token is `generates_token_for :email_verification, expires_in: 24.hours { email_address }`; the link stops working once the address changes.
 - The verify page is a result page (`auth-layout`, like Forgot Password), not a redirect: verified / already verified / invalid or expired (404 status). For a pending user it says a system admin will now review the request; for an active user it offers **Sign In**.
 - Sign-up's notice becomes "Your sign up request has been submitted. Check your inbox to verify your email address."
-- Rate limit on sign-up: 5 per hour per IP (`rate_limit`, like Passwords). Not testable: the test cache is a null store.
+- Rate limit on sign-up: 5 per hour per IP (`rate_limit`, like Passwords). Tested by stubbing the controller's cache store's `increment` (the test cache is a null store).
 - Development: `letter_opener_web` (development group only), inbox at `/letter_opener`; a mailer preview in `spec/mailers/previews/` building an unsaved example.com user.
 
 ### Persona × action matrix
@@ -361,7 +361,7 @@ Proposals:
 | E6 | Doesn't route `/letter_opener` outside development | — | test env | `recognize_path` | not routable | request · spec/requests/email_verifications_spec.rb |
 | E7 | Renders the mailer preview without touching real users | — | — | `UserMailerPreview.new.verify_email` | to an example.com address | mailer · spec/mailers/user_mailer_spec.rb |
 
-**Total: 5 Happy + 6 Negative + 4 Alternative + 7 Edge = 22 cases** (E4 covered by H4; the rate limit isn't testable).
+**Total: 5 Happy + 6 Negative + 4 Alternative + 7 Edge = 22 cases** (E4 covered by H4); plus the rate limit, tested after review (stubbed cache store). The model cases live in spec/models/user_email_verification_spec.rb, not user_spec.rb.
 
 ### White-box (Phase 2)
 | ID | Test | Persona | Expected | Level · file | Branch |
