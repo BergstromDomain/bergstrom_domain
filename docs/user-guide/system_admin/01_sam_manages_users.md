@@ -29,18 +29,20 @@ Open **User Management** and choose **Pending** to see the requests waiting for 
 
 ![User Management filtered to Pending: Gary Guest, gary@example.com, App user, Pending, registered 02 Nov 2026](images/sam_pending_users.png)
 
+When someone verifies their email address, every system admin gets an email saying their request is waiting, with a link to it. The envelope next to each email address shows whether it's verified.
+
 Choose **View** to open one. You'll see what they told you about themselves in **Message to Admin**.
 
 ![Gary's request: details, Message to Admin "Hi! Ulrika and Charlie told me about the site.", Change Role, and the Approve and Reject buttons](images/sam_gary_request.png)
 
-- **Approve** makes the account **Active**. They sign in with the email address and password they chose.
+- **Approve** makes the account **Active**. They sign in with the email address and password they chose. Until they've verified their email address, Approve is greyed out with "Email not verified yet" beside it.
 - **Reject** deletes the request permanently, after you confirm. They can sign up again later.
 
 ![Gary's details after approval: Status Active](images/sam_gary_approved.png)
 
 Everyone starts as a **User**, whatever they ask for. Change their role afterwards if they need more (see below).
 
-> **Pending:** the site doesn't send emails yet. Approving, rejecting and suspending are meant to email the person, so for now, tell them yourself. A pending account can't sign in until you approve it.
+Approving, rejecting and suspending each email the person. A pending account can't sign in until you approve it.
 
 ## Roles
 

@@ -1,0 +1,9 @@
+<% if user.email_verified? %>
+  <span class="email-verified" data-testid="user-email-verified-<%= user.id %>" title="Email verified">
+    <%= lucide_icon "mail-check", size: 16, "aria-label": "Email verified" %>
+  </span>
+<% else %>
+  <span class="email-unverified" data-testid="user-email-unverified-<%= user.id %>" title="Email not verified">
+    <%= lucide_icon "mail-warning", size: 16, "aria-label": "Email not verified" %>
+  </span>
+<% end %>

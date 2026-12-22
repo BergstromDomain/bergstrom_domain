@@ -12,6 +12,12 @@
 # Curtis Content Creator   — create(:user, :content_creator)    status: "active"      content_creator role
 # Adam Admin               — create(:user, :admin)              status: "active"      admin role
 # Sam SysAdmin             — create(:user, :system_admin)       status: "active"      system_admin role
+# Rita Root                — create(:user, :system_admin)       status: "active"      system_admin role
+# Dan Daemon               — create(:user, :system_admin)       status: "active"      system_admin role
+#
+# Rita and Dan are extra System Admins, used only when a case needs more than one (e.g. "every
+# System Admin is emailed"). Sam stands for the role everywhere else, so permission matrices keep
+# their ten columns.
 #
 # All factory users default to status: :active and password: "password123".
 # Gary Guest is the only visitor who is not signed in — just visit the path directly.

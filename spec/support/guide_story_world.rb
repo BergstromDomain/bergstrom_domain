@@ -40,7 +40,8 @@ module GuideStoryWorld
 
   # Gary's sign-up request (chapter 2), waiting for Sam to review it.
   def gary_signs_up
-    user = create(:user, first_name: "Gary", last_name: "Guest", status: :pending,
+    # By the time Sam reviews the request, Gary has verified his email (Sign-up Block 4: Approve needs it).
+    user = create(:user, first_name: "Gary", last_name: "Guest", status: :pending, email_verified_at: Time.current,
       email_address: "gary@example.com", message_to_admin: "Hi! Ulrika and Charlie told me about the site.")
     user.profile_image.attach(io: File.open(PORTRAITS["Gary"]), filename: PORTRAITS["Gary"].basename.to_s)
     user

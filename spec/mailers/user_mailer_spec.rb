@@ -44,6 +44,23 @@ RSpec.describe UserMailer, type: :mailer do
       expect(mail.subject).to eq("Your account has been suspended")
       expect(mail.text_part.body.to_s).to include("Hi Sue,")
     end
+
+    it "Writes the new-sign-up email to a System Admin, with the request and a link to it" do
+      sam = create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin")
+      pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending",
+                          message_to_admin: "Ulrika told me about the site.")
+      mail = UserMailer.new_sign_up(admin: sam, user: pat)
+
+      expect(mail.to).to eq([ sam.email_address ])
+      expect(mail.subject).to eq("A sign-up is waiting for approval")
+      [ mail.html_part.body.to_s, mail.text_part.body.to_s ].each do |body|
+        expect(body).to include("Hi Sam,")
+        expect(body).to include("Pat Pending")
+        expect(body).to include(pat.email_address)
+        expect(body).to include("Ulrika told me about the site.")
+        expect(body).to include("/system_admin/users/#{pat.id}")
+      end
+    end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
@@ -67,6 +84,23 @@ RSpec.describe UserMailer, type: :mailer do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Escapes HTML in Pat's Message to Admin" do
+      sam = create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin")
+      pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending",
+                          message_to_admin: "<script>alert(1)</script>")
+      html = UserMailer.new_sign_up(admin: sam, user: pat).html_part.body.to_s
+      expect(html).to include("&lt;script&gt;")
+      expect(html).not_to include("<script>")
+    end
+
+    it "Writes the new-sign-up email without a Message line when Pat left none" do
+      sam = create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin")
+      pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending", message_to_admin: nil)
+      mail = UserMailer.new_sign_up(admin: sam, user: pat)
+      expect(mail.text_part.body.to_s).not_to include("Message to Admin")
+      expect(mail.html_part.body.to_s).not_to include("Message to Admin")
+    end
+
     it "Previews the verification email with a made-up example.com user, not a real one" do
       mail = UserMailerPreview.new.verify_email
       expect(mail.to).to eq([ "gary.guest@example.com" ])

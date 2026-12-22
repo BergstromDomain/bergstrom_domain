@@ -62,6 +62,37 @@ RSpec.describe "User Detail", type: :feature do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Shows Approve disabled, with the reason beside it, while Pat's email isn't verified" do
+      sign_in_as sam
+      visit system_admin_user_path(pending_user)
+
+      expect(page).to have_button("Approve", disabled: true)
+      expect(page).to have_css("[data-testid='approve-disabled-reason']", text: "Email not verified yet")
+      expect(page).to have_button("Reject", disabled: false)
+    end
+
+    it "Enables Approve once Pat has verified her email" do
+      sign_in_as sam
+      visit system_admin_user_path(pending_user)
+      expect(page).to have_button("Approve", disabled: true)
+      pending_user.verify_email!
+
+      visit system_admin_user_path(pending_user)
+      expect(page).to have_button("Approve", disabled: false)
+      expect(page).not_to have_css("[data-testid='approve-disabled-reason']")
+    end
+
+    it "Shows whether the email is verified next to the address" do
+      pending_user.verify_email!
+      sign_in_as sam
+
+      visit system_admin_user_path(pending_user)
+      expect(page).to have_css("[data-testid='user-email-verified-#{pending_user.id}']")
+
+      visit system_admin_user_path(active_user)
+      expect(page).to have_css("[data-testid='user-email-unverified-#{active_user.id}']")
+    end
+
     it "Shows Approve and Reject buttons for a pending user" do
       sign_in_as sam
       visit system_admin_user_path(pending_user)

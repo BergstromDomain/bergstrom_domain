@@ -1,6 +1,6 @@
 # Persona portrait prompts
 
-The ten test personas' portraits (`Test_User_*.png` here), to be shown on the live site and in every
+The test personas' portraits (`Test_User_*.png` here), to be shown on the live site and in every
 screenshot taken for the documentation. The prompts were written in Claude on the web and the images
 generated in ChatGPT. The cropped portraits the User Guide uses are in
 `docs/user-guide/story/images/*_portrait.png` and `docs/user-guide/system_admin/images/`.
@@ -8,8 +8,10 @@ generated in ChatGPT. The cropped portraits the User Guide uses are in
 ## The request
 Create ChatGPT prompts to generate images for the test users.
 * Keep the same style and size for consistency, but make each image unique.
-* Male: Gary, Uno, Charlie, Curtis, Adam.
-* Female: Pat (Patricia), Sue, Ulrika, Chris (Christine), Sam (Samantha).
+* Male: Gary, Uno, Charlie, Curtis, Adam, Dan.
+* Female: Pat (Patricia), Sue, Ulrika, Chris (Christine), Sam (Samantha), Rita.
+* Rita Root and Dan Daemon were added on 2026-12-23 as two more System Admins (for cases that need
+  more than one).
 * The images are used in the test environment, and the personas appear in every screenshot captured
   for documentation, so they're seen often.
 
@@ -89,3 +91,18 @@ and open-collar light blue shirt with a plain lanyard, composed authoritative sm
 Background `#8FC9C7`.
 Subject: a woman in her mid 30s with a short dark undercut with purple-dyed tips, wearing a black
 t-shirt and a slim headset microphone, a keycard on a lanyard, focused knowing half-smile.
+
+## Rita Root
+Background `#8FC9C7`.
+Subject: a woman in her early 60s with a cropped silver pixie cut and reading glasses pushed up on her
+head, wearing a faded black crew-neck t-shirt under an unbuttoned worn denim overshirt, a single small
+keyboard-key pendant on a thin chain, a dry, amused, seen-it-all smirk, like someone who has fixed
+every outage twice.
+
+## Dan Daemon
+Background `#8FC9C7`.
+Subject: a man in his late 30s with tidy black hair tied in a short low bun and light stubble, wearing
+a dark grey quarter-zip fleece over a plain collared shirt, a small round enamel pin on the collar,
+calm unhurried closed-mouth smile and relaxed half-lidded eyes, like someone quietly keeping things
+running in the background.
+

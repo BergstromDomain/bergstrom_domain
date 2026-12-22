@@ -176,3 +176,8 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [ ] [3] spec/features/auth/resend_verification_spec.rb (as of 94d8cd2): only Happy Path and Alternative Paths; the refused and edge cases are request specs (the file says so). Fix: accept, or add a browser Negative Path (unknown address, same notice). (pr-test-analyzer)
 - [ ] [2] spec/requests/email_verifications_spec.rb, settings_spec.rb (as of 94d8cd2): the rate-limit specs stub the counter for any key, so they don't prove the count is per IP. Accepted, as in Block 2. (pr-test-analyzer)
 - [ ] LISTED (as of 94d8cd2): Gary and Pat/Sue have no refused specs on the Settings PATCH actions; already listed under feature/sign-up-active-only above. (persona-permission-auditor)
+
+## Review findings not fixed: feature/sign-up-admin-approval (2026-12-23)
+- [ ] MEDIUM app/controllers/email_verifications_controller.rb (as of 6925fb5): a new-sign-up email that fails to send shows only in Solid Queue's failed jobs; same as the verification email (listed under feature/sign-up-resend-verification). (silent-failure-hunter)
+- [ ] LISTED app/controllers/system_admin/users_controller.rb (as of 6925fb5): Sam can still suspend himself or change his own role through the controller, and `role` with an unknown value gives a 500; already in the plan's Deferred list. (persona-permission-auditor)
+- [ ] [2] spec/support/authentication_helpers.rb (as of 6925fb5): Dan Daemon is listed as active, but his only use so far makes him suspended for one case (the example says so). Accepted. (pr-test-analyzer)

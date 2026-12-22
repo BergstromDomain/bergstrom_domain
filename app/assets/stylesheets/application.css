@@ -2300,8 +2300,15 @@ textarea.form-control {
   vertical-align: middle;
 }
 
+/* System Admin › user page: why Approve is disabled, written beside the button */
+.approve-disabled-reason {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-right: var(--space-xs);
+}
+
 .email-unverified {
-  color: var(--color-error);
+  color: var(--color-warning);
   display: inline-flex;
   align-items: center;
   margin-left: var(--space-2xs);

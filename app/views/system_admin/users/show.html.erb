@@ -20,6 +20,7 @@
       <h3 class="show-meta-cell__label">Email Address</h3>
       <p class="show-meta-cell__value" data-testid="user-email">
         <%= @user.email_address %>
+        <%= render "email_state", user: @user %>
       </p>
     </div>
 
@@ -101,9 +102,13 @@
 
   <div class="action-group">
     <% if @user.pending? %>
+      <% unless @user.email_verified? %>
+        <span class="approve-disabled-reason" data-testid="approve-disabled-reason">Email not verified yet</span>
+      <% end %>
       <%= button_to approve_system_admin_user_path(@user),
             method: :post,
             class: "btn btn-primary-action",
+            disabled: !@user.email_verified?,
             data: { testid: "approve-button", turbo: false } do %>
         <%= lucide_icon "check-circle", size: 16 %>
         Approve

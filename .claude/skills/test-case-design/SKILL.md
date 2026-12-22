@@ -41,6 +41,8 @@ For every action, say what each persona gets. Fill in every cell, even "not reac
 | Adam Admin | admin | Sees everything, edits and deletes anyone's, manages reference data, restores |
 | Sam SysAdmin | system_admin | Everything Adam can do, plus User Management; bypasses AppPermission |
 
+Rita Root and Dan Daemon are extra System Admins. Use them only when a case needs more than one System Admin ("every System Admin is emailed", "a suspended System Admin is left out"); they don't get columns of their own in the matrix.
+
 Add **Pat Pending** and **Sue Suspended** only when the feature touches sign-in or account status.
 
 Expected outcomes are concrete: "sees the page", "redirected to sign in", "redirected with Not authorised.", "404", "link not shown", "button not shown", "record not in the list". "Fails" isn't an outcome.

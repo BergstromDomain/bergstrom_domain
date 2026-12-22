@@ -3,7 +3,8 @@ require "rails_helper"
 
 RSpec.describe "User Actions", type: :feature do
   let!(:sam)             { create(:user, :system_admin) }
-  let!(:pending_user)    { create(:user, first_name: "Pat",  status: "pending") }
+  # Pat has verified her email, so Approve is available (Sign-up Block 4).
+  let!(:pending_user)    { create(:user, first_name: "Pat",  status: "pending", email_verified_at: Time.current) }
   let!(:active_user)     { create(:user, first_name: "Alex", status: "active") }
   let!(:suspended_user)  { create(:user, first_name: "Sue",  status: "suspended") }
 

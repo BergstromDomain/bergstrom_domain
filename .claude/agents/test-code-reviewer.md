@@ -41,7 +41,9 @@ Know the repo's own defences before you flag anything (`spec/support/`):
   examples use truncation. `spec/features/database_isolation_spec.rb` guards this.
 - Personas in `spec/support/authentication_helpers.rb`: Gary Guest (signed out), Pat Pending, Sue
   Suspended, Uno User, Ulrika User (app_user), Charlie / Chris / Curtis Content Creator, Adam
-  Admin, Sam SysAdmin.
+  Admin, Sam SysAdmin, and the extra System Admins Rita Root and Dan Daemon (only where a case
+  needs more than one System Admin; a Rita or Dan given another status for one case, such as a
+  suspended Dan, is fine when the example says so).
 
 ## Checklist
 
