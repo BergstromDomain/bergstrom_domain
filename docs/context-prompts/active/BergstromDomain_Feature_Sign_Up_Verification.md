@@ -91,6 +91,7 @@ From Gary Guest's side, once built:
 | any signed-in page (resume session) | ✘ | ✘ | ✘ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | sign-in + status check | sign-in = a Session row exists (`authentication.rb:30-36`); no status check anywhere: Pat and Sue ✔ |
 | registrations#create (sign up) | ✔ | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | public, rate-limited | public (`registrations_controller.rb:3`), saves as pending (`:11`); a signed-in user can submit it too; no rate limit |
 | email_verifications#show (verify link) | ✔ with a valid token | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | public, token | new |
+| email_verifications#new (Resend page) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | public | new (Block 3) |
 | email_verifications#create (resend, Q-B2) | ✔ | ✔ | ✔ (Q-P1) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | public, rate-limited | new |
 | settings#resend_verification | ✘ | ✘ | ✘ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | sign-in | sign-in (`settings_controller.rb:4`); sends nothing (`:52-54`); spec checks the flash only (`show_settings_spec.rb:65`) |
 | passwords#create/update (reset) | ✔ | ✔ | ✔ (Q-P1) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | public, token | public + reset token; mails any status (`passwords_controller.rb:11-12`); update ends all sessions (`:23`) |
