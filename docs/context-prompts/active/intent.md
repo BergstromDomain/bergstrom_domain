@@ -1,31 +1,30 @@
-# Intent: Snag Block 6 (Claude Code, the ToDo files, the Description box)
+# Intent: Sign-up, Block 1 (only active users can sign in)
 
-* **Updated:** 2026-12-20
-* **Plan doc:** `docs/context-prompts/active/Snag_App.md` (TEST DESIGN, Block 6)
-* **Branch:** `feature/snag-claude-code-todos`. Home page Block 3 (the page itself) is next on the home page side.
+* **Updated:** 2026-12-22
+* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Feature_Sign_Up_Verification.md`
+* **Branch:** `feature/sign-up-active-only`. Blocks 2-5 (verification email, resend, admin approval, Postmark) follow, one PR each.
 
 ## Goal
-Claude Code reports snags from the terminal, today's ToDo items become snags, and the Description box is
-clearly a box to type in.
+Pending and suspended users can't sign in or keep using an open session; suspending a user ends all their sessions.
 
 ## Why now
-* Nik wants the site's ToDos and defects in Snag, with Claude Code adding to it directly (2026-12-19), and
-  found the Description box unclear in manual testing (2026-12-20).
+* Snag #1: must be done before publishing. Go-live item S5; today Pat and Sue reach everything Uno reaches.
 
 ## In scope
-* `snag:report` (Q-B4 Option A, Q-B5 Option A), `snag:import_todos` with a plan and an apply, the
-  Description box's stylesheet and border.
+* Status check in `SessionsController#create` with a message per state (only after the right password).
+* `find_session_by_cookie` ignores sessions of users who aren't active.
+* `SystemAdmin::UsersController#suspend` and self-suspend in Settings end all the user's sessions.
 
 ## Out of scope
-* Running the import on production (Nik's), ticking or removing ToDo lines (Q-B6 Option B: the files stay
-  the master copy until production), an API, ship-block writing findings into Snag (Phase 2).
+* The verification email, resend, Approve gating, admin notification, Postmark (Blocks 2-5).
+* Sam suspending himself via the controller, `#role` 500 (Deferred).
 
 ## Done when
-* The 20 cases in TEST DESIGN, Block 6 pass; all CI green.
-* After the merge: the import run on development through the data-import skill, with Nik's OK on its plan.
+* Pat refused with the pending message, Sue with the suspended message, wrong password unchanged, Uno and the rest sign in as today.
+* Sue signed out on her next request after Sam suspends her; self-suspend ends her other sessions.
+* All CI green.
 
 ## Constraints
-* **Permissions:** no web change; the tasks are operator tools (development by Claude, production by Nik).
-* **Data:** no migration (Source `todo_file` is a new string value); the import only adds snags, never
-  changes or deletes, and a second run adds nothing.
-* **Privacy:** Nik's email isn't typed or stored: the reporter is found as the first System Admin.
+* **Permissions:** PERMISSIONS matrix rows sessions#create and "any signed-in page" in the plan doc.
+* **Data:** no migration.
+* **Privacy:** persona addresses (example.com) only.
