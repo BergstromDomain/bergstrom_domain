@@ -32,13 +32,15 @@ module Authentication
   end
 
   # A session only works while its user is active: one belonging to a pending or suspended user
-  # is deleted, and the reason is kept for request_authentication's message.
+  # is deleted. The reason shows on this page if it renders (a public page), and
+  # request_authentication carries it to the sign-in page if it redirects.
   def find_session_by_cookie
     found = Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
     return found if found.nil? || found.user.active?
 
     @inactive_session_message = inactive_user_message(found.user)
-    found.destroy
+    flash.now[:alert] = @inactive_session_message
+    found.destroy!
     cookies.delete(:session_id)
     nil
   end

@@ -50,17 +50,19 @@ RSpec.describe "Authentication", type: :request do
       sign_in_as(sue)
       sue.update!(status: "suspended")
       get settings_path
+      expect(response).to redirect_to(new_session_path)
 
       sue.update!(status: "active")
       sign_in_as(sue)
       get settings_path
       expect(response).to have_http_status(:ok)
+      expect(response.body).to include("user-thumbnail-dropdown")
     end
   end
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Shows Sue a public page signed out once she is suspended, ending her session" do
+    it "Shows Sue a public page signed out once she is suspended, telling her why and ending her session" do
       sign_in_as(sue)
       sue.update!(status: "suspended")
 
@@ -68,8 +70,18 @@ RSpec.describe "Authentication", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Sign In")
       expect(response.body).not_to include("user-thumbnail-dropdown")
+      expect(response.body).to include("Your account is suspended.")
       expect(sue.sessions.count).to eq(0)
       expect(cookies[:session_id]).to be_blank
+    end
+
+    it "Doesn't carry the message on to Sue's next page" do
+      sign_in_as(sue)
+      sue.update!(status: "suspended")
+      get root_path
+
+      get root_path
+      expect(response.body).not_to include("Your account is suspended.")
     end
   end
 end

@@ -114,14 +114,18 @@ RSpec.describe "Sessions", type: :request do
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
     it "Refuses a suspended System Admin too: status beats role" do
+      # Sam SysAdmin after being suspended: the role doesn't get round the status check.
       suspended_sam = create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin", status: "suspended")
       expect { sign_in_with(suspended_sam) }.not_to change(Session, :count)
       expect(flash[:alert]).to eq(suspended_message)
+      expect(response).to redirect_to(new_session_path)
+      expect(cookies[:session_id]).to be_blank
     end
 
     it "Refuses Sue with the suspended message when her email is typed in capitals" do
       sign_in_with(sue, email: sue.email_address.upcase)
       expect(flash[:alert]).to eq(suspended_message)
+      expect(response).to redirect_to(new_session_path)
       expect(sue.sessions.count).to eq(0)
     end
   end

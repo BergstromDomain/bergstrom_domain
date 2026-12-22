@@ -28,4 +28,17 @@ RSpec.describe "Settings", type: :request do
       expect(uno.reload.status).to eq("active")
     end
   end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    it "Leaves Ulrika's session alone when Uno deletes his account" do
+      ulrika = create(:user, first_name: "Ulrika", last_name: "User")
+      ulrika.sessions.create!(user_agent: "Ulrika's device", ip_address: "127.0.0.9")
+      sign_in_as(uno)
+
+      delete settings_path
+      expect(uno.sessions.count).to eq(0)
+      expect(ulrika.sessions.count).to eq(1)
+    end
+  end
 end

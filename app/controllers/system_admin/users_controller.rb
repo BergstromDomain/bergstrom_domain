@@ -35,8 +35,10 @@ module SystemAdmin
 
     def suspend
       @user = User.find(params[:id])
-      @user.update!(status: :suspended)
-      @user.sessions.destroy_all
+      User.transaction do
+        @user.update!(status: :suspended)
+        @user.sessions.destroy_all
+      end
       UserMailer.suspended(@user).deliver_later
       redirect_to system_admin_user_path(@user), notice: "#{@user.first_name} #{@user.last_name} has been suspended."
     end
