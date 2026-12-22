@@ -140,6 +140,7 @@ From Gary Guest's side, once built:
 * Closes S6.
 
 ## Block 3: Resend and change of email
+**Done 2026-12-22 (PR #197).** Differences from the plan: a pending user who hasn't verified is told to verify first at sign-in (the verified ones keep "waiting for approval"); an email change clears the flag in the same save; the Resend page's link sits next to Forgot password? on Sign In.
 * `EmailVerificationsController#new/#create` (per Q-B2), linked from the sign-in refusal message and the invalid-link page; Settings **Verify Email** sends for real; changing email in Settings sends to the new address. Rate limits.
 
 ## Block 4: System Admin approval
