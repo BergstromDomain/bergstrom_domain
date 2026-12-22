@@ -97,7 +97,7 @@ Untick a box to hide that visibility. For example, tick only **Contacts** to see
 
 ### User Settings
 
-- **User Details:** your profile picture, your email address and changing your password.
+- **User Details:** your profile picture, your email address and changing your password. An envelope next to your email address shows whether it's verified; if it isn't, **Verify Email** sends you a new link. Changing your email address sends a link to the new address, so you can verify it.
 - **Preferences:** where you land after signing in, and which visibilities are ticked by default.
 
 ![Preferences: Start Page and the Default Visibility checkboxes](images/ulrika_preferences.png)

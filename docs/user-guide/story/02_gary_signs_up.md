@@ -42,10 +42,10 @@ The message also asks you to check your inbox.
 
 ## Step 5: Verify Your Email Address
 
-An email from no-reply@bergstromdomain.com arrives with a **Verify Email** link. Open it within 24 hours: the page that opens confirms your email address is verified. If the link has expired, ask a system admin for help.
+An email from no-reply@bergstromdomain.com arrives with a **Verify Email** link. Open it within 24 hours: the page that opens confirms your email address is verified. If the link has expired, choose **Resend verification email** on the Sign In page and enter your email address to get a new one.
 
 ## What Happens Next
 
-Your request is now **pending**. Once your email address is verified, a system admin reviews your request, normally within 24 hours, and approves it. Until then, keep using the site as a guest: signing in tells you your request is still waiting.
+Your request is now **pending**. Once your email address is verified, a system admin reviews your request, normally within 24 hours, and approves it. Until then, keep using the site as a guest: signing in tells you whether you still need to verify your email address or your request is waiting for approval.
 
 > ![Gary](images/gary_guest_avatar.png) Once my request was approved, I could sign in with my email address and password, using **Sign In** in the top bar. Ulrika takes over in the next chapter and shows what you can do once you're in.
