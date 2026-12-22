@@ -74,7 +74,7 @@ RSpec.describe "Comment Blog Post", type: :feature do
       sign_in_and_settle(reader)
       visit blog_post_path(post)
 
-      find("[data-testid='reply-link-#{thread.id}']").click
+      js_click("reply-link-#{thread.id}")
       set_trix("[data-testid='reply-toggle-#{thread.id}'] [data-testid='comment-body-field']", "A reply!")
 
       js_click("comment-submit-#{thread.id}")
