@@ -84,6 +84,15 @@ RSpec.describe UserMailer, type: :mailer do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Escapes HTML in Pat's Message to Admin" do
+      sam = create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin")
+      pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending",
+                          message_to_admin: "<script>alert(1)</script>")
+      html = UserMailer.new_sign_up(admin: sam, user: pat).html_part.body.to_s
+      expect(html).to include("&lt;script&gt;")
+      expect(html).not_to include("<script>")
+    end
+
     it "Writes the new-sign-up email without a Message line when Pat left none" do
       sam = create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin")
       pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending", message_to_admin: nil)

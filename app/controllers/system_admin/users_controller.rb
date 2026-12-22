@@ -16,6 +16,9 @@ module SystemAdmin
     # Only a user who has verified their email can be approved; the page shows Approve disabled until then.
     def approve
       @user = User.find(params[:id])
+      unless @user.pending?
+        redirect_to system_admin_user_path(@user), alert: "Only a pending sign-up request can be approved." and return
+      end
       unless @user.email_verified?
         redirect_to system_admin_user_path(@user),
           alert: "#{@user.first_name} #{@user.last_name}'s email address isn't verified yet, so the request can't be approved." and return
@@ -49,8 +52,13 @@ module SystemAdmin
       redirect_to system_admin_user_path(@user), notice: "#{@user.first_name} #{@user.last_name} has been suspended."
     end
 
+    # Only for suspended accounts: a pending one comes in through Approve, which needs a verified email.
     def reactivate
       @user = User.find(params[:id])
+      unless @user.suspended?
+        redirect_to system_admin_user_path(@user), alert: "Only a suspended account can be reactivated." and return
+      end
+
       @user.update!(status: :active)
       redirect_to system_admin_user_path(@user), notice: "#{@user.first_name} #{@user.last_name} has been reactivated."
     end

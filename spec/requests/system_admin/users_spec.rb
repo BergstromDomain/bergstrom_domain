@@ -68,7 +68,13 @@ RSpec.describe "Users", type: :request do
         expect(sue.reload).to be_suspended
       end
 
-      %w[list user\ page approve reject suspend reactivate role].each do |action|
+      ACTIONS = %w[list user\ page approve reject suspend reactivate role].freeze
+
+      it "Covers every User Management action in the table" do
+        expect(requests.keys).to eq(ACTIONS)
+      end
+
+      ACTIONS.each do |action|
         it "Sends Gary to sign in on #{action}, changing nothing" do
           expect { instance_exec(&requests.fetch(action)) }.not_to have_enqueued_mail(UserMailer)
           expect(response).to redirect_to(new_session_path)
@@ -90,8 +96,36 @@ RSpec.describe "Users", type: :request do
     end
   end
 
+  # 3) Alternative Paths ───────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Reactivates Sue Suspended, letting her sign in again" do
+      sue = create(:user, first_name: "Sue", last_name: "Suspended", status: "suspended")
+      sign_in_as(sam)
+      post reactivate_system_admin_user_path(sue)
+      expect(response).to redirect_to(system_admin_user_path(sue))
+      expect(sue.reload).to be_active
+    end
+  end
+
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Won't reactivate Pat, who is pending and unverified: Approve is the only way in" do
+      sign_in_as(sam)
+      post reactivate_system_admin_user_path(pat)
+      expect(response).to redirect_to(system_admin_user_path(pat))
+      expect(flash[:alert]).to eq("Only a suspended account can be reactivated.")
+      expect(pat.reload).to be_pending
+    end
+
+    it "Won't approve Sue Suspended, even with a verified email, and sends nothing" do
+      sue = create(:user, first_name: "Sue", last_name: "Suspended", status: "suspended", email_verified_at: Time.current)
+      sign_in_as(sam)
+      expect { post approve_system_admin_user_path(sue) }.not_to have_enqueued_mail(UserMailer, :approved)
+      expect(response).to redirect_to(system_admin_user_path(sue))
+      expect(flash[:alert]).to eq("Only a pending sign-up request can be approved.")
+      expect(sue.reload).to be_suspended
+    end
+
     it "Won't reject a pending user who has reported a snag: keeps them as they were and sends no email" do
       create(:snag, user: pat)
       sign_in_as(sam)

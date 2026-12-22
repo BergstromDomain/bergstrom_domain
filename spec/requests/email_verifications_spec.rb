@@ -174,10 +174,12 @@ RSpec.describe "Email Verifications", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Verifies Pat without error when the only System Admin is suspended" do
+    it "Verifies Pat without error when the only System Admin is suspended, and logs that nobody was told" do
       create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin", status: "suspended")
+      allow(Rails.logger).to receive(:warn)
       expect { get verify_link(pat) }.not_to have_enqueued_mail(UserMailer, :new_sign_up)
       expect(pat.reload).to be_email_verified
+      expect(Rails.logger).to have_received(:warn).with("new_sign_up: no active System Admin to tell about user #{pat.id}")
     end
 
     it "Matches the address in any case and with spaces" do

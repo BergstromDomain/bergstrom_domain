@@ -35,8 +35,12 @@ class EmailVerificationsController < ApplicationController
   def notify_system_admins
     return unless @user.pending?
 
-    User.system_admin.active.find_each do |admin|
-      UserMailer.new_sign_up(admin: admin, user: @user).deliver_later
+    admins = User.system_admin.active
+    if admins.none?
+      Rails.logger.warn("new_sign_up: no active System Admin to tell about user #{@user.id}")
+      return
     end
+
+    admins.find_each { |admin| UserMailer.new_sign_up(admin: admin, user: @user).deliver_later }
   end
 end
