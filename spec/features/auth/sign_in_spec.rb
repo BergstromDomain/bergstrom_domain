@@ -52,6 +52,23 @@ RSpec.describe "Sign In", type: :feature do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Refuses Pat Pending with the pending message and keeps her signed out" do
+      pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending")
+      sign_in_as(pat)
+      expect(page).to have_current_path(new_session_path)
+      expect(page).to have_css("[data-testid='flash-alert']",
+                               text: "Your sign up request is waiting for a system admin's approval.")
+      expect(page).not_to have_css("[data-testid='user-thumbnail-dropdown']")
+    end
+
+    it "Refuses Sue Suspended with the suspended message and keeps her signed out" do
+      sue = create(:user, first_name: "Sue", last_name: "Suspended", status: "suspended")
+      sign_in_as(sue)
+      expect(page).to have_current_path(new_session_path)
+      expect(page).to have_css("[data-testid='flash-alert']", text: "Your account is suspended.")
+      expect(page).not_to have_css("[data-testid='user-thumbnail-dropdown']")
+    end
+
     it "Stays on the sign-in page with an incorrect password" do
       visit new_session_path
       fill_in "Email address", with: "bergstrom@example.com"

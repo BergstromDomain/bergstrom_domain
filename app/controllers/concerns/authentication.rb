@@ -31,13 +31,31 @@ module Authentication
     Current.session ||= find_session_by_cookie
   end
 
+  # A session only works while its user is active: one belonging to a pending or suspended user
+  # is deleted, and the reason is kept for request_authentication's message.
   def find_session_by_cookie
-    Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+    found = Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+    return found if found.nil? || found.user.active?
+
+    @inactive_session_message = inactive_user_message(found.user)
+    found.destroy
+    cookies.delete(:session_id)
+    nil
   end
 
   def request_authentication
     session[:return_to_after_authenticating] = request.url
+    flash[:alert] = @inactive_session_message if @inactive_session_message
     redirect_to new_session_path
+  end
+
+  # Why a user who isn't active can't sign in. Shown only after the right password.
+  def inactive_user_message(user)
+    if user.suspended?
+      "Your account is suspended."
+    else
+      "Your sign up request is waiting for a system admin's approval."
+    end
   end
 
   def after_authentication_url
