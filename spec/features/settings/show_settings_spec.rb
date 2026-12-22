@@ -198,6 +198,14 @@ RSpec.describe "Show Settings", type: :feature do
   end
 
   describe "Alternative Paths" do
+    it "Shows the 'Verified Email' icon once Uno has used the link in his verification email" do
+      visit verify_email_path(token: uno.generate_token_for(:email_verification))
+      sign_in_as(uno)
+      visit settings_path
+      expect(page).to have_selector("[data-testid='settings-email-verified']")
+      expect(page).not_to have_selector("[data-testid='settings-verify-email-button']")
+    end
+
     it "Renders the 'User Settings' page for 'Sam SysAdmin'" do
       sam = create(:user,
         role:          :system_admin,

@@ -2,8 +2,38 @@
 require "rails_helper"
 
 RSpec.describe "Sign Up", type: :feature do
+  include ActiveJob::TestHelper
+
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Signs up, verifies the email from its link, and waits for approval before signing in" do
+      visit sign_up_path
+      attach_file "profile-image-input", Rails.root.join("spec/fixtures/files/test_image.jpg")
+      fill_in "First name",            with: "Gary"
+      fill_in "Last name",             with: "Guest"
+      fill_in "Email address",         with: "Gary.Guest@example.com"
+      fill_in "Password",              with: "password123"
+      fill_in "Password confirmation", with: "password123"
+      ActionMailer::Base.deliveries.clear
+      perform_enqueued_jobs { click_button "Sign Up" }
+      expect(page).to have_css("[data-testid='flash-notice']", text: "Check your inbox to verify your email address.")
+
+      expect(ActionMailer::Base.deliveries.size).to eq(1)
+      email = ActionMailer::Base.deliveries.last
+      expect(email.to).to eq([ "gary.guest@example.com" ])
+      link = email.text_part.body.to_s[%r{http\S+/verify_email/\S+}]
+      visit URI.parse(link).request_uri
+      expect(page).to have_content("Your email address is verified.")
+      expect(User.find_by(email_address: "gary.guest@example.com")).to be_email_verified
+
+      visit new_session_path
+      fill_in "Email address", with: "gary.guest@example.com"
+      fill_in "Password",      with: "password123"
+      click_button "Sign In"
+      expect(page).to have_css("[data-testid='flash-alert']",
+                               text: "Your sign up request is waiting for a system admin's approval.")
+    end
+
     it "Renders the info panel" do
       visit sign_up_path
       expect(page).to have_selector("[data-testid='sign-up-info']")

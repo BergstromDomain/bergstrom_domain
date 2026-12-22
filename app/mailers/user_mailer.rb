@@ -1,5 +1,13 @@
 # app/mailers/user_mailer.rb
 class UserMailer < ApplicationMailer
+  # Sent on sign-up. The token is made when the email is written, so it is valid for 24 hours from then.
+  def verify_email(user)
+    @user  = user
+    @url   = verify_email_url(token: user.generate_token_for(:email_verification))
+    @hours = User::EMAIL_VERIFICATION_VALID_FOR.in_hours.to_i
+    mail subject: "Verify your email address", to: user.email_address
+  end
+
   def approved(user)
     @user = user
     mail subject: "Your account has been approved", to: user.email_address

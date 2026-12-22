@@ -6,6 +6,8 @@ Rails.application.routes.draw do
     patch :toggle_section
   end
   resources :passwords, param: :token
+  get "verify_email/:token", to: "email_verifications#show", as: :verify_email
+  mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
   resources :people do
     member do
       post   :mute
