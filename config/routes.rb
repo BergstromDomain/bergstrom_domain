@@ -7,6 +7,7 @@ Rails.application.routes.draw do
   end
   resources :passwords, param: :token
   get "verify_email/:token", to: "email_verifications#show", as: :verify_email
+  resource :email_verification, only: %i[new create]
   mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
   resources :people do
     member do

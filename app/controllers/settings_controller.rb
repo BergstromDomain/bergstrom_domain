@@ -2,6 +2,8 @@ class SettingsController < ApplicationController
   include Navigable
 
   before_action :require_authentication
+  rate_limit to: 3, within: 15.minutes, only: :resend_verification,
+             with: -> { redirect_to settings_path, alert: "Too many requests. Try again in 15 minutes." }
 
   def show
   end
@@ -17,8 +19,12 @@ class SettingsController < ApplicationController
     if @user.update(settings_params)
       if @user.email_address != original_email
         @user.update_column(:email_verified_at, nil)
+        UserMailer.verify_email(@user).deliver_later
+        redirect_to settings_path,
+                    notice: "Your details have been updated. Check your inbox to verify your new email address."
+      else
+        redirect_to settings_path, notice: "Your details have been updated."
       end
-      redirect_to settings_path, notice: "Your details have been updated."
     else
       render :edit, status: :unprocessable_entity
     end
@@ -51,7 +57,12 @@ class SettingsController < ApplicationController
   end
 
   def resend_verification
-    redirect_to settings_path, notice: "Verification email sent."
+    if Current.user.email_verified?
+      redirect_to settings_path, notice: "Your email address is already verified."
+    else
+      UserMailer.verify_email(Current.user).deliver_later
+      redirect_to settings_path, notice: "Verification email sent to #{Current.user.email_address}."
+    end
   end
 
   def preferences

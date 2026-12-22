@@ -2177,6 +2177,10 @@ textarea.form-control {
 .form-field--link {
   margin-top: var(--space-sm);
   font-size: var(--font-size-sm);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm);
 }
 
 .form-field input[type="email"],

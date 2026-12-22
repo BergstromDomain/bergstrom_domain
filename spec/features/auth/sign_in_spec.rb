@@ -34,6 +34,11 @@ RSpec.describe "Sign In", type: :feature do
       expect(page).to have_field("Password")
     end
 
+    it "Renders the 'Resend verification email' link" do
+      visit new_session_path
+      expect(page).to have_link("Resend verification email", href: new_email_verification_path)
+    end
+
     it "Renders the 'Forgot password?' link" do
       visit new_session_path
       expect(page).to have_link("Forgot password?", href: new_password_path)
@@ -57,7 +62,7 @@ RSpec.describe "Sign In", type: :feature do
       sign_in_as(pat)
       expect(page).to have_current_path(new_session_path)
       expect(page).to have_css("[data-testid='flash-alert']",
-                               text: "Your sign up request is waiting for a system admin's approval.")
+                               text: "Please verify your email address first.")
       expect(page).not_to have_css("[data-testid='user-thumbnail-dropdown']")
     end
 

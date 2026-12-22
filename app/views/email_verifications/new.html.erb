@@ -1,0 +1,38 @@
+<div class="auth-layout">
+  <div class="page-header">
+    <h1 class="page-title">Resend Verification Email</h1>
+  </div>
+
+  <%= form_with url: email_verification_path do |form| %>
+    <div class="show-panel" data-testid="resend-verification-panel">
+      <div class="form-field">
+        <label class="sr-only" for="email_address">Email address</label>
+        <h3 class="show-meta-cell__label">Email address</h3>
+        <%= form.email_field :email_address,
+              id: "email_address",
+              required: true,
+              autofocus: true,
+              autocomplete: "email",
+              placeholder: "you@example.com",
+              data: { testid: "email-field" } %>
+      </div>
+
+      <p class="form-helper-text" data-testid="resend-helper-text">
+        Enter the email address you signed up with and we'll send you a new link to verify it.
+      </p>
+    </div>
+
+    <div class="show-panel show-panel--actions" style="justify-content: space-between;">
+      <%= link_to new_session_path,
+            class: "btn btn-secondary",
+            data: { testid: "cancel-link" } do %>
+        <%= lucide_icon("circle-x", size: 16) %> Cancel
+      <% end %>
+
+      <button type="submit" class="btn btn-primary-action" data-testid="send-verification-button">
+        <%= lucide_icon "mail", size: 18 %>
+        Send Verification Email
+      </button>
+    </div>
+  <% end %>
+</div>
