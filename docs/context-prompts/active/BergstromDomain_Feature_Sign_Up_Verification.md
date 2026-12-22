@@ -454,3 +454,64 @@ Not covered: `settings#update_preferences`'s else branch (`settings_controller.r
 ### Assumptions and open questions
 - The proposals above (page names, messages, rate limits, the new verify-first message).
 - E4 assumes `normalizes` makes the capitalised address equal, so nothing changes.
+
+## Block 4: System Admin approval
+
+### Scope
+Resources: User (status, `email_verified_at`), the new-sign-up email to System Admins. Actions: List and Show in User Management (verified state shown), Approve (only verified users), the notification when a pending user verifies, plus refused-case specs for every `system_admin/users` action. Fixes Snag #33. Not applicable: Create / Edit / Delete of a record (none new); Postmark (Block 5).
+
+Proposals:
+- User Management list and user page: an envelope next to the email, the same icons as Settings (`mail-check` "Email verified" / `mail-warning` "Email not verified").
+- User page, pending and not verified: **Approve** is shown disabled with "Email not verified yet" written beside it (not only a tooltip); **Reject** still works.
+- `approve` refuses an unverified user on the server too: back to their page with the alert "<Name>'s email address isn't verified yet, so the request can't be approved." and nothing changes, no email.
+- The email: `UserMailer#new_sign_up(admin:, user:)`, one per active System Admin (`User.system_admin.active`), subject "A sign-up is waiting for approval", with the name, the email address, the Message to Admin and a link to the user's page in User Management. Sent when a **pending** user verifies for the first time (Q-B1 Option A); not on a second click, not for active or suspended users.
+- Snag #33: `.email-unverified` uses `--color-warning` (defined in both themes) instead of the undefined `--color-error`; a theme spec fails if a stylesheet uses a variable no one defines (the carousel's `--ring-angle` / `--ring-radius`, set by JavaScript, are allowed).
+- User Guide "Sam manages users": the envelope, the disabled Approve, the email; the "site doesn't send emails yet" note goes.
+
+### Persona × action matrix
+| Action | Gary | Pat/Sue (can't sign in) | Uno/Ulrika | Charlie/Chris/Curtis | Adam | Sam |
+|---|---|---|---|---|---|---|
+| User Management list / user page | sign-in redirect | sign-in redirect | refused → home, "not authorised" | same | same | ✔ with the envelope |
+| Approve, verified pending user | sign-in redirect | — | refused | refused | refused | ✔ |
+| Approve, unverified pending user | sign-in redirect | — | refused | refused | refused | ✘ disabled button; server refuses with the alert |
+| Reject / Suspend / Reactivate / Change Role | sign-in redirect | — | refused | refused | refused | ✔ (as today) |
+| New-sign-up email | — | — | — | — | — | ✔ received (every active System Admin) |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Approves a pending user whose email is verified | Sam | Pat verified | Approve | active; approved email; notice | feature · spec/features/system_admin/user_actions_spec.rb (existing example gets a verified Pat) |
+| H2 | Emails Sam when Pat verifies her email | Sam, Pat | — | GET Pat's verify link | `new_sign_up` enqueued for Sam about Pat | request · spec/requests/email_verifications_spec.rb |
+| H3 | Writes the new-sign-up email with the name, address, message and a link to the user's page | Sam, Pat | Pat with a Message to Admin | `UserMailer.new_sign_up` | to Sam; subject; both parts carry the name, address, message and `system_admin_user_url(pat)` | mailer · spec/mailers/user_mailer_spec.rb |
+| H4 | Shows the verified envelope on the list and the user page | Sam | Pat verified, Uno not | visit list and Pat's page | `user-email-verified-<id>` for Pat, `user-email-unverified-<id>` for Uno | feature · spec/features/system_admin/user_list_spec.rb, user_detail_spec.rb |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Shows Approve disabled, with the reason, for an unverified pending user | Sam | Pat not verified | visit Pat's page | Approve button disabled; "Email not verified yet" visible; Reject enabled | feature · spec/features/system_admin/user_detail_spec.rb |
+| N2 | Refuses to approve an unverified user on the server | Sam | Pat not verified | POST approve | redirected to Pat's page with the alert; still pending; no approved email | request · spec/requests/system_admin/users_spec.rb |
+| N3 | Refuses every User Management action to Uno, Charlie and Adam | Uno, Charlie, Adam | Pat pending verified, Ulrika active, Sue suspended | index, show, approve, reject, suspend, reactivate, role | redirected home with "not authorised"; no status, role or record change | request · spec/requests/system_admin/users_spec.rb (one example per persona × action) |
+| N4 | Refuses every User Management action to Gary | Gary | same | same | sign-in redirect; nothing changes | request · spec/requests/system_admin/users_spec.rb |
+| N5 | Doesn't email anyone when Pat clicks her link a second time | Sam, Pat | Pat already verified | GET link again | no `new_sign_up` | request · spec/requests/email_verifications_spec.rb |
+| N6 | Doesn't email System Admins when an active or suspended user verifies | Sam, Uno, Sue | — | GET their links | no `new_sign_up` | request · spec/requests/email_verifications_spec.rb |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Emails every active System Admin, one email each | Sam + a second System Admin | — | Pat verifies | two `new_sign_up` emails, one per admin | request · spec/requests/email_verifications_spec.rb |
+| A2 | Leaves out a suspended System Admin | Sam + a suspended System Admin | — | Pat verifies | one email, to Sam | request · spec/requests/email_verifications_spec.rb |
+| A3 | Enables Approve once Pat verifies | Sam | Pat verifies while Sam looks | reload Pat's page | Approve enabled | feature · spec/features/system_admin/user_detail_spec.rb |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Verifies Pat without error when there is no active System Admin | Pat | no System Admin | GET link | verified; no email | request · spec/requests/email_verifications_spec.rb |
+| E2 | Writes the new-sign-up email when Pat left no message | Sam, Pat | no Message to Admin | `new_sign_up` | no empty "Message" line | mailer · spec/mailers/user_mailer_spec.rb |
+| E3 | Uses no stylesheet variable that nothing defines (Snag #33) | — | — | scan application.css | every `var(--x)` defined, apart from the carousel's two runtime variables | spec/assets/theme_tokens_spec.rb |
+| E4 | Gives the not-verified envelope a defined colour | — | — | read `.email-unverified` | uses `--color-warning` | covered by E3 |
+
+**Total: 4 Happy + 6 Negative + 3 Alternative + 4 Edge = 17 cases** (N3/N4 expand to one example per persona × action; E4 covered by E3). Specs whose setup changes on purpose: the existing Approve examples in user_actions_spec.rb need a verified pending user.
+
+### Assumptions and open questions
+- The proposals above (icons, disabled button with visible reason, the alert, the email's contents, `--color-warning`).
+- The new-sign-up email goes with `deliver_later` from the verify page, like the verification email.

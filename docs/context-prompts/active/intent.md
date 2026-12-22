@@ -1,25 +1,25 @@
-# Intent: Sign-up, Block 3 (resend and change of email)
+# Intent: Sign-up, Block 4 (System Admin approval)
 
 * **Updated:** 2026-12-22
 * **Plan doc:** `docs/context-prompts/active/BergstromDomain_Feature_Sign_Up_Verification.md`
-* **Branch:** `feature/sign-up-resend-verification`. Blocks 1-2 merged (PRs #194, #196); Blocks 4-5 (admin approval, Postmark) follow.
+* **Branch:** `feature/sign-up-admin-approval`. Blocks 1-3 merged (PRs #194, #196, #197); Block 5 (Postmark, go-live) follows.
 
 ## Goal
-A user can get a new verification email (from a public page or Settings), and a changed email address gets verified.
+System Admins only approve users who have verified their email, can see who has, and are emailed when a sign-up is waiting.
 
 ## Why now
-* Without it an expired link is a dead end (sign-up again fails: the address is taken), and the Settings button is a stub.
+* Nik's decision (2026-12-22): Approve disabled until verified; every System Admin told when someone verifies.
 
 ## In scope
-* Public Resend Verification Email page (neutral answer, rate-limited), linked from Sign In and the expired-link page; the verify-first sign-in message for unverified pending users; Settings Verify Email really sends; an email change sends to the new address; User Guide Chapters 2-3.
+* The envelope in User Management (list and page), disabled Approve with its reason, the server refusal, `UserMailer#new_sign_up` to every active System Admin, refused-case specs for all `system_admin/users` actions, Snag #33 and a guard spec for undefined CSS variables, User Guide "Sam manages users".
 
 ## Out of scope
-* Approve gating and the System Admin email (Block 4), Postmark (Block 5), notifying the old address (Deferred).
+* Postmark and production mail settings (Block 5); Sam suspending himself or changing his own role through the controller (Deferred).
 
 ## Done when
-* The Block 3 cases in TEST DESIGN pass; all CI green; Nik clicks through resend and an email change in `bin/dev` with letter_opener.
+* The Block 4 cases in TEST DESIGN pass; all CI green; Nik checks User Management and the email in letter_opener.
 
 ## Constraints
-* **Permissions:** the Resend page is public and never says whether an account exists; Settings actions need sign-in.
+* **Permissions:** User Management stays System Admin only (`require_system_admin!`); the refused specs prove it per persona.
 * **Data:** no migration.
-* **Privacy:** example.com addresses only.
+* **Privacy:** example.com addresses only; the email shows the user's own Message to Admin to System Admins only.
