@@ -132,6 +132,7 @@ From Gary Guest's side, once built:
 * Closes S5. Fixes the security gap on its own.
 
 ## Block 2: Verification email on sign-up (first usable version)
+**Done 2026-12-22 (PR #196).** Differences from the plan: the no-reply sender moved here from Block 5; the rate limit is tested by stubbing the cache store; the expired-link page says to ask a system admin until Block 3's resend page exists; User Guide Chapter 2's text updated (screenshots stay in Block 5).
 * `generates_token_for`, `User#verified?`/`verify_email!`, `UserMailer#verify_email` (HTML + text), `EmailVerificationsController#show`, sending from `RegistrationsController#create`, sign-up rate limit.
 * `letter_opener_web` in development plus a mailer preview, so the flow can be clicked through in `bin/dev`.
 * Specs: model (token valid / expired via `travel` / after email change / tampered), mailer, request (`have_enqueued_mail`), feature (Gary signs up → `perform_enqueued_jobs` → link from `ActionMailer::Base.deliveries.last` → verified → still refused at sign-in).
