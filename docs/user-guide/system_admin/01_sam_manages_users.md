@@ -40,7 +40,7 @@ Choose **View** to open one. You'll see what they told you about themselves in *
 
 Everyone starts as a **User**, whatever they ask for. Change their role afterwards if they need more (see below).
 
-> **Pending:** the site doesn't send emails yet. Approving, rejecting and suspending are meant to email the person, so for now, tell them yourself. A pending account can also already sign in before it's approved; until that's fixed, approve or reject requests promptly.
+> **Pending:** the site doesn't send emails yet. Approving, rejecting and suspending are meant to email the person, so for now, tell them yourself. A pending account can't sign in until you approve it.
 
 ## Roles
 
@@ -65,7 +65,7 @@ Be careful with your own role: nothing stops you changing it, and once you're no
 
 Suspending doesn't delete anything: their posts, recipes and comments stay as they are.
 
-> **Pending:** a suspended account can still sign in. Until that's fixed, suspending only changes the account's status.
+A suspended person is signed out straight away, on every device, and can't sign in again until you reactivate them.
 
 ## Restoring Data
 
