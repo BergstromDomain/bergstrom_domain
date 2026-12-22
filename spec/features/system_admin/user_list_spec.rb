@@ -15,6 +15,15 @@ RSpec.describe "User List", type: :feature do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Shows on each row whether the email is verified" do
+      pending_user.verify_email!
+      sign_in_as sam
+      visit system_admin_users_path
+
+      expect(page).to have_css("[data-testid='user-email-verified-#{pending_user.id}']")
+      expect(page).to have_css("[data-testid='user-email-unverified-#{uno.id}']")
+    end
+
     it "Shows the user list page" do
       sign_in_as sam
       visit system_admin_users_path

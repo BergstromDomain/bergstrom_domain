@@ -26,5 +26,17 @@ class EmailVerificationsController < ApplicationController
 
     @already_verified = @user.email_verified?
     @user.verify_email!
+    notify_system_admins unless @already_verified
+  end
+
+  private
+
+  # A pending request can be approved once the email is verified, so every active System Admin is told then.
+  def notify_system_admins
+    return unless @user.pending?
+
+    User.system_admin.active.find_each do |admin|
+      UserMailer.new_sign_up(admin: admin, user: @user).deliver_later
+    end
   end
 end

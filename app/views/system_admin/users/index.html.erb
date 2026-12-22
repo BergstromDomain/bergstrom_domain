@@ -37,7 +37,7 @@
         <% @users.each do |user| %>
           <tr data-testid="user-row-<%= user.id %>">
             <td><%= "#{user.first_name} #{user.last_name}" %></td>
-            <td><%= user.email_address %></td>
+            <td><%= user.email_address %> <%= render "email_state", user: user %></td>
             <td><%= user.role.humanize %></td>
             <td>
               <span class="badge badge--<%= user.status %>" data-testid="user-status-<%= user.id %>">

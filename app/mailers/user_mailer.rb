@@ -8,6 +8,14 @@ class UserMailer < ApplicationMailer
     mail subject: "Verify your email address", to: user.email_address
   end
 
+  # To one System Admin, when a pending user has verified their email and can be approved.
+  def new_sign_up(admin:, user:)
+    @admin = admin
+    @user  = user
+    @url   = system_admin_user_url(user)
+    mail subject: "A sign-up is waiting for approval", to: admin.email_address
+  end
+
   def approved(user)
     @user = user
     mail subject: "Your account has been approved", to: user.email_address

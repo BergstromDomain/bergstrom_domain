@@ -154,6 +154,16 @@ RSpec.describe "Theme tokens" do
       expect(offenders).to be_empty, "Colours outside the tokens:\n#{offenders.join("\n")}"
     end
 
+    it "Uses no stylesheet variable that nothing defines" do
+      # Set at run time by app/javascript/controllers/carousel_controller.js, not in the stylesheet.
+      set_by_javascript = %w[--ring-angle --ring-radius]
+      used    = css.scan(/var\((--[\w-]+)/).flatten.uniq
+      # A definition follows "{", ";" or whitespace; BEM selectors such as ".btn--primary:hover" don't.
+      defined = css.scan(/(?:^|[{;\s])(--[\w-]+)\s*:/).flatten.uniq
+      undefined_vars = used - defined - set_by_javascript
+      expect(undefined_vars).to be_empty, "Used but never defined: #{undefined_vars.join(', ')}"
+    end
+
     it "Doesn't leave a colour token undefined in the Professional theme" do
       missing = colour_tokens(root_tokens) - ThemeTokensSpec::PERSONAL_ONLY_TOKENS - declarations(professional_block.to_s).keys
       expect(missing).to be_empty, "Not set for Professional: #{missing.join(', ')}"

@@ -1,0 +1,10 @@
+Hi <%= @admin.first_name %>,
+
+<%= @user.first_name %> <%= @user.last_name %> (<%= @user.email_address %>) has verified their email address, and their sign-up request is waiting for your approval.
+<% if @user.message_to_admin.present? %>
+
+Message to Admin: <%= @user.message_to_admin %>
+<% end %>
+
+Review the request in User Management:
+<%= @url %>

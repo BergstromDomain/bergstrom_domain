@@ -13,8 +13,14 @@ module SystemAdmin
       @user = User.find(params[:id])
     end
 
+    # Only a user who has verified their email can be approved; the page shows Approve disabled until then.
     def approve
       @user = User.find(params[:id])
+      unless @user.email_verified?
+        redirect_to system_admin_user_path(@user),
+          alert: "#{@user.first_name} #{@user.last_name}'s email address isn't verified yet, so the request can't be approved." and return
+      end
+
       @user.update!(status: :active)
       UserMailer.approved(@user).deliver_later
       redirect_to system_admin_user_path(@user), notice: "#{@user.first_name} #{@user.last_name} has been approved."

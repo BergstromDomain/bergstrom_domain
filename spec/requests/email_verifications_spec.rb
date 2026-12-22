@@ -8,6 +8,7 @@ RSpec.describe "Email Verifications", type: :request do
   let(:pat) { create(:user, first_name: "Pat", last_name: "Pending", status: "pending") }
   let(:sue) { create(:user, first_name: "Sue", last_name: "Suspended", status: "suspended") }
   let(:uno) { create(:user, first_name: "Uno", last_name: "User") }
+  let(:sam) { create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin") }
 
   let(:invalid_message) { "This link is invalid or has expired." }
 
@@ -35,6 +36,12 @@ RSpec.describe "Email Verifications", type: :request do
       expect(flash[:notice]).to eq(neutral_notice)
     end
 
+    it "Emails Sam when Pat verifies her email" do
+      sam
+      expect { get verify_link(pat) }
+        .to have_enqueued_mail(UserMailer, :new_sign_up).with(admin: sam, user: pat)
+    end
+
     it "Shows the Resend page" do
       get new_email_verification_path
       expect(response).to have_http_status(:ok)
@@ -44,6 +51,19 @@ RSpec.describe "Email Verifications", type: :request do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Doesn't email the System Admins when Pat clicks her link a second time" do
+      sam
+      path = verify_link(pat)
+      get path
+      expect { get path }.not_to have_enqueued_mail(UserMailer, :new_sign_up)
+    end
+
+    it "Doesn't email the System Admins when an active or suspended user verifies" do
+      sam
+      expect { get verify_link(uno) }.not_to have_enqueued_mail(UserMailer, :new_sign_up)
+      expect { get verify_link(sue) }.not_to have_enqueued_mail(UserMailer, :new_sign_up)
+    end
+
     it "Sends nothing for an unknown address, with the same answer" do
       expect { resend_to("nobody@example.com") }.not_to have_enqueued_mail(UserMailer, :verify_email)
       expect(response).to redirect_to(new_session_path)
@@ -106,6 +126,18 @@ RSpec.describe "Email Verifications", type: :request do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    # Sam and Rita Root are active System Admins; Dan Daemon is suspended for this case.
+    it "Emails every active System Admin once each, leaving out a suspended one" do
+      sam
+      rita = create(:user, :system_admin, first_name: "Rita", last_name: "Root")
+      create(:user, :system_admin, first_name: "Dan", last_name: "Daemon", status: "suspended")
+
+      expect { get verify_link(pat) }
+        .to have_enqueued_mail(UserMailer, :new_sign_up).exactly(2).times
+        .and have_enqueued_mail(UserMailer, :new_sign_up).with(admin: sam, user: pat)
+        .and have_enqueued_mail(UserMailer, :new_sign_up).with(admin: rita, user: pat)
+    end
+
     it "Resends to Sue Suspended while her address isn't verified" do
       expect { resend_to(sue.email_address) }.to have_enqueued_mail(UserMailer, :verify_email).with(sue)
     end
@@ -142,6 +174,12 @@ RSpec.describe "Email Verifications", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Verifies Pat without error when the only System Admin is suspended" do
+      create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin", status: "suspended")
+      expect { get verify_link(pat) }.not_to have_enqueued_mail(UserMailer, :new_sign_up)
+      expect(pat.reload).to be_email_verified
+    end
+
     it "Matches the address in any case and with spaces" do
       expect { resend_to("  #{pat.email_address.upcase} ") }
         .to have_enqueued_mail(UserMailer, :verify_email).with(pat)
