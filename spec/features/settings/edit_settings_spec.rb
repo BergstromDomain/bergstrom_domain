@@ -2,6 +2,8 @@
 require "rails_helper"
 
 RSpec.describe "Edit Settings", type: :feature do
+  include ActiveJob::TestHelper
+
   let(:uno) do
     create(:user,
       first_name:    "Uno",
@@ -156,6 +158,23 @@ RSpec.describe "Edit Settings", type: :feature do
   end
 
   describe "Alternative Paths" do
+    it "Verifies Uno's new address from the email sent when he changes it" do
+      uno.update!(email_verified_at: Time.current)
+      sign_in_as(uno)
+      visit edit_settings_path
+      fill_in "Email Address", with: "Uno.Updated@example.com"
+      ActionMailer::Base.deliveries.clear
+      perform_enqueued_jobs { click_button "Update Details" }
+
+      email = ActionMailer::Base.deliveries.last
+      expect(email.to).to eq([ "uno.updated@example.com" ])
+      visit URI.parse(email.text_part.body.to_s[%r{http\S+/verify_email/\S+}]).request_uri
+      expect(page).to have_content("Your email address is verified.")
+
+      visit settings_path
+      expect(page).to have_selector("[data-testid='settings-email-verified']")
+    end
+
     it "Does not clear the 'Email Verified' flag when the 'Email Address' is unchanged" do
       uno.update!(email_verified_at: Time.current)
       sign_in_as(uno)

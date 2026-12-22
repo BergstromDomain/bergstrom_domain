@@ -66,7 +66,8 @@ RSpec.describe "Show Settings", type: :feature do
       sign_in_as(uno)
       visit settings_path
       find("[data-testid='settings-verify-email-button']").click
-      expect(page).to have_selector("[data-testid='flash-notice']")
+      expect(page).to have_selector("[data-testid='flash-notice']",
+                                    text: "Verification email sent to uno.user@example.com.")
     end
 
     it "Renders the 'Change Password' panel" do

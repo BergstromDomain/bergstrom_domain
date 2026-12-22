@@ -170,3 +170,9 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [ ] [2] spec/models/user_email_verification_spec.rb (as of 3698023): "Isn't verified until verify_email! is called" is a success case sitting in Negative Path. Fix: move it to Happy Path. (pr-test-analyzer)
 - [ ] LISTED config/routes.rb:10 (as of 3698023): /letter_opener (development only) has no sign-in: anyone who can reach the dev server reads captured emails and their tokens. Accepted for development; the mount is development-only and a spec proves it isn't routed elsewhere. (persona-permission-auditor)
 - [ ] LISTED app/controllers/registrations_controller.rb (as of 3698023): a signed-in user can still submit Sign Up and create another pending account. Fix: redirect signed-in users away from sign-up (later). (persona-permission-auditor)
+
+## Review findings not fixed: feature/sign-up-resend-verification (2026-12-22)
+- [ ] MEDIUM app/controllers/settings_controller.rb, email_verifications_controller.rb (as of 94d8cd2): a verification email that fails to send shows up only in Solid Queue's failed jobs; the user has already been told it was sent. Fix: check failed jobs (Mission Control) until there is an error tracker; part of the go-live monitoring work. (silent-failure-hunter)
+- [ ] [3] spec/features/auth/resend_verification_spec.rb (as of 94d8cd2): only Happy Path and Alternative Paths; the refused and edge cases are request specs (the file says so). Fix: accept, or add a browser Negative Path (unknown address, same notice). (pr-test-analyzer)
+- [ ] [2] spec/requests/email_verifications_spec.rb, settings_spec.rb (as of 94d8cd2): the rate-limit specs stub the counter for any key, so they don't prove the count is per IP. Accepted, as in Block 2. (pr-test-analyzer)
+- [ ] LISTED (as of 94d8cd2): Gary and Pat/Sue have no refused specs on the Settings PATCH actions; already listed under feature/sign-up-active-only above. (persona-permission-auditor)

@@ -55,6 +55,8 @@ module Authentication
   def inactive_user_message(user)
     if user.suspended?
       "Your account is suspended."
+    elsif !user.email_verified?
+      "Please verify your email address first. Use Resend verification email below if you need a new link."
     else
       "Your sign up request is waiting for a system admin's approval."
     end

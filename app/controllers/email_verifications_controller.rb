@@ -1,8 +1,24 @@
 # app/controllers/email_verifications_controller.rb
-# The page the link in the verification email opens. Public: the link itself is the proof, and a
-# pending user can't sign in yet. A bad, expired or out-of-date link verifies nobody.
+# The page the link in the verification email opens, and the page that sends a new link. Public: the
+# link itself is the proof, and a pending user can't sign in yet. A bad, expired or out-of-date link
+# verifies nobody; the resend answer never says whether an account exists.
 class EmailVerificationsController < ApplicationController
   allow_unauthenticated_access
+  rate_limit to: 3, within: 15.minutes, only: :create,
+             with: -> { redirect_to new_email_verification_path, alert: "Too many requests. Try again in 15 minutes." }
+
+  def new
+  end
+
+  # Sends only to an existing address that isn't verified yet, whatever the account's status.
+  def create
+    address = params[:email_address].to_s.strip.downcase
+    user = User.find_by(email_address: address) if address.present?
+    UserMailer.verify_email(user).deliver_later if user && !user.email_verified?
+
+    redirect_to new_session_path,
+                notice: "If an account with that address is waiting for verification, we've sent a new link."
+  end
 
   def show
     @user = User.find_by_token_for(:email_verification, params[:token])

@@ -11,7 +11,10 @@ RSpec.describe "Email Verifications", type: :request do
 
   let(:invalid_message) { "This link is invalid or has expired." }
 
+  let(:neutral_notice)  { "If an account with that address is waiting for verification, we've sent a new link." }
+
   def verify_link(user) = verify_email_path(token: user.generate_token_for(:email_verification))
+  def resend_to(address) = post email_verification_path, params: { email_address: address }
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
@@ -24,16 +27,61 @@ RSpec.describe "Email Verifications", type: :request do
       expect(response.body).not_to include("verified-sign-in-link")
       expect(pat.reload).to be_email_verified
     end
+
+    it "Sends Pat a new link from the Resend page and answers on the Sign In page" do
+      expect { resend_to(pat.email_address) }
+        .to have_enqueued_mail(UserMailer, :verify_email).with(pat)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:notice]).to eq(neutral_notice)
+    end
+
+    it "Shows the Resend page" do
+      get new_email_verification_path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Send Verification Email")
+    end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Sends nothing for an unknown address, with the same answer" do
+      expect { resend_to("nobody@example.com") }.not_to have_enqueued_mail(UserMailer, :verify_email)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:notice]).to eq(neutral_notice)
+    end
+
+    it "Sends nothing for an address that is already verified, with the same answer" do
+      pat.update!(email_verified_at: Time.current)
+      expect { resend_to(pat.email_address) }.not_to have_enqueued_mail(UserMailer, :verify_email)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:notice]).to eq(neutral_notice)
+    end
+
+    it "Refuses a fourth resend within 15 minutes, sending nothing" do
+      # The test cache counts nothing, so the store reports the fourth attempt directly.
+      allow(EmailVerificationsController.cache_store).to receive(:increment).and_return(4)
+      expect { resend_to(pat.email_address) }.not_to have_enqueued_mail(UserMailer, :verify_email)
+      expect(response).to redirect_to(new_email_verification_path)
+      expect(flash[:alert]).to eq("Too many requests. Try again in 15 minutes.")
+    end
+
+    it "Still opens the Resend page once the limit is reached" do
+      allow(EmailVerificationsController.cache_store).to receive(:increment).and_return(4)
+      get new_email_verification_path
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "Still sends the third resend within 15 minutes" do
+      allow(EmailVerificationsController.cache_store).to receive(:increment).and_return(3)
+      expect { resend_to(pat.email_address) }.to have_enqueued_mail(UserMailer, :verify_email).with(pat)
+    end
+
     it "Refuses a tampered link, verifying nobody" do
       token = pat.generate_token_for(:email_verification)
       get verify_email_path(token: token.sub(/.\z/) { |c| c == "A" ? "B" : "A" })
       expect(response).to have_http_status(:not_found)
       expect(response.body).to include(invalid_message)
-      expect(response.body).to include("Ask a system admin for help")
+      expect(response.body).to include(new_email_verification_path)
       expect(pat.reload).not_to be_email_verified
     end
 
@@ -58,6 +106,10 @@ RSpec.describe "Email Verifications", type: :request do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Resends to Sue Suspended while her address isn't verified" do
+      expect { resend_to(sue.email_address) }.to have_enqueued_mail(UserMailer, :verify_email).with(sue)
+    end
+
     it "Verifies Uno, who is active, and offers Sign In" do
       get verify_link(uno)
       expect(response.body).to include("Your email address is verified.")
@@ -90,6 +142,24 @@ RSpec.describe "Email Verifications", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Matches the address in any case and with spaces" do
+      expect { resend_to("  #{pat.email_address.upcase} ") }
+        .to have_enqueued_mail(UserMailer, :verify_email).with(pat)
+    end
+
+    it "Answers a blank address with the same notice, sending nothing" do
+      expect { resend_to("") }.not_to have_enqueued_mail(UserMailer, :verify_email)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:notice]).to eq(neutral_notice)
+    end
+
+    it "Keeps an earlier link working after a resend to the same address" do
+      first_link = verify_link(pat)
+      resend_to(pat.email_address)
+      get first_link
+      expect(pat.reload).to be_email_verified
+    end
+
     it "Says the email is already verified on a second click, keeping the first time" do
       path = verify_link(pat)
       get path

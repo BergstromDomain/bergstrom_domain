@@ -1,25 +1,25 @@
-# Intent: Sign-up, Block 2 (verification email)
+# Intent: Sign-up, Block 3 (resend and change of email)
 
 * **Updated:** 2026-12-22
 * **Plan doc:** `docs/context-prompts/active/BergstromDomain_Feature_Sign_Up_Verification.md`
-* **Branch:** `feature/sign-up-verification-email`. Block 1 merged (PR #194); Blocks 3-5 (resend, admin approval, Postmark) follow.
+* **Branch:** `feature/sign-up-resend-verification`. Blocks 1-2 merged (PRs #194, #196); Blocks 4-5 (admin approval, Postmark) follow.
 
 ## Goal
-A new user gets a verification email on sign-up and verifies their address by clicking its link.
+A user can get a new verification email (from a public page or Settings), and a changed email address gets verified.
 
 ## Why now
-* Snag #1 and go-live item S6: the Sign Up page promises verification and nothing is sent.
+* Without it an expired link is a dead end (sign-up again fails: the address is taken), and the Settings button is a stub.
 
 ## In scope
-* `generates_token_for :email_verification` (24 h, tied to the address), `UserMailer#verify_email`, the public verify page, sending from `RegistrationsController#create`, a sign-up rate limit, sender no-reply@bergstromdomain.com, `letter_opener_web` in development, a mailer preview.
+* Public Resend Verification Email page (neutral answer, rate-limited), linked from Sign In and the expired-link page; the verify-first sign-in message for unverified pending users; Settings Verify Email really sends; an email change sends to the new address; User Guide Chapters 2-3.
 
 ## Out of scope
-* Resend and email change (Block 3), Approve gating and the System Admin email (Block 4), Postmark and production settings (Block 5).
+* Approve gating and the System Admin email (Block 4), Postmark (Block 5), notifying the old address (Deferred).
 
 ## Done when
-* The Block 2 cases in TEST DESIGN pass; all CI green; Nik clicks through sign-up → letter_opener → link in `bin/dev`.
+* The Block 3 cases in TEST DESIGN pass; all CI green; Nik clicks through resend and an email change in `bin/dev` with letter_opener.
 
 ## Constraints
-* **Permissions:** the verify page is public and works only with a valid token (PERMISSIONS matrix in the plan doc).
-* **Data:** no migration (`email_verified_at` exists).
-* **Privacy:** example.com addresses only, in specs, previews and screenshots.
+* **Permissions:** the Resend page is public and never says whether an account exists; Settings actions need sign-in.
+* **Data:** no migration.
+* **Privacy:** example.com addresses only.

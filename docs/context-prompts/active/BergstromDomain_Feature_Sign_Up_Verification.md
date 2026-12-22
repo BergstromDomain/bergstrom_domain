@@ -91,6 +91,7 @@ From Gary Guest's side, once built:
 | any signed-in page (resume session) | ✘ | ✘ | ✘ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | sign-in + status check | sign-in = a Session row exists (`authentication.rb:30-36`); no status check anywhere: Pat and Sue ✔ |
 | registrations#create (sign up) | ✔ | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | public, rate-limited | public (`registrations_controller.rb:3`), saves as pending (`:11`); a signed-in user can submit it too; no rate limit |
 | email_verifications#show (verify link) | ✔ with a valid token | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | public, token | new |
+| email_verifications#new (Resend page) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | public | new (Block 3) |
 | email_verifications#create (resend, Q-B2) | ✔ | ✔ | ✔ (Q-P1) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | public, rate-limited | new |
 | settings#resend_verification | ✘ | ✘ | ✘ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | sign-in | sign-in (`settings_controller.rb:4`); sends nothing (`:52-54`); spec checks the flash only (`show_settings_spec.rb:65`) |
 | passwords#create/update (reset) | ✔ | ✔ | ✔ (Q-P1) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | public, token | public + reset token; mails any status (`passwords_controller.rb:11-12`); update ends all sessions (`:23`) |
@@ -132,6 +133,7 @@ From Gary Guest's side, once built:
 * Closes S5. Fixes the security gap on its own.
 
 ## Block 2: Verification email on sign-up (first usable version)
+**Done 2026-12-22 (PR #196).** Differences from the plan: the no-reply sender moved here from Block 5; the rate limit is tested by stubbing the cache store; the expired-link page says to ask a system admin until Block 3's resend page exists; User Guide Chapter 2's text updated (screenshots stay in Block 5).
 * `generates_token_for`, `User#verified?`/`verify_email!`, `UserMailer#verify_email` (HTML + text), `EmailVerificationsController#show`, sending from `RegistrationsController#create`, sign-up rate limit.
 * `letter_opener_web` in development plus a mailer preview, so the flow can be clicked through in `bin/dev`.
 * Specs: model (token valid / expired via `travel` / after email change / tampered), mailer, request (`have_enqueued_mail`), feature (Gary signs up → `perform_enqueued_jobs` → link from `ActionMailer::Base.deliveries.last` → verified → still refused at sign-in).
@@ -375,3 +377,79 @@ Proposals:
 ### Assumptions and open questions
 - The proposals above (sender now, result page with 404 for a bad link, notice wording, rate limit numbers).
 - Sign-up while signed in stays possible (as today); not part of this block.
+
+## Block 3: Resend and change of email
+
+### Scope
+Resources: User (`email_verified_at`), the verification email. Actions: Resend (public page, `email_verifications#new/#create`), Settings **Verify Email** (`settings#resend_verification`), Settings email change (`settings#update`), Sign In's message for a pending user. Not applicable: List / Show / Delete (nothing new stored); Approve gating and the admin email (Block 4); notifying the old address (Deferred).
+
+Proposals:
+- Public page **Resend Verification Email** at `/email_verification/new` (Q-B2 Option A), styled like Forgot Password: one Email address field, **Send Verification Email** button, **Cancel** back to Sign In. Whatever is typed, it answers on the Sign In page: "If an account with that address is waiting for verification, we've sent a new link." It sends only to an existing, not yet verified address (any status, Q-P1 Option A). Rate limit 3 per 15 minutes per IP.
+- Sign In gets a **Resend verification email** link under **Forgot password?**. A pending user whose email isn't verified is now told "Please verify your email address first. Use Resend verification email below if you need a new link." (Block 1 gave every pending user the "waiting for approval" message; that stays for pending users whose email is verified). The same message is used when such a user's open session ends.
+- The expired-link page offers **Resend Verification Email** instead of "Ask a system admin for help".
+- Settings **Verify Email** sends the email (if the address isn't verified) with the notice "Verification email sent to <address>."; if it's already verified, "Your email address is already verified." and nothing is sent. Rate limit 3 per 15 minutes.
+- Settings email change: as today, `email_verified_at` is cleared; now a verification email goes to the new address, with the notice "Your details have been updated. Check your inbox to verify your new email address." Changing other fields sends nothing.
+- Earlier links stay valid until they expire as long as the address hasn't changed (the token is tied to the address only).
+- User Guide: Chapter 2 (resend on expiry), Chapter 3 Settings (Verify Email, changing your email).
+
+### Persona × action matrix
+| Action | Gary | Pat (not verified) | Pat (verified) | Sue | Uno/Ulrika, CCs, Adam, Sam |
+|---|---|---|---|---|---|
+| Resend page, own address | unknown address: same notice, nothing sent | ✔ new link sent | same notice, nothing sent | not verified: ✔ sent (Q-P1 A) | not verified: ✔ sent; verified: nothing sent |
+| Sign In, right password | — | refused, "verify first" message | refused, "waiting for approval" | refused, suspended | ✔ |
+| Settings › Verify Email | sign-in redirect | can't sign in | can't sign in | can't sign in | ✔ sent if not verified |
+| Settings › change email | sign-in redirect | — | — | — | ✔ cleared + email to new address |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Sends Pat a new link from the Resend page | Pat (not verified) | — | POST her address | `verify_email` enqueued for Pat; redirect to Sign In with the neutral notice | request · spec/requests/email_verifications_spec.rb |
+| H2 | Resends from the sign-in page and verifies with the new link | Pat | old link expired | Sign In › Resend verification email › submit › perform jobs › visit link | verified page | feature · spec/features/auth/resend_verification_spec.rb (new) |
+| H3 | Sends Uno's verification email from Settings | Uno (not verified) | — | POST resend_verification | mail enqueued for Uno; notice "Verification email sent to <address>." | request · spec/requests/settings_spec.rb |
+| H4 | Sends a verification email to Uno's new address when he changes it | Uno (verified) | — | PATCH settings with a new email | `email_verified_at` nil; mail enqueued with the new address; notice mentions the new email | request · spec/requests/settings_spec.rb |
+| H5 | Tells Pat to verify first when she signs in unverified | Pat (not verified) | — | sign in | "Please verify your email address first…" | request · spec/requests/sessions_spec.rb (changed expectation) |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Sends nothing for an unknown address, with the same notice | Gary | — | POST unknown address | no mail; same notice | request · spec/requests/email_verifications_spec.rb |
+| N2 | Sends nothing for an address that is already verified, with the same notice | Pat (verified) | — | POST | no mail; same notice | request · spec/requests/email_verifications_spec.rb |
+| N3 | Sends nothing from Settings when the address is already verified | Uno (verified) | — | POST resend_verification | no mail; "already verified" notice | request · spec/requests/settings_spec.rb |
+| N4 | Sends Gary to sign in from Settings › Verify Email | Gary | — | POST resend_verification | sign-in redirect; no mail | request · spec/requests/settings_spec.rb |
+| N5 | Sends nothing when Uno updates only his name | Uno | — | PATCH first name | no mail; `email_verified_at` kept | request · spec/requests/settings_spec.rb |
+| N6 | Sends nothing when the email change fails validation | Uno | Ulrika's address | PATCH with Ulrika's email | 422; no mail; Uno still verified | request · spec/requests/settings_spec.rb |
+| N7 | Refuses a fourth resend within 15 minutes (public page) | Gary | stubbed store | POST | redirected back with "Too many requests…", nothing sent | request · spec/requests/email_verifications_spec.rb |
+| N8 | Refuses a fourth Settings resend within 15 minutes | Uno | stubbed store | POST | redirected to Settings with the alert; nothing sent | request · spec/requests/settings_spec.rb |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Resends to Sue Suspended when her address isn't verified | Sue | — | POST | mail enqueued | request · spec/requests/email_verifications_spec.rb |
+| A2 | Keeps the waiting-for-approval message for Pat once her email is verified | Pat (verified) | — | sign in | waiting message | request · spec/requests/sessions_spec.rb |
+| A3 | Ends an unverified Pat's open session with the verify-first message | Pat | session, then pending | GET Settings | verify-first message | request · spec/requests/authentication_spec.rb (changed expectation) |
+| A4 | Offers Resend Verification Email on the expired-link page | — | expired link | GET | link to the Resend page | request · spec/requests/email_verifications_spec.rb |
+| A5 | Verifies the new address from the link sent on an email change | Uno | changed email, perform jobs | visit link | verified; Settings shows the verified icon | feature · spec/features/settings/edit_settings_spec.rb |
+| A6 | Shows the Resend page with its field and buttons, linked from Sign In | Gary | — | Sign In › Resend verification email | page with Email address, Send Verification Email, Cancel | feature · spec/features/auth/resend_verification_spec.rb |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Matches the address in any case and with spaces | Pat | — | POST "  PAT…@EXAMPLE.COM " | mail enqueued for Pat | request · spec/requests/email_verifications_spec.rb |
+| E2 | Answers a blank address with the same notice | Gary | — | POST "" | no mail; same notice | request · spec/requests/email_verifications_spec.rb |
+| E3 | Keeps an earlier link working after a resend (same address) | Pat | link 1, then resend | visit link 1 | verified | request · spec/requests/email_verifications_spec.rb |
+| E4 | Changing the email back to the same address (different case) sends nothing | Uno (verified) | — | PATCH with his address in capitals | no mail; still verified | request · spec/requests/settings_spec.rb |
+
+**Total: 5 Happy + 8 Negative + 6 Alternative + 4 Edge = 23 cases.** Specs whose expectations change on purpose: the "pending" messages for an unverified Pat in sessions_spec.rb, authentication_spec.rb and sign_in_spec.rb (now "verify first").
+
+### White-box (Phase 2)
+| ID | Test | Persona | Expected | Level · file | Branch |
+|---|---|---|---|---|---|
+| W1–W3 | Re-renders Chronicle, Cookbook and Occasions settings for a Default Visibility that isn't a choice, saving nothing | Uno | 422, nothing saved | request · spec/requests/settings_spec.rb | `update_*_settings` else branches (enum `validate: true`) |
+| W4 | Sends Uno to the Chronicle "browse posts" Start Page after signing in | Uno | redirect to Blog Posts | request · spec/requests/sessions_spec.rb | `chronicle_start_page_url` first `when`, wrongly assumed covered in Block 1 |
+| W5–W6 | Still sends the third resend (public page and Settings) within 15 minutes | Pat, Uno | mail enqueued | request · email_verifications_spec.rb, settings_spec.rb | reviewer: pins the limit at 3 |
+
+Not covered: `settings#update_preferences`'s else branch (`settings_controller.rb:78`): nothing in `preferences_params` can fail a User validation, so it looks unreachable (dead code), left as is.
+
+### Assumptions and open questions
+- The proposals above (page names, messages, rate limits, the new verify-first message).
+- E4 assumes `normalizes` makes the capitalised address equal, so nothing changes.

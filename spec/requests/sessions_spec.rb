@@ -7,7 +7,10 @@ RSpec.describe "Sessions", type: :request do
   let(:sue) { create(:user, first_name: "Sue", last_name: "Suspended", status: "suspended") }
   let(:uno) { create(:user, first_name: "Uno", last_name: "User") }
 
-  let(:pending_message)   { "Your sign up request is waiting for a system admin's approval." }
+  # Pat hasn't verified her email, so she is told to verify first (Block 3); a pending user whose
+  # email is verified gets the waiting message.
+  let(:pending_message)   { "Please verify your email address first. Use Resend verification email below if you need a new link." }
+  let(:waiting_message)   { "Your sign up request is waiting for a system admin's approval." }
   let(:suspended_message) { "Your account is suspended." }
   let(:wrong_message)     { "Try another email address or password." }
 
@@ -81,6 +84,12 @@ RSpec.describe "Sessions", type: :request do
       expect(flash[:alert]).to eq(pending_message)
     end
 
+    it "Keeps the waiting-for-approval message for Pat once her email is verified" do
+      pat.update!(email_verified_at: Time.current)
+      expect { sign_in_with(pat) }.not_to change(Session, :count)
+      expect(flash[:alert]).to eq(waiting_message)
+    end
+
     it "Doesn't send Pat on to the page she asked for before signing in" do
       get settings_path
       expect(response).to redirect_to(new_session_path)
@@ -92,6 +101,7 @@ RSpec.describe "Sessions", type: :request do
 
     # White-box: every app Start Page choice an active user can sign in to (Authentication#*_start_page_url).
     {
+      %w[blog_posts browse_posts]         => ->(_user) { blog_posts_url },
       %w[blog_posts filter_posts]         => ->(_user) { filter_blog_posts_url },
       %w[blog_posts my_published_posts]   => ->(user) { filter_blog_posts_url(author_id: user.id, published: "published") },
       %w[blog_posts my_unpublished_posts] => ->(user) { filter_blog_posts_url(author_id: user.id, published: "draft") },

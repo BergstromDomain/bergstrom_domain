@@ -38,7 +38,7 @@ RSpec.describe "Authentication", type: :request do
 
       get settings_path
       expect(response).to redirect_to(new_session_path)
-      expect(flash[:alert]).to eq("Your sign up request is waiting for a system admin's approval.")
+      expect(flash[:alert]).to eq("Please verify your email address first. Use Resend verification email below if you need a new link.")
       expect(pat.sessions.count).to eq(0)
       expect(cookies[:session_id]).to be_blank
     end
