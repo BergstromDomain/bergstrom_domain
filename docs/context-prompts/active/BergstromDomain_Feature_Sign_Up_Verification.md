@@ -302,3 +302,76 @@ Messages (Proposal): pending → "Your sign up request is waiting for a system a
 - Messages as in Scope (Proposal). Wording can change in Block 2 without changing the tests' structure.
 - A session found for a non-active user is deleted and its cookie cleared, not just ignored.
 - Sam suspending himself stays Deferred (the view hides the button).
+
+## Block 2: Verification email on sign-up
+
+### Scope
+Resources: User (`email_verified_at`, a signed token, no new column), the verification email, the verify page. Actions: Sign Up (`registrations#create`, now also sends the email), Verify (`GET /verify_email/:token`, public). Not applicable: List / Edit / Delete (nothing new is stored); resend and email change (Block 3); Approve gating and admin email (Block 4); Postmark (Block 5).
+
+Proposals:
+- The sender becomes `no-reply@bergstromdomain.com` now (one line in `ApplicationMailer`, planned for Block 5), so emails in letter_opener look right.
+- The token is `generates_token_for :email_verification, expires_in: 24.hours { email_address }`; the link stops working once the address changes.
+- The verify page is a result page (`auth-layout`, like Forgot Password), not a redirect: verified / already verified / invalid or expired (404 status). For a pending user it says a system admin will now review the request; for an active user it offers **Sign In**.
+- Sign-up's notice becomes "Your sign up request has been submitted. Check your inbox to verify your email address."
+- Rate limit on sign-up: 5 per hour per IP (`rate_limit`, like Passwords). Not testable: the test cache is a null store.
+- Development: `letter_opener_web` (development group only), inbox at `/letter_opener`; a mailer preview in `spec/mailers/previews/` building an unsaved example.com user.
+
+### Persona × action matrix
+| Action | Gary | Pat | Sue | Uno/Ulrika | Charlie/Chris/Curtis | Adam | Sam |
+|---|---|---|---|---|---|---|---|
+| Sign Up (valid) | ✔ account created pending, email sent | n/a (has an account) | n/a | n/a | n/a | n/a | n/a |
+| Verify, valid link | n/a (no account until he signs up) | ✔ verified; "a system admin will review" | ✔ verified; still can't sign in | ✔ verified; Sign In offered | same as Uno | same | same |
+| Verify, bad / expired / old-address link | "invalid or has expired" (404) | same | same | same | same | same | same |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Sends the verification email when Gary signs up | Gary | — | valid sign-up | `have_enqueued_mail(UserMailer, :verify_email)`; notice names the inbox | request · spec/requests/registrations_spec.rb (new) |
+| H2 | Writes the verification email with the link, to the new address | Pat | — | `UserMailer.verify_email(pat)` | to Pat; from no-reply@bergstromdomain.com; subject "Verify your email address"; HTML and text parts both carry `verify_email_url(token)` and "24 hours" | mailer · spec/mailers/user_mailer_spec.rb |
+| H3 | Verifies Pat's email from the link | Pat | token | GET verify link | 200; `email_verified_at` set; page says a system admin will now review the request | request · spec/requests/email_verifications_spec.rb (new) |
+| H4 | Gary signs up, opens the email, clicks the link and is verified but not yet signed in | Gary | — | sign up → perform jobs → visit link from `ActionMailer::Base.deliveries.last` → try Sign In | verified page; sign-in refused with the pending message | feature · spec/features/auth/sign_up_spec.rb |
+| H5 | Generates a token that finds the user | Pat | — | `generate_token_for` / `find_by_token_for` | returns Pat | model · spec/models/user_spec.rb |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Sends no email when sign-up fails validation | Gary | blank first name | submit | no mail enqueued; form re-rendered | request · spec/requests/registrations_spec.rb |
+| N2 | Sends no email when the profile image is missing | Gary | — | submit without image | no mail enqueued | request · spec/requests/registrations_spec.rb |
+| N3 | Refuses a tampered link | anyone | token with a changed character | GET | 404; "invalid or has expired"; nobody verified | request · spec/requests/email_verifications_spec.rb |
+| N4 | Refuses an expired link (after 24 hours) | Pat | `travel 24.hours + 1.minute` | GET | 404; Pat not verified | request · spec/requests/email_verifications_spec.rb |
+| N5 | Refuses a link for an address that has since changed | Uno | token, then email changed | GET | 404; not verified | request · spec/requests/email_verifications_spec.rb |
+| N6 | Doesn't find a user from an expired, tampered or old-address token | Pat | — | `find_by_token_for` | nil in each case | model · spec/models/user_spec.rb |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Verifies an active user and offers Sign In | Uno | token | GET | verified; Sign In link | request · spec/requests/email_verifications_spec.rb |
+| A2 | Verifies Sue Suspended's email, without letting her in | Sue | token | GET, then sign in | verified; sign-in still refused with the suspended message | request · spec/requests/email_verifications_spec.rb |
+| A3 | Works while someone else is signed in | Pat's link, Uno signed in | — | GET as Uno | Pat verified; Uno still signed in | request · spec/requests/email_verifications_spec.rb |
+| A4 | Shows the verified icon in Settings once verified | Uno | token | GET, then Settings | `settings-email-verified` shown, no Verify Email button | feature · spec/features/settings/show_settings_spec.rb |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Says "already verified" on a second click and keeps the first time | Pat | verified | GET again | "already verified"; `email_verified_at` unchanged | request · spec/requests/email_verifications_spec.rb |
+| E2 | Accepts the link just inside 24 hours | Pat | `travel 23.hours + 59.minutes` | GET | verified | request · spec/requests/email_verifications_spec.rb |
+| E3 | Refuses the link of a user who was rejected (removed) meanwhile | Pat | token, then Pat destroyed | GET | 404 | request · spec/requests/email_verifications_spec.rb |
+| E4 | Uses the email address in any case: the token still works after normalisation | Gary | sign up as `Gary.Guest@example.com` | link | verified (address stored lower case, token matches) | covered by H4 |
+| E5 | `verify_email!` sets the time once and `email_verified?` reflects it | Pat | — | call twice | first time kept; predicate true | model · spec/models/user_spec.rb |
+| E6 | Doesn't route `/letter_opener` outside development | — | test env | `recognize_path` | not routable | request · spec/requests/email_verifications_spec.rb |
+| E7 | Renders the mailer preview without touching real users | — | — | `UserMailerPreview.new.verify_email` | to an example.com address | mailer · spec/mailers/user_mailer_spec.rb |
+
+**Total: 5 Happy + 6 Negative + 4 Alternative + 7 Edge = 22 cases** (E4 covered by H4; the rate limit isn't testable).
+
+### White-box (Phase 2)
+| ID | Test | Persona | Expected | Level · file | Branch |
+|---|---|---|---|---|---|
+| W1 | Writes the approval email to the approved user | Uno | to, subject, greeting | mailer · spec/mailers/user_mailer_spec.rb | `UserMailer#approved`, never rendered before (only enqueued) |
+| W2 | Writes the suspension email to the suspended user | Sue | to, subject, greeting | mailer · spec/mailers/user_mailer_spec.rb | `UserMailer#suspended`, same |
+| W3 | Sends the email to the address as stored, in lower case | Gary | mail enqueued for the normalised address | request · spec/requests/registrations_spec.rb | reviewer suggestion (sections) |
+| W4 | Sends no email when the address is already taken | Gary | 422, no mail | request · spec/requests/registrations_spec.rb | uniqueness branch of `@user.save` |
+| W5 | Gives each user a different link | Pat, Uno | links differ | mailer · spec/mailers/user_mailer_spec.rb | reviewer suggestion (sections) |
+
+### Assumptions and open questions
+- The proposals above (sender now, result page with 404 for a bad link, notice wording, rate limit numbers).
+- Sign-up while signed in stays possible (as today); not part of this block.
