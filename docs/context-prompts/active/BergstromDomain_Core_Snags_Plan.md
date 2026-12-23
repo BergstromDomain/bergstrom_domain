@@ -1,0 +1,51 @@
+# Core Snags Plan
+
+* **Updated:** 2026-12-23
+* **Source:** the open Snags with App = Core on development (74 on 2026-12-23), reviewed against the code.
+* **Decisions (Nik, 2026-12-23):** start with group 1, #23 first; move #2 and #3 to Occasions; close #25 as a duplicate of #22; turn #11 and #12 into a ship-block step and close them; import the review findings recorded in `BergstromDomain_ToDo.md` since 2026-12-20 with `snag:import_todos` (dry run first, Nik's OK on the plan).
+
+## Checked before planning
+* **#23 is real:** nothing is routed at `/up`, the health check Kamal's proxy waits for (`config/routes.rb`).
+* **#24 is real:** the `Dockerfile` installs libvips but no headless Chrome, which Dossier's PDF export needs.
+* **#22 and #25 are the same thing:** seven unique indexes are case-sensitive while their models validate uniqueness ignoring case. #25 closed as a duplicate (done 2026-12-23).
+* **#2 and #3 are Occasions features**, filed under Core by the ToDo import. Moved to Occasions (done 2026-12-23).
+* About 25 review findings recorded in `BergstromDomain_ToDo.md` since the import on 2026-12-20 (the sign-up branches and others) aren't Snags yet.
+
+## 1. Go-live blockers (3 PRs)
+| Snag | What | How |
+|---|---|---|
+| #23 | `/up` health check | Route `get "up" => "rails/health#show"`, with a request spec. When `force_ssl` or `config.hosts` is switched on in production (S2, S3), switch on the template's `/up` exclusions with them (`production.rb`, `ssl_options` and `host_authorization`), or the proxy's poll gets a 301 or 403 instead of 200 |
+| #24 | Headless Chrome in the image | Add it to the `Dockerfile`; check the PDF export's path to the browser first, and a spec that it's found |
+| #22 | Case-insensitive unique indexes | One migration through the database-changes skill and migration-reviewer; check development data for duplicates first |
+| #26 | Separate production credentials | Nik's (Sign-up Block 5 runbook) |
+| — | Production refuses to boot without the Postmark token? | Nik's decision (`BergstromDomain_ToDo.md`, feature/sign-up-production-mail) |
+
+## 2. Visible layout bugs (1 PR, Nik browser-checks)
+#5 table headers unreadable · #7 left nav active link · #8 left nav bottom behind the footer · #114 top bar wider than a phone · #116 Approve and Reject stacked · #27 empty app-menu button · #42 PWA manifest icon. Mostly `application.css`, one commit per Snag, a short checklist.
+
+## 3. Tidying the list (no code)
+* #2, #3 moved to Occasions; #25 closed as a duplicate (done 2026-12-23).
+* #11, #12 become a step in ship-block ("does this change a User Guide page or Gary's top-bar screenshots?"), then close.
+* Import the newer ToDo findings: done 2026-12-23, Snags #117–#147 (work folder `tmp/imports/snag-todos-2026-12-23/`). 19 of them are Core review findings from the sign-up branches; they join groups 1 (Snag #133, whether production refuses to boot without the Postmark token), 4 (tests) and the mail-job follow-ups.
+
+## 4. Test and tooling quality in the app (2–3 PRs)
+* N+1: #6 (Bullet raising suite-wide), #9 (Settings › Contacts), #15–17 (bullet helpers).
+* Reference data loader and seeds: #18–21.
+* App catalog, theme and tab-icon specs: #28–32, #34–45 (#43 high), #10 (test dashboard mapping).
+
+## 5. Claude tooling (2 PRs, `Claude:` commits)
+#53–80: review findings in evals and skills; #68 (deploy-readiness eval's recording shim) is high. Nothing in the app changes.
+
+## 6. Nik's decisions and content
+* Features, each through feature-plan when wanted: #13 (asking to become a Content Creator), #14 (asking for reference data), #4 (collapsible panels in every app).
+* #113: Nik's real photo on the home page.
+
+## Progress
+| Group | Status |
+|---|---|
+| 1 | #23 done on feature/main-health-check (not merged yet) |
+| 2 | — |
+| 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 pending |
+| 4 | — |
+| 5 | — |
+| 6 | — |

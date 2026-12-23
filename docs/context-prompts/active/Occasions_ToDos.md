@@ -8,6 +8,16 @@ no "resolved" section here, git history already has that record.
 
 ## Open
 
+- [ ] Occasions: additional address fields on Person (e.g. street, suburb/city, postcode,
+      state, country), alongside the Contact frame's Work Email added for Dossier Colleagues
+      (2026-11-11). Decide who sees them: Work Email is visible to anyone who can see the Person,
+      which is why Mobile was left out.
+- [ ] Occasions × Dossier: show how the user knows a Person, on the Person's page (requested
+      2026-11-12). Examples: "[User] worked with [Person] at [Organisation]", derived from
+      Dossier Colleagues and Staff (an Assignment's Engagement employer or client);
+      "[Person-1] is [Person-2]'s cousin", which needs person-to-person relationships (see
+      Occasions_Feature_Family.md). Respect privacy: Colleagues are private to the owner and
+      Admins.
 - [ ] **Privacy leak:** a person's page (`app/views/people/show.html.erb`, `@person.events`)
       lists every event they're in, whatever the event's Visibility, and the People list's
       Event Types icons (`app/views/people/index.html.erb`, `person.events`) do the same. A

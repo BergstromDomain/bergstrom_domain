@@ -149,6 +149,7 @@ From Gary Guest's side, once built:
 * Refused-case specs for app users, content creators and Adam Admin on every `system_admin/users` action (Proposal, from the audit).
 
 ## Block 5: Production mail and go-live
+**Done 2026-12-23 (PR #199).** Differences from the plan: `/config/credentials/*.key` added to `.gitignore` (a production key wasn't ignored); local CI runs the data guard too; the runbook checks the Postmark token before go-live and failed mail jobs after deploy. **The sign-up feature is complete in the repo;** the runbook and PVT are Nik's.
 * `postmark-rails`, `delivery_method :postmark`, credentials key, sender `no-reply@bergstromdomain.com`, production `default_url_options`.
 * A CI job that runs `.claude/hooks/data-guard.sh scan` (the pre-commit hook can be skipped with `--no-verify`; CI is the backstop).
 * User Guide Chapter 2 and its screenshots.

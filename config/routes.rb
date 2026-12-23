@@ -1,5 +1,8 @@
 # config/routes.rb
 Rails.application.routes.draw do
+  # The deploy proxy polls this before sending traffic to a new version (200 once the app boots).
+  get "up" => "rails/health#show", as: :rails_health_check
+
   resource  :session
   resource  :left_nav, only: [] do
     patch :toggle_visibility
