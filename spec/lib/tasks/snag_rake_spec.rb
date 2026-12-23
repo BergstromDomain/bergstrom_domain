@@ -93,6 +93,16 @@ RSpec.describe "rake snag" do
       expect(snag.kind).to eq("new_feature")
       expect(snag.description.to_plain_text).to include("First paragraph.", "Second paragraph.")
     end
+
+    it "Reports the keys it stored on snags imported before keys existed (Snag #109)" do
+      create(:snag, user: sam, source: :todo_file, app: "docket", summary: "One.")
+      todos = dir.join("Docket_ToDos.md").tap { |path| path.write("- [ ] One.\n") }
+
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s, "DRY_RUN" => "1" }) }
+        .to output(/update 1/).to_stdout
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s }) }
+        .to output(/created 0, keys stored 1, skipped 0/).to_stdout
+    end
   end
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────

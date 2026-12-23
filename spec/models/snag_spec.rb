@@ -143,6 +143,14 @@ RSpec.describe Snag, type: :model do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Allows many snags without a ToDo key but refuses two with the same key (Snag #109)" do
+      create_list(:snag, 2, todo_key: nil)
+      create(:snag, todo_key: "abc123")
+      duplicate = build(:snag, todo_key: "abc123")
+      expect(duplicate).not_to be_valid
+      expect(duplicate.errors[:todo_key]).to include("has already been taken")
+    end
+
     it "Calls a page that doesn't exist Core, and keeps its path" do
       expect(Snag.app_for_path("/no-such-page")).to eq("core")
       snag.page_url = "/no-such-page"

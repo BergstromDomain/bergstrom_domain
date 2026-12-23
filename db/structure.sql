@@ -1990,7 +1990,8 @@ CREATE TABLE public.snags (
     fixed_in character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    comments_count integer DEFAULT 0 NOT NULL
+    comments_count integer DEFAULT 0 NOT NULL,
+    todo_key character varying
 );
 
 
@@ -4774,6 +4775,13 @@ CREATE INDEX index_snags_on_status ON public.snags USING btree (status);
 
 
 --
+-- Name: index_snags_on_todo_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_snags_on_todo_key ON public.snags USING btree (todo_key) WHERE (todo_key IS NOT NULL);
+
+
+--
 -- Name: index_snags_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5807,6 +5815,7 @@ ALTER TABLE ONLY public.dossier_achievement_skills
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223230311'),
 ('20261223214041'),
 ('20261223205215'),
 ('20261223205213'),

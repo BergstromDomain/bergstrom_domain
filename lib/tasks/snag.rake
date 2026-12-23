@@ -36,7 +36,7 @@ namespace :snag do
       puts counts.map { |decision, n| "#{decision} #{n}" }.join(", ").presence || "nothing to import"
       rows.select { |row| row[:decision] == "refuse" }.each { |row| puts "  refused #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
     else
-      puts "created #{counts.fetch('create', 0)}, skipped #{counts.fetch('skip', 0)}"
+      puts "created #{counts.fetch('create', 0)}, keys stored #{counts.fetch('update', 0)}, skipped #{counts.fetch('skip', 0)}"
     end
     rows.select { |row| row[:decision] == "skip" }.each { |row| puts "  skipped #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
 

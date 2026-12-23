@@ -13,7 +13,13 @@
 # * Summary: its first sentence without the tag or Markdown marks, cut to 120 characters with "…";
 # * Description: the item as written, then "Imported from <file>, <section>".
 #
-# `plan` decides every item (create, skip as already imported, refuse with the reason) and saves nothing;
+# Each item also has a key (Snag #109): the SHA-256 of its full text, spacing ignored, without the file or
+# app. An item is "already imported" when a snag has its key, so an edited Summary, a moved item or a new
+# item sharing a first sentence is never mistaken. A snag imported before keys existed has none: an item
+# with no keyed snag matches one of those by Summary, in any app, once, and its key is stored (decision
+# "update"; Nik's Option A, 2026-12-24).
+#
+# `plan` decides every item (create, update a key, skip as already imported, refuse with the reason) and saves nothing;
 # `apply!` saves the planned snags in one transaction, and saves none if any item is refused. Rows follow
 # the data-import skill's plan.json / log.json shape (file, line, decision, …).
 class SnagTodoImportService
@@ -43,14 +49,15 @@ class SnagTodoImportService
   def plan
     reporter = SnagReportService.reporter(@reporter_email)
     seen = {}
+    claimed = []
     @paths.flat_map { |path| items(path) }.map do |item|
-      row = decide(item, reporter)
-      key = [ row[:app], row[:summary] ]
-      # The same App and Summary twice in one run (a repeated finding) makes one snag, like a second run.
-      if row[:decision] == "create" && seen[key]
-        row = row.merge(decision: "skip", reason: "same as #{seen[key]}")
+      row = decide(item, reporter, claimed)
+      claimed << row[:snag_id] if row[:decision] == "update"
+      # The same item twice in one run (a repeated finding) makes one snag, like a second run.
+      if %w[create update].include?(row[:decision]) && seen[row[:todo_key]]
+        row = row.merge(decision: "skip", reason: "same as #{seen[row[:todo_key]]}")
       end
-      seen[key] ||= "#{row[:file]} line #{row[:line]}"
+      seen[row[:todo_key]] ||= "#{row[:file]} line #{row[:line]}" if row[:todo_key]
       row
     end
   end
@@ -62,12 +69,18 @@ class SnagTodoImportService
 
     Snag.transaction do
       rows.map do |row|
-        next row unless row[:decision] == "create"
-
-        snag = SnagReportService.call(summary: row[:summary], description: row[:description], app: row[:app],
-                                      kind: row[:kind], priority: row[:priority], reporter_email: @reporter_email,
-                                      source: :todo_file)
-        row.merge(snag_id: snag.id)
+        case row[:decision]
+        when "create"
+          snag = SnagReportService.call(summary: row[:summary], description: row[:description], app: row[:app],
+                                        kind: row[:kind], priority: row[:priority], reporter_email: @reporter_email,
+                                        source: :todo_file, todo_key: row[:todo_key])
+          row.merge(snag_id: snag.id)
+        when "update"
+          Snag.find(row[:snag_id]).update!(todo_key: row[:todo_key])
+          row
+        else
+          row
+        end
       end
     end
   end
@@ -99,21 +112,23 @@ class SnagTodoImportService
     found
   end
 
-  def decide(item, reporter)
+  def decide(item, reporter, claimed)
     first = item[:lines].first
     row = {
       file: item[:file], line: item[:line], section: item[:section],
       app: app_for(item[:file]), kind: item[:section].to_s.start_with?("Review findings not fixed") ? "bug" : "other",
       priority: priority_for(first), summary: summary_for(item[:lines]),
-      description: description_for(item)
+      description: description_for(item), todo_key: key_for(item)
     }
 
     if item[:unreadable]
       row.merge(decision: "refuse", reason: "a checkbox the import can't read; write it as \"- [ ] …\" at the start of the line")
     elsif row[:app].nil?
       row.merge(decision: "refuse", reason: "no app for the file #{item[:file]}")
-    elsif (existing = Snag.source_todo_file.find_by(app: row[:app], summary: row[:summary]))
+    elsif (existing = Snag.find_by(todo_key: row[:todo_key]))
       row.merge(decision: "skip", reason: "already imported as Snag ##{existing.id}", snag_id: existing.id)
+    elsif (legacy = Snag.source_todo_file.where(todo_key: nil).where.not(id: claimed).order(:id).find_by(summary: row[:summary]))
+      row.merge(decision: "update", reason: "already imported as Snag ##{legacy.id}; its key is stored", snag_id: legacy.id)
     elsif (errors = errors_for(row, reporter)).any?
       row.merge(decision: "refuse", reason: errors.to_sentence)
     else
@@ -125,6 +140,10 @@ class SnagTodoImportService
     snag = reporter.snags.new(summary: row[:summary], app: row[:app], kind: row[:kind], priority: row[:priority],
                               source: :todo_file, description: SnagReportService.description_html(row[:description]))
     snag.valid? ? [] : snag.errors.full_messages
+  end
+
+  def key_for(item)
+    Digest::SHA256.hexdigest(item[:lines].join(" ").squish)
   end
 
   def app_for(file)

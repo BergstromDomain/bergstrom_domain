@@ -15,6 +15,8 @@ RSpec.describe SnagTodoImportService do
   end
 
   def service(*paths) = described_class.new(paths: paths)
+  # A ToDo item's key (Snag #109): the SHA-256 of its full text, spacing ignored, without the file or app.
+  def key_of(text) = Digest::SHA256.hexdigest(text.squish)
 
   let(:chronicle) do
     write("Chronicle_ToDos.md", <<~MD)
@@ -32,6 +34,12 @@ RSpec.describe SnagTodoImportService do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Stores each created snag's key, the fingerprint of the item's full text" do
+      file = write("Snag_ToDos.md", "- [ ] A first sentence.\n  And a second line.\n")
+      service(file).apply!
+      expect(Snag.last.todo_key).to eq(key_of("A first sentence. And a second line."))
+    end
+
     it "Plans one snag per open item with its App, Type, Priority, Summary and Description" do
       rows = service(chronicle).plan
 
@@ -64,6 +72,22 @@ RSpec.describe SnagTodoImportService do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Imports a new item whose first sentence matches an older one, because its text differs (Snag #109)" do
+      old = write("Snag_ToDos.md", "- [ ] The Save button is broken. On recipes.\n")
+      service(old).apply!
+      new = write("Snag_ToDos.md", "- [ ] The Save button is broken. On recipes.\n- [ ] The Save button is broken. On people.\n")
+
+      expect(service(new).plan.map { |row| row[:decision] }).to eq(%w[skip create])
+    end
+
+    it "Doesn't import an item again after its snag's Summary was edited in Snag (Snag #109)" do
+      file = write("Snag_ToDos.md", "- [ ] The Save button is broken.\n")
+      service(file).apply!
+      Snag.last.update!(summary: "Save is broken on the recipe form")
+
+      expect(service(file).plan.map { |row| row[:decision] }).to eq(%w[skip])
+    end
+
     it "Leaves out ticked items" do
       file = write("Docket_ToDos.md", "- [x] Done already.\n- [ ] Still open.\n")
 
@@ -127,6 +151,27 @@ RSpec.describe SnagTodoImportService do
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Recognises an item moved to another app's ToDo file by its key (Snag #109)" do
+      service(write("BergstromDomain_ToDo.md", "- [ ] Occasions needs address fields.\n")).apply!
+      moved = write("Occasions_ToDos.md", "- [ ] Occasions needs address fields.\n")
+
+      row = service(moved).plan.first
+      expect(row[:decision]).to eq("skip")
+      expect(row[:reason]).to eq("already imported as Snag ##{Snag.last.id}")
+    end
+
+    it "Stores the key on a snag imported before keys existed, matched once by its Summary in any app" do
+      legacy = create(:snag, user: sam, source: :todo_file, app: "event_tracker", summary: "Occasions needs address fields.")
+      file = write("BergstromDomain_ToDo.md", "- [ ] Occasions needs address fields.\n")
+
+      row = service(file).plan.first
+      expect(row[:decision]).to eq("update")
+      expect(row[:reason]).to eq("already imported as Snag ##{legacy.id}; its key is stored")
+      expect { service(file).apply! }.not_to change(Snag, :count)
+      expect(legacy.reload.todo_key).to eq(key_of("Occasions needs address fields."))
+      expect(service(file).plan.first[:decision]).to eq("skip")
+    end
+
     it "Cuts a long first sentence to 120 characters with an ellipsis" do
       file = write("Occasions_ToDos.md", "- [ ] #{'word ' * 60}\n")
 
@@ -145,6 +190,21 @@ RSpec.describe SnagTodoImportService do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Lets only the first of two items with the same Summary claim a snag imported before keys existed" do
+      legacy = create(:snag, user: sam, source: :todo_file, app: "snag", summary: "The Save button is broken.")
+      file = write("Snag_ToDos.md", "- [ ] The Save button is broken. On recipes.\n- [ ] The Save button is broken. On people.\n")
+
+      rows = service(file).plan
+      expect(rows.map { |row| row[:decision] }).to eq(%w[update create])
+      expect(rows.first[:snag_id]).to eq(legacy.id)
+    end
+
+    it "Never matches a snag reported in the app or by Claude Code, even with the same Summary" do
+      create(:snag, user: sam, source: :claude_code, app: "snag", summary: "The Save button is broken.")
+      file = write("Snag_ToDos.md", "- [ ] The Save button is broken.\n")
+      expect(service(file).plan.first[:decision]).to eq("create")
+    end
+
     it "Maps every severity tag to its Priority" do
       file = write("Snag_ToDos.md", <<~MD)
         - [ ] CRITICAL One.
