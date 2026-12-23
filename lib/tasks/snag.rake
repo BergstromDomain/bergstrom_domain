@@ -27,7 +27,7 @@ namespace :snag do
 
     begin
       rows = dry_run ? service.plan : service.apply!
-    rescue SnagTodoImportService::Error, SnagReportService::Error => e
+    rescue SnagTodoImportService::Error, SnagReportService::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
       abort "Stopped, nothing saved: #{e.message}"
     end
 
@@ -36,8 +36,11 @@ namespace :snag do
       puts counts.map { |decision, n| "#{decision} #{n}" }.join(", ").presence || "nothing to import"
       rows.select { |row| row[:decision] == "refuse" }.each { |row| puts "  refused #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
     else
-      puts "created #{counts.fetch('create', 0)}, skipped #{counts.fetch('skip', 0)}"
+      puts "created #{counts.fetch('create', 0)}, keys stored #{counts.fetch('update', 0)}, skipped #{counts.fetch('skip', 0)}"
     end
+    key_verb = dry_run ? "key to store" : "key stored"
+    rows.select { |row| row[:decision] == "update" }.each { |row| puts "  #{key_verb} #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
+    rows.select { |row| row[:decision] == "create" && row[:reason] }.each { |row| puts "  note #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
     rows.select { |row| row[:decision] == "skip" }.each { |row| puts "  skipped #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
 
     if ENV["OUT"].present?

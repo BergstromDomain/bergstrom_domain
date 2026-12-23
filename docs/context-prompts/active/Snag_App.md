@@ -856,6 +856,22 @@ All Snags (admins) and My Snags (every signed-in user): a count line above the t
 | E4 | Every snag closed, no filter chosen: "No open snags." (#98) | Adam Admin | empty state text | feature · all_snags_spec.rb |
 | E5 | The count text for each case | — | open / matching / mine, singular and "Showing x–y of z" | helper · snags_helper_spec.rb |
 
+## Phase 2: A stable key for ToDo imports (Snag #109)
+
+Nik, 2026-12-24: the key is the SHA-256 of the item's full text (spacing ignored, no file or app), so an edited item counts as new; snags imported before keys existed get their key on the next import, matched once by Summary in any app (Option A). `snags.todo_key`, unique where set.
+
+| ID | Test | Expected | Level · file |
+|---|---|---|---|
+| H1 | A created snag stores its item's key | todo_key = SHA-256 of the full text | service · snag_todo_import_service_spec.rb |
+| N1 | A new item sharing a first sentence with an older one is imported | create, not skip | service |
+| N2 | An edited Summary in Snag doesn't make the item import again | skip | service |
+| A1 | An item moved to another app's file is recognised by its key | skip, same snag | service |
+| A2 | A snag imported before keys existed gets its key, once, by Summary in any app | update, then skip | service |
+| E1 | Two items with the same Summary: only the first claims the old snag | update, create | service |
+| E2 | A snag reported in the app or by Claude Code is never matched | create | service |
+| E3 | Two snags can't share a key; many can have none | validation + partial unique index | model · snag_spec.rb |
+| E4 | The task reports the keys it stored | "update 1" (dry run), "keys stored 1" (apply) | rake · snag_rake_spec.rb |
+
 # OPEN QUESTIONS
 ## ⭐ Needed before Block 1
 

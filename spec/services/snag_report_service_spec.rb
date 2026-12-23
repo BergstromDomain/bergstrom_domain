@@ -80,6 +80,13 @@ RSpec.describe SnagReportService do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Saves a ToDo key when given one, and none by default (Snag #109)" do
+      create(:user, :system_admin)
+      keyed = described_class.call(summary: "Keyed one.", description: "A body.", app: "snag", todo_key: "k1")
+      plain = described_class.call(summary: "Plain one.", description: "A body.", app: "snag")
+      expect([ keyed.todo_key, plain.todo_key ]).to eq([ "k1", nil ])
+    end
+
     it "Takes the first System Admin when there are several" do
       create(:user, :system_admin)
 

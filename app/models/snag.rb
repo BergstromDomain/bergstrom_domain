@@ -39,6 +39,8 @@ class Snag < ApplicationRecord
   validates :app, inclusion: { in: ->(_) { app_keys } }
   validates :kind, :status, :priority, :source, presence: true
   validates :fixed_in, length: { maximum: FIXED_IN_MAX_LENGTH }
+  # A ToDo-file snag's item key (Snag #109); backed by the partial unique index index_snags_on_todo_key.
+  validates :todo_key, uniqueness: true, allow_nil: true
 
   # The App dropdown: every built app in brand order, then Core.
   def self.app_options
