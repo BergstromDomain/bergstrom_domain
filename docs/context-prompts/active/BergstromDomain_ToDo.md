@@ -10,10 +10,10 @@ no "resolved" section here, git history already has that record.
 
 ## Open
 
-- [ ] **PENDING, must be done before publishing:** finish the sign-up process. Send the
+- [x] **PENDING, must be done before publishing:** finish the sign-up process. Send the
       verification email (TODO in `RegistrationsController#create`), and stop pending and
       suspended users signing in (`SessionsController#create` never checks `User#status`).
-      Details are in `BergstromDomain_Deployment_Readiness.md` › Auth / users.
+      Details are in `BergstromDomain_Deployment_Readiness.md` › Auth / users. (2026-12-23, done: Snag #1, PRs #194, #196-#199.)
 - [ ] Collapsible grouped panels in every app: Dossier's My Career › Skills makes each Skill
       Category panel a `<details open>` with a ▸/▾ summary (`.dossier-skill-group` in
       `application.css`). Pull it into a shared class (e.g. `.show-panel--collapsible`) and use it
@@ -108,7 +108,7 @@ no "resolved" section here, git history already has that record.
 Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work starts (Nik: "future").
 - [ ] **I9 The health check answers:** `/up` is routed to `rails/health#show` (Kamal's proxy waits for it), with a request spec.
 - [ ] **I10 Runtime tools are in the image:** everything the app shells out to (headless Chrome for PDF export, libvips) is installed by the `Dockerfile`.
-- [ ] **D7 Uniqueness holds in the database:** every `uniqueness: { case_sensitive: false }` has a `lower(...)` unique index (the seven above).
+- [x] **D7 Uniqueness holds in the database:** every `uniqueness: { case_sensitive: false }` has a `lower(...)` unique index (the seven above). (2026-12-23, duplicate of Snag #22 (closed as #25).)
 - [ ] **S11 Separate production credentials:** `config/credentials/production.yml.enc` with its own key, not development's file.
 
 ## Review findings not fixed: feature/main-personal-professional-apps (2026-12-17)
@@ -120,7 +120,7 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [ ] [2] spec/models/app_catalog_spec.rb:27 (as of f5e6806): "Builds an app from valid attributes" reads back its own input. Fix: test the string-to-symbol normalisation (`key: "recipes", category: "personal"`). (test-code-reviewer)
 
 ## Review findings not fixed: feature/main-personal-professional-themes (2026-12-18)
-- [ ] [6] app/assets/stylesheets/application.css:2250 (as of c93edb3): `.email-unverified` uses `var(--color-error)`, which neither theme defines (already on main), so it falls back to the text colour; theme_tokens_spec checks defined tokens, not used ones. Fix: a Negative Path example that every `var(--color-…)` used is defined in `:root`, then switch the rule to `--color-danger`. (pr-test-analyzer)
+- [x] [6] app/assets/stylesheets/application.css:2250 (as of c93edb3): `.email-unverified` uses `var(--color-error)`, which neither theme defines (already on main), so it falls back to the text colour; theme_tokens_spec checks defined tokens, not used ones. Fix: a Negative Path example that every `var(--color-…)` used is defined in `:root`, then switch the rule to `--color-danger`. (pr-test-analyzer) (2026-12-23, done: Snag #33, PR #198.)
 - [ ] [5] spec/assets/theme_tokens_spec.rb:29 (as of c93edb3): CONTRAST_PAIRS leaves out hover and raised-surface pairs (primary-text on primary-dark, secondary and danger button text on their hover colours, text-secondary and accent on surface-raised, nav-text-muted on nav-bg). Fix: add them. (pr-test-analyzer)
 - [ ] [5] app/views/layouts/application.html.erb:15 (as of c93edb3): nothing proves the dark palette reaches the browser. Fix: one `js: true` feature spec comparing body's computed background on dossier_path and chronicle_path. (pr-test-analyzer)
 - [ ] [3] spec/helpers/theme_helper_spec.rb:7 (as of c93edb3): hard-codes `:dossier`. Fix: loop over `AppCatalog.all` and expect each app's category as its theme. (pr-test-analyzer)

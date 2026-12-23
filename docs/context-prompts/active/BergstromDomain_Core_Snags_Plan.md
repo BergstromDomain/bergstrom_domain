@@ -26,7 +26,7 @@
 ## 3. Tidying the list (no code)
 * #2, #3 moved to Occasions; #25 closed as a duplicate (done 2026-12-23).
 * #11, #12 become a step in ship-block ("does this change a User Guide page or Gary's top-bar screenshots?"), then close.
-* Import the newer ToDo findings: `snag:import_todos` dry run, Nik's OK, apply.
+* Import the newer ToDo findings: done 2026-12-23, Snags #117–#147 (work folder `tmp/imports/snag-todos-2026-12-23/`). 19 of them are Core review findings from the sign-up branches; they join groups 1 (Snag #133, whether production refuses to boot without the Postmark token), 4 (tests) and the mail-job follow-ups.
 
 ## 4. Test and tooling quality in the app (2–3 PRs)
 * N+1: #6 (Bullet raising suite-wide), #9 (Settings › Contacts), #15–17 (bullet helpers).
@@ -43,9 +43,9 @@
 ## Progress
 | Group | Status |
 |---|---|
-| 1 | #23 in progress (feature/main-health-check) |
+| 1 | #23 done on feature/main-health-check (not merged yet) |
 | 2 | — |
-| 3 | #2, #3, #25 done; #11/#12 and the import pending |
+| 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 pending |
 | 4 | — |
 | 5 | — |
 | 6 | — |
