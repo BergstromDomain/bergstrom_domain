@@ -114,6 +114,24 @@ RSpec.describe "Snags", type: :request do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Shows page 1 for a page that isn't a positive number" do
+      create_list(:snag, 30, user: uno)
+      sign_in_as(adam)
+      %w[abc 0 -3].each do |bad|
+        get snag_snags_path(page: bad)
+        expect(response).to have_http_status(:ok)
+        expect(summaries_in_order(response.body).size).to eq(25)
+      end
+    end
+
+    it "Never counts or pages other people's snags in My Snags" do
+      create_list(:snag, 30, user: ulrika)
+      create_list(:snag, 2, user: uno)
+      sign_in_as(uno)
+      get mine_snag_snags_path
+      expect(response.body).to include("2 snags")
+      expect(response.body).not_to include("snag-pages")
+    end
     it "Saves the snag but drops a Page that isn't a path on this site" do
       sign_in_as(uno)
 
@@ -564,6 +582,12 @@ RSpec.describe "Snags", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Sends a page past the last one to the last page, keeping the filters" do
+      create_list(:snag, 30, user: uno, priority: :high)
+      sign_in_as(adam)
+      get snag_snags_path(page: 9, priority: "high")
+      expect(response).to redirect_to(snag_snags_path(page: 2, priority: "high"))
+    end
     it "Never links a Page that isn't a path on this site, even one written past the model" do
       snag = create(:snag, user: uno)
       snag.update_column(:page_url, "javascript:alert(1)")

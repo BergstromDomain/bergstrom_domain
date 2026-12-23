@@ -8,6 +8,7 @@
 # only from an admin; the Page (Block 5) only when the snag is reported.
 class SnagsController < ApplicationController
   include Navigable
+  include Pagy::Method
 
   before_action :require_admin!, only: :index
   before_action :require_snag_create!, only: %i[new create]
@@ -18,13 +19,18 @@ class SnagsController < ApplicationController
     @filters = params.permit(:status, :app, :kind, :priority, :user_id).to_h.symbolize_keys
     @sort = Snag::SORT_COLUMNS.include?(params[:sort]) ? params[:sort] : "reported"
     @direction = params[:direction] == "asc" ? "asc" : "desc"
-    @snags = Snag.filtered(**@filters).sorted_by(@sort, @direction).includes(:user)
+    @pagy, @snags = pagy(:offset, Snag.filtered(**@filters).sorted_by(@sort, @direction).includes(:user),
+                         limit: Snag::PER_PAGE)
+    return redirect_to_last_page(snag_snags_path) unless @pagy.in_range?
+
+    @filtered = @filters.values.any?(&:present?)
     @any_snags = Snag.exists?
     @reporter_options = User.where(id: Snag.select(:user_id)).order(Arel.sql("LOWER(last_name), LOWER(first_name)"))
   end
 
   def mine
-    @snags = current_user.snags.newest_first
+    @pagy, @snags = pagy(:offset, current_user.snags.newest_first, limit: Snag::PER_PAGE)
+    redirect_to_last_page(mine_snag_snags_path) unless @pagy.in_range?
   end
 
   # From the footer's "Report A Snag" (Block 5), `from` is the page the user was on: the snag keeps it,
@@ -66,6 +72,12 @@ class SnagsController < ApplicationController
   end
 
   private
+
+  # A page past the last one (an old link after snags were closed) goes to the last page that exists,
+  # keeping the filters and sort. Pagy already treats a page that isn't a positive number as page 1.
+  def redirect_to_last_page(path)
+    redirect_to "#{path}?#{request.query_parameters.merge("page" => @pagy.last).to_query}"
+  end
 
   def require_admin!
     redirect_to mine_snag_snags_path, alert: "Not authorised." unless current_user.can_administer?

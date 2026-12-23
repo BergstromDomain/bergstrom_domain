@@ -1,0 +1,5 @@
+<%# Page links under a list of snags, only when there is more than one page (Snag #148). Pagy builds the
+    links from this request, so the filters and the sort carry over, and escapes its own labels. %>
+<% if pagy.last > 1 %>
+  <div class="snag-pages" data-testid="snag-pages"><%== pagy.series_nav(aria_label: "Snag pages") %></div>
+<% end %>

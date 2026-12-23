@@ -4375,3 +4375,49 @@ textarea.form-control {
   background-color: var(--color-surface-raised);
   color: var(--color-text-secondary);
 }
+
+/* ── Snag lists: the count line and page links (Snags #115, #148) ─────────── */
+.snag-count {
+  margin: var(--space-sm) 0 var(--space-xs);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.snag-pages {
+  margin: var(--space-sm) 0;
+}
+
+/* Pagy's series_nav: <nav class="pagy series-nav"> with one <a> per page, Previous and Next. */
+.snag-pages .pagy.series-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  font-size: var(--font-size-sm);
+}
+
+.snag-pages .pagy.series-nav a {
+  min-width: 2.25rem;
+  padding: var(--space-2xs) var(--space-xs);
+  text-align: center;
+  text-decoration: none;
+  color: var(--color-primary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.snag-pages .pagy.series-nav a[href]:hover {
+  background-color: var(--color-surface-raised);
+}
+
+.snag-pages .pagy.series-nav a[aria-current="page"] {
+  color: var(--color-primary-text);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  font-weight: 600;
+}
+
+.snag-pages .pagy.series-nav a[aria-disabled="true"]:not([aria-current]) {
+  color: var(--color-text-secondary);
+  background-color: transparent;
+}

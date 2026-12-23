@@ -6,6 +6,7 @@
 </div>
 
 <% if @snags.any? %>
+  <%= render "count", pagy: @pagy, list: :mine %>
   <div class="data-table-wrapper">
     <table class="data-table" data-testid="my-snags-table">
       <colgroup>
@@ -40,6 +41,7 @@
       </tbody>
     </table>
   </div>
+  <%= render "pages", pagy: @pagy %>
 <% else %>
   <div class="empty-state" data-testid="my-snags-empty">
     <p>You haven't reported any snags yet.</p>
