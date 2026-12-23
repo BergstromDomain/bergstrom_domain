@@ -14,7 +14,7 @@
 ## 1. Go-live blockers (3 PRs)
 | Snag | What | How |
 |---|---|---|
-| #23 | `/up` health check | Route `get "up" => "rails/health#show"`, with a request spec |
+| #23 | `/up` health check | Route `get "up" => "rails/health#show"`, with a request spec. When `force_ssl` or `config.hosts` is switched on in production (S2, S3), switch on the template's `/up` exclusions with them (`production.rb`, `ssl_options` and `host_authorization`), or the proxy's poll gets a 301 or 403 instead of 200 |
 | #24 | Headless Chrome in the image | Add it to the `Dockerfile`; check the PDF export's path to the browser first, and a spec that it's found |
 | #22 | Case-insensitive unique indexes | One migration through the database-changes skill and migration-reviewer; check development data for duplicates first |
 | #26 | Separate production credentials | Nik's (Sign-up Block 5 runbook) |
