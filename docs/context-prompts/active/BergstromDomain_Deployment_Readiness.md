@@ -89,9 +89,15 @@ assessed, not what a doc or memory says about it.
   configuration names (the app's own, and any used by the cache, the job queue or Action Cable)
   has an entry in `config/database.yml`'s production section. Look: `config/database.yml`,
   `config/environments/production.rb`, `config/cache.yml`, `config/cable.yml`, `config/queue.yml`.
+  Decided 2026-12-24 (Nik, Option B): one database; the Solid Cache, Queue and Cable tables are
+  created by migrations in the app's own database (feature/main-single-database), so production
+  names no other connection.
 * **D3 The app can reach its database from inside the container.** Host, user and password come
   from the environment and `config/deploy.yml` passes them. Look: `config/database.yml`,
-  `config/deploy.yml` (`env`), `.kamal/secrets`.
+  `config/deploy.yml` (`env`), `.kamal/secrets`. Since feature/main-single-database the host is
+  `DB_HOST` (`database.yml` production). Still Nik's: set `DB_HOST` under `env: clear:` in
+  `config/deploy.yml`, and add `DB_PASSWORD` under `env: secret:` and to `.kamal/secrets` (today
+  only `RAILS_MASTER_KEY` is passed, so production would connect without a password).
 * **D4 Reference data is ready to load.** `docs/reference-data/` holds every type production needs,
   and `reference:load` has been rehearsed. Look: `docs/reference-data/README.md`,
   `docs/test-results/reference-load-*.md`.
