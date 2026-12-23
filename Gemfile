@@ -94,3 +94,6 @@ gem "grover", "~> 2.0"
 gem "ferrum", "~> 0.20.2"
 
 gem "rubyzip", "~> 3.7"
+
+# Production mail goes through Postmark's HTTPS API (the host blocks SMTP ports)
+gem "postmark-rails"
