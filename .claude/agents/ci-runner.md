@@ -1,6 +1,6 @@
 ---
 name: ci-runner
-description: Runs this repo's local CI (exactly what GitHub CI runs: commit-lint, brakeman, bundler-audit, importmap-audit, rubocop, rspec split like CI) via .claude/skills/ship-block/scripts/ci_local.sh, and returns a short fixed-format report, each check PASS/FAIL/NOT RUN, each failure with file:line and a one-line cause, plus files under the coverage threshold when asked. Never edits, fixes, commits or pushes anything. Use it from ship-block Phase 1 instead of running CI inline, or whenever the user says "run CI locally" or asks whether the branch is green.
+description: Runs this repo's local CI (exactly what GitHub CI runs: commit-lint, brakeman, bundler-audit, importmap-audit, data-guard, rubocop, rspec split like CI) via .claude/skills/ship-block/scripts/ci_local.sh, and returns a short fixed-format report, each check PASS/FAIL/NOT RUN, each failure with file:line and a one-line cause, plus files under the coverage threshold when asked. Never edits, fixes, commits or pushes anything. Use it from ship-block Phase 1 instead of running CI inline, or whenever the user says "run CI locally" or asks whether the branch is green.
 tools: Bash, Read, Grep, Glob
 model: haiku
 ---

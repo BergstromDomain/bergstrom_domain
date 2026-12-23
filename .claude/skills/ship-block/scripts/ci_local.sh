@@ -76,6 +76,12 @@ fi
 if run "importmap-audit" importmap.log bin/importmap-audit; then row "importmap-audit" "ok" "clean"
 else row "importmap-audit" "FAIL" "see $LOG_DIR/importmap.log"; FAILED=1; fi
 
+# ── data_guard ────────────────────────────────────────────────────────────────
+# GitHub CI has no private name list, so it checks emails and phone numbers only; here the name list
+# is used too when it exists (it's git-ignored and Nik's).
+if run "data-guard" data_guard.log .claude/hooks/data-guard.sh scan; then row "data-guard" "ok" "no personal data found"
+else row "data-guard" "FAIL" "see $LOG_DIR/data_guard.log"; FAILED=1; fi
+
 # ── lint ──────────────────────────────────────────────────────────────────────
 if run "rubocop" rubocop.log bin/rubocop; then row "rubocop" "ok" "$(grep -oE '[0-9]+ files inspected' "$LOG_DIR/rubocop.log")"
 else row "rubocop" "FAIL" "$(tail -n1 "$LOG_DIR/rubocop.log")"; FAILED=1; fi
