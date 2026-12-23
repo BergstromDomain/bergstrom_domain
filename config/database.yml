@@ -89,8 +89,10 @@ test:
 # for a full overview on how database connection configuration can be specified.
 #
 # One database holds everything, the Solid Cache, Queue and Cable tables included (go-live item D2).
-# The host comes from DB_HOST (set in config/deploy.yml's env); localhost is only the fallback for the
-# image build, which boots Rails without a database, so a missing DB_HOST fails at db:prepare.
+# The host comes from DB_HOST, which config/deploy.yml must set under env: clear (not done yet: go-live
+# item D3, Nik's). localhost is only a fallback: this whole file's ERB runs in every environment and in
+# the image build, so DB_HOST can't be required here. In production a missing DB_HOST shows up as a
+# connection refused on localhost at db:prepare.
 production:
   <<: *default
   database: bergstromdomain_production
