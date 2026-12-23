@@ -1,25 +1,25 @@
-# Intent: Sign-up, Block 4 (System Admin approval)
+# Intent: Sign-up, Block 5 (production mail and go-live)
 
 * **Updated:** 2026-12-22
 * **Plan doc:** `docs/context-prompts/active/BergstromDomain_Feature_Sign_Up_Verification.md`
-* **Branch:** `feature/sign-up-admin-approval`. Blocks 1-3 merged (PRs #194, #196, #197); Block 5 (Postmark, go-live) follows.
+* **Branch:** `feature/sign-up-production-mail`. Blocks 1-4 merged (PRs #194, #196-#198); this is the last block.
 
 ## Goal
-System Admins only approve users who have verified their email, can see who has, and are emailed when a sign-up is waiting.
+Production can send the sign-up emails (Postmark), its links point at bergstromdomain.com, and the go-live records and screenshots are up to date.
 
 ## Why now
-* Nik's decision (2026-12-22): Approve disabled until verified; every System Admin told when someone verifies.
+* Snag #1 is done only when emails can arrive in production; go-live items E1, E2 and the repo side of E3.
 
 ## In scope
-* The envelope in User Management (list and page), disabled Approve with its reason, the server refusal, `UserMailer#new_sign_up` to every active System Admin, refused-case specs for all `system_admin/users` actions, Snag #33 and a guard spec for undefined CSS variables, User Guide "Sam manages users".
+* postmark-rails and the production mail settings, ignoring production credentials keys, the data guard as a CI job, User Guide screenshots (Chapter 2, Sam's page), the readiness doc, the runbook for Nik.
 
 ## Out of scope
-* Postmark and production mail settings (Block 5); Sam suspending himself or changing his own role through the controller (Deferred).
+* Anything run on production or in Postmark (Nik's, per the runbook); hosting and DNS choices.
 
 ## Done when
-* The Block 4 cases in TEST DESIGN pass; all CI green; Nik checks User Management and the email in letter_opener.
+* The Block 5 cases in TEST DESIGN pass; all CI green including the new data_guard job; after the merge Snag #1 is Done.
 
 ## Constraints
-* **Permissions:** User Management stays System Admin only (`require_system_admin!`); the refused specs prove it per persona.
-* **Data:** no migration.
-* **Privacy:** example.com addresses only; the email shows the user's own Message to Admin to System Admins only.
+* **Permissions:** no access changes.
+* **Data:** no migration; no secret in the repo (the token lives in production credentials).
+* **Privacy:** screenshots only of personas (example.com).
