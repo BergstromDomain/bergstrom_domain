@@ -144,6 +144,7 @@ From Gary Guest's side, once built:
 * `EmailVerificationsController#new/#create` (per Q-B2), linked from the sign-in refusal message and the invalid-link page; Settings **Verify Email** sends for real; changing email in Settings sends to the new address. Rate limits.
 
 ## Block 4: System Admin approval
+**Done 2026-12-23 (PR #198).** Differences from the plan: Approve also requires a pending request and Reactivate a suspended account (the audit found Reactivate could let an unverified user in); a verification with no active System Admin is logged; a theme spec now fails on any undefined stylesheet variable; Nik added Rita Root and Dan Daemon as extra System Admin personas.
 * Verified/not verified on the user list and page; Approve disabled with its reason and refused on the server; `UserMailer#new_sign_up` to every active System Admin (per Q-B1). Fixes Snag #33's colour token.
 * Refused-case specs for app users, content creators and Adam Admin on every `system_admin/users` action (Proposal, from the audit).
 
