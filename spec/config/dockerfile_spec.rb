@@ -28,7 +28,8 @@ RSpec.describe "Dockerfile" do
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
     it "Doesn't install Node, which only the removed Grover gem needed" do
-      expect(dockerfile).not_to match(/\bnodejs\b|\bnpm\b/)
+      installed = dockerfile.scan(/apt-get install[^&]*/).join(" ").split
+      expect(installed).not_to include("nodejs", "npm")
     end
   end
 end

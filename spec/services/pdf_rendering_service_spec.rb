@@ -54,6 +54,8 @@ RSpec.describe PdfRenderingService do
       expect(described_class.browser_options("PDF_BROWSER_NO_SANDBOX" => "1")).to eq("no-sandbox" => nil)
       expect(described_class.browser_options({})).to eq({})
       expect(described_class.browser_options("PDF_BROWSER_NO_SANDBOX" => "0")).to eq({})
+      expect(described_class.browser_options("PDF_BROWSER_NO_SANDBOX" => "true")).to eq({})
+      expect(described_class.browser_options("PDF_BROWSER_NO_SANDBOX" => "")).to eq({})
     end
 
     it "Passes those options to Chrome when it renders" do
