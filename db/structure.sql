@@ -3822,10 +3822,10 @@ CREATE UNIQUE INDEX index_blog_categories_on_icon ON public.blog_categories USIN
 
 
 --
--- Name: index_blog_categories_on_name; Type: INDEX; Schema: public; Owner: -
+-- Name: index_blog_categories_on_lower_name; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_blog_categories_on_name ON public.blog_categories USING btree (name);
+CREATE UNIQUE INDEX index_blog_categories_on_lower_name ON public.blog_categories USING btree (lower((name)::text));
 
 
 --
@@ -3899,10 +3899,10 @@ CREATE UNIQUE INDEX index_contacts_on_user_id_and_contact_id ON public.contacts 
 
 
 --
--- Name: index_cuisines_on_name; Type: INDEX; Schema: public; Owner: -
+-- Name: index_cuisines_on_lower_name; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_cuisines_on_name ON public.cuisines USING btree (name);
+CREATE UNIQUE INDEX index_cuisines_on_lower_name ON public.cuisines USING btree (lower((name)::text));
 
 
 --
@@ -4431,10 +4431,10 @@ CREATE UNIQUE INDEX index_event_types_on_icon ON public.event_types USING btree 
 
 
 --
--- Name: index_event_types_on_name; Type: INDEX; Schema: public; Owner: -
+-- Name: index_event_types_on_lower_name; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_event_types_on_name ON public.event_types USING btree (name);
+CREATE UNIQUE INDEX index_event_types_on_lower_name ON public.event_types USING btree (lower((name)::text));
 
 
 --
@@ -4501,10 +4501,10 @@ CREATE UNIQUE INDEX index_food_types_on_icon ON public.food_types USING btree (i
 
 
 --
--- Name: index_food_types_on_name; Type: INDEX; Schema: public; Owner: -
+-- Name: index_food_types_on_lower_name; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_food_types_on_name ON public.food_types USING btree (name);
+CREATE UNIQUE INDEX index_food_types_on_lower_name ON public.food_types USING btree (lower((name)::text));
 
 
 --
@@ -4543,17 +4543,17 @@ CREATE INDEX index_guide_pages_on_app_section ON public.guide_pages USING btree 
 
 
 --
+-- Name: index_guide_pages_on_lower_title; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_guide_pages_on_lower_title ON public.guide_pages USING btree (lower((title)::text));
+
+
+--
 -- Name: index_guide_pages_on_slug; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX index_guide_pages_on_slug ON public.guide_pages USING btree (slug);
-
-
---
--- Name: index_guide_pages_on_title; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_guide_pages_on_title ON public.guide_pages USING btree (title);
 
 
 --
@@ -4578,10 +4578,10 @@ CREATE UNIQUE INDEX index_languages_on_code ON public.languages USING btree (cod
 
 
 --
--- Name: index_languages_on_name; Type: INDEX; Schema: public; Owner: -
+-- Name: index_languages_on_lower_name; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_languages_on_name ON public.languages USING btree (name);
+CREATE UNIQUE INDEX index_languages_on_lower_name ON public.languages USING btree (lower((name)::text));
 
 
 --
@@ -4781,10 +4781,10 @@ CREATE INDEX index_snags_on_user_id ON public.snags USING btree (user_id);
 
 
 --
--- Name: index_social_media_platforms_on_name; Type: INDEX; Schema: public; Owner: -
+-- Name: index_social_media_platforms_on_lower_name; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_social_media_platforms_on_name ON public.social_media_platforms USING btree (name);
+CREATE UNIQUE INDEX index_social_media_platforms_on_lower_name ON public.social_media_platforms USING btree (lower((name)::text));
 
 
 --
@@ -5807,6 +5807,7 @@ ALTER TABLE ONLY public.dossier_achievement_skills
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223214041'),
 ('20261223205215'),
 ('20261223205213'),
 ('20261223205211'),

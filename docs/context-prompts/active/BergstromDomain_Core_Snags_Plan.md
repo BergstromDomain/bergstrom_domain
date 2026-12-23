@@ -45,7 +45,7 @@
 ## Progress
 | Group | Status |
 |---|---|
-| 1 | #23 done (PR #200); #24 done with the production boot fix (PR #201); Dependabot config done (PR #202); D2 built (feature/main-single-database, Option B: one database); #22 next |
+| 1 | #23 done (PR #200); #24 done with the production boot fix (PR #201); Dependabot config done (PR #202); D2 done, one database (PR #205); the image boots and renders PDFs through the app; #22 built (feature/main-case-insensitive-unique-indexes); group 1 code done, #26 and D3 are Nik's |
 | 2 | — |
 | 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 pending |
 | 4 | — |
