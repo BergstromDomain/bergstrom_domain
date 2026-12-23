@@ -49,6 +49,7 @@
 <% end %>
 
 <% if @snags.any? %>
+  <%= render "count", pagy: @pagy, list: @filtered ? :filtered : :open %>
   <div class="data-table-wrapper">
     <table class="data-table" data-testid="all-snags-table">
       <thead>
@@ -79,8 +80,9 @@
       </tbody>
     </table>
   </div>
+  <%= render "pages", pagy: @pagy %>
 <% else %>
   <div class="empty-state" data-testid="all-snags-empty">
-    <p><%= @any_snags ? "No snags match these filters." : "No snags have been reported yet." %></p>
+    <p><%= if !@any_snags then "No snags have been reported yet." elsif @filtered then "No snags match these filters." else "No open snags." end %></p>
   </div>
 <% end %>

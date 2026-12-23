@@ -14,6 +14,17 @@ RSpec.describe "My Snags", type: :feature do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Pages Uno's own snags, 25 at a time, with the count" do
+      create_list(:snag, 27, user: uno)
+      sign_in_as(uno)
+      visit mine_snag_snags_path
+
+      expect(rows.size).to eq(25)
+      expect(page).to have_selector("[data-testid='snag-count']", text: "Showing 1–25 of 27 snags")
+      within("[data-testid='snag-pages']") { click_link "2" }
+      expect(rows.size).to eq(2)
+    end
+
     it "Lists the user's own snags, newest first, with their App, Type, Status and date" do
       older = create(:snag, user: uno, summary: "Recipe photos are blurry", app: "recipes",
                             created_at: 2.days.ago)

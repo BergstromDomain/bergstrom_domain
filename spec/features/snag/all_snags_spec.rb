@@ -13,6 +13,26 @@ RSpec.describe "All Snags", type: :feature do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Shows 25 of 30 open snags with the count and a link to the next page" do
+      create_list(:snag, 30, user: uno)
+      sign_in_as(adam)
+      visit snag_snags_path
+
+      expect(rows.size).to eq(25)
+      expect(page).to have_selector("[data-testid='snag-count']", text: "Showing 1–25 of 30 open snags")
+      expect(page).to have_selector("[data-testid='snag-pages'] a", text: "2")
+    end
+
+    it "Shows the rest on page 2" do
+      create_list(:snag, 30, user: uno)
+      sign_in_as(adam)
+      visit snag_snags_path
+      within("[data-testid='snag-pages']") { click_link "2" }
+
+      expect(rows.size).to eq(5)
+      expect(page).to have_selector("[data-testid='snag-count']", text: "Showing 26–30 of 30 open snags")
+    end
+
     it "Lists every open snag with its Priority and Reporter, newest first" do
       create(:snag, user: uno, summary: "Uno's older snag", priority: :high, created_at: 2.days.ago)
       create(:snag, user: charlie, summary: "Charlie's newer snag", created_at: 1.day.ago)
@@ -90,6 +110,51 @@ RSpec.describe "All Snags", type: :feature do
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Keeps the filters and the sort on page 2" do
+      create_list(:snag, 27, user: uno, priority: :high)
+      create(:snag, user: uno, priority: :low, summary: "Low one")
+      sign_in_as(adam)
+      visit snag_snags_path(priority: "high", sort: "number", direction: "asc")
+      within("[data-testid='snag-pages']") { click_link "2" }
+
+      expect(page).to have_selector("[data-testid='snag-count']", text: "Showing 26–27 of 27 snags matching these filters")
+      expect(page).to have_select("Priority", selected: "High")
+      expect(page).not_to have_text("Low one")
+      expect(URI.parse(current_url).query).to include("sort=number", "direction=asc")
+    end
+
+    it "Starts again at page 1 when re-sorting from page 2" do
+      create_list(:snag, 30, user: uno)
+      sign_in_as(adam)
+      visit snag_snags_path(page: 2)
+      find("[data-testid='sort-priority']").click
+
+      expect(URI.parse(current_url).query.to_s).not_to include("page=")
+      expect(rows.size).to eq(25)
+    end
+
+    it "Starts again at page 1 when filters are applied from page 2" do
+      create_list(:snag, 30, user: uno)
+      sign_in_as(adam)
+      visit snag_snags_path(page: 2)
+      select "Medium", from: "Priority"
+      click_button "Apply Filters"
+
+      expect(URI.parse(current_url).query.to_s).not_to include("page=")
+      expect(page).to have_selector("[data-testid='snag-count']", text: "Showing 1–25 of 30 snags matching these filters")
+    end
+
+    it "Counts a chosen filter as matching these filters" do
+      create_list(:snag, 3, user: uno, kind: :new_feature)
+      create(:snag, user: uno, kind: :bug)
+      sign_in_as(adam)
+      visit snag_snags_path
+      select "New Feature", from: "Type"
+      click_button "Apply Filters"
+
+      expect(page).to have_selector("[data-testid='snag-count']", text: "3 snags matching these filters")
+    end
+
     it "Clear Filters goes back to the open snags" do
       create(:snag, summary: "Still open")
       create(:snag, summary: "All done", status: :done)
@@ -133,6 +198,24 @@ RSpec.describe "All Snags", type: :feature do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Shows exactly 25 snags on one page, with the count and no page links" do
+      create_list(:snag, 25, user: uno)
+      sign_in_as(adam)
+      visit snag_snags_path
+
+      expect(rows.size).to eq(25)
+      expect(page).to have_selector("[data-testid='snag-count']", text: "25 open snags")
+      expect(page).not_to have_selector("[data-testid='snag-pages']")
+    end
+
+    it "Says 'No open snags.' when every snag is closed and no filter is chosen" do
+      create(:snag, status: :done)
+      create(:snag, status: :wont_do)
+      sign_in_as(adam)
+      visit snag_snags_path
+      expect(page).to have_selector("[data-testid='all-snags-empty']", text: "No open snags.")
+    end
+
     it "Shows 'No snags have been reported yet.' when there are none" do
       sign_in_as(adam)
       visit snag_snags_path

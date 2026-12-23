@@ -91,6 +91,9 @@ end
 
 gem "ferrum", "~> 0.20.2"
 
+# Pagination for long lists (Snag's All Snags and My Snags first)
+gem "pagy"
+
 gem "rubyzip", "~> 3.7"
 
 # Production mail goes through Postmark's HTTPS API (the host blocks SMTP ports)

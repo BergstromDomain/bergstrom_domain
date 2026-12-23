@@ -8,6 +8,10 @@ RSpec.describe "Snags", type: :request do
   let(:adam)    { create(:user, :admin) }
   let(:sam)     { create(:user, :system_admin) }
 
+  def count_line(body)
+    Nokogiri::HTML(body).at_css("[data-testid='snag-count']")&.text&.strip
+  end
+
   def summaries_in_order(body)
     Nokogiri::HTML(body).css("[data-testid='all-snag-summary']").map { |link| link.text.strip }
   end
@@ -114,6 +118,27 @@ RSpec.describe "Snags", type: :request do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Shows page 1 for a page that isn't a positive number" do
+      create_list(:snag, 30, user: uno)
+      sign_in_as(adam)
+      %w[abc 0 -3].each do |bad|
+        get snag_snags_path(page: bad)
+        expect(response).to have_http_status(:ok)
+        expect(summaries_in_order(response.body).size).to eq(25)
+        expect(count_line(response.body)).to eq("Showing 1–25 of 30 open snags")
+      end
+    end
+
+    it "Never counts or pages other people's snags in My Snags" do
+      create_list(:snag, 30, user: ulrika)
+      create_list(:snag, 2, user: uno)
+      sign_in_as(uno)
+      get mine_snag_snags_path
+      expect(count_line(response.body)).to eq("2 snags")
+      expect(Nokogiri::HTML(response.body).css("[data-testid='my-snag-row']").size).to eq(2)
+      expect(response.body).not_to include("snag-pages")
+    end
+
     it "Saves the snag but drops a Page that isn't a path on this site" do
       sign_in_as(uno)
 
@@ -564,6 +589,42 @@ RSpec.describe "Snags", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Sends a page past the last one to the last page, keeping the filters" do
+      create_list(:snag, 30, user: uno, priority: :high)
+      sign_in_as(adam)
+      get snag_snags_path(page: 9, priority: "high", sort: "number", direction: "asc")
+      expect(response).to redirect_to(snag_snags_path(page: 2, priority: "high", sort: "number", direction: "asc"))
+    end
+
+    it "Sends a page past the end of a filter that matches nothing to page 1, once, and shows the empty state" do
+      create(:snag, user: uno, kind: :bug)
+      sign_in_as(adam)
+      get snag_snags_path(page: 3, kind: "new_feature")
+      expect(response).to redirect_to(snag_snags_path(page: 1, kind: "new_feature"))
+
+      follow_redirect!
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("No snags match these filters.")
+    end
+
+    it "Shows only Uno's own snags on page 2 of My Snags, with others' snags in the database" do
+      create_list(:snag, 30, user: ulrika, summary: "Ulrika's snag")
+      create_list(:snag, 27, user: uno, summary: "Uno's snag")
+      sign_in_as(uno)
+      get mine_snag_snags_path(page: 2)
+      rows = Nokogiri::HTML(response.body).css("[data-testid='my-snag-row']")
+      expect(rows.size).to eq(2)
+      expect(rows.map(&:text).join).not_to include("Ulrika's snag")
+      expect(count_line(response.body)).to eq("Showing 26–27 of 27 snags")
+    end
+
+    it "Sends a page past the last one of My Snags to its last page" do
+      create_list(:snag, 27, user: uno)
+      sign_in_as(uno)
+      get mine_snag_snags_path(page: 9)
+      expect(response).to redirect_to(mine_snag_snags_path(page: 2))
+    end
+
     it "Never links a Page that isn't a path on this site, even one written past the model" do
       snag = create(:snag, user: uno)
       snag.update_column(:page_url, "javascript:alert(1)")

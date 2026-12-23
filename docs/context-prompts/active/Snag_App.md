@@ -821,6 +821,41 @@ white background, dark mode) is a manual check.
 
 ---
 
+## Phase 2: Pagination and the count (Snags #148, #115, #98)
+
+Nik, 2026-12-24: the Pagy gem (Option A), 25 per page; #109 next.
+
+### Scope
+All Snags (admins) and My Snags (every signed-in user): a count line above the table, page links under it (only when there's more than one page), 25 per page. Not applicable: new actions or permissions (who sees which list is unchanged).
+
+- Count line (`snag-count`): All Snags with no filter chosen says "N open snags"; with a filter "N snags matching these filters"; My Snags "N snags". Over one page: "Showing 26–30 of 30 …". One snag: "snag".
+- Page links keep the filters and sort; applying filters or re-sorting starts at page 1.
+- A page past the last goes to the last page; a page that isn't a positive number is page 1.
+- #98: the default All Snags view with every snag closed says "No open snags." ("No snags match these filters." stays for a chosen filter that finds nothing.)
+
+### Happy Path
+| ID | Test | Persona | Expected | Level · file |
+|---|---|---|---|---|
+| H1 | All Snags shows 25 of 30 open snags with the count and page links | Adam Admin | 25 rows; "Showing 1–25 of 30 open snags"; page 2 link | feature · spec/features/snag/all_snags_spec.rb |
+| H2 | Page 2 shows the rest | Adam Admin | 5 rows; "Showing 26–30 of 30 open snags" | feature · same |
+| H3 | My Snags pages and counts the user's own snags | Uno User | 25 of 27; "Showing 1–25 of 27 snags"; page 2 has 2 | feature · spec/features/snag/my_snags_spec.rb |
+
+### Negative Path
+| N1 | A page that isn't a positive number shows page 1 | Adam Admin | `?page=abc` and `?page=0`: page 1, no error | request · spec/requests/snags_spec.rb |
+| N2 | My Snags never counts or pages other people's snags | Uno User | Ulrika's 30 snags don't appear in Uno's count | request · same |
+
+### Alternative Paths
+| A1 | Page links keep the filters and the sort | Adam Admin | page 2 of a filtered, sorted list keeps both | feature · all_snags_spec.rb |
+| A2 | Re-sorting from page 2 starts again at page 1 | Adam Admin | sort link has no page | feature · same |
+| A3 | A chosen filter counts as "matching these filters" | Adam Admin | "3 snags matching these filters" | feature · same |
+
+### Edge Cases
+| E1 | Exactly 25 snags: count, no page links | Adam Admin | "25 open snags"; no nav | feature · all_snags_spec.rb |
+| E2 | One snag: singular | Uno User | "1 snag" | helper · spec/helpers/snags_helper_spec.rb |
+| E3 | A page past the last goes to the last page | Adam Admin | `?page=9` with 30 snags → page 2, filters kept | request · spec/requests/snags_spec.rb |
+| E4 | Every snag closed, no filter chosen: "No open snags." (#98) | Adam Admin | empty state text | feature · all_snags_spec.rb |
+| E5 | The count text for each case | — | open / matching / mine, singular and "Showing x–y of z" | helper · snags_helper_spec.rb |
+
 # OPEN QUESTIONS
 ## ⭐ Needed before Block 1
 

@@ -12,6 +12,7 @@ class Snag < ApplicationRecord
   FIXED_IN_MAX_LENGTH = 100
   PAGE_URL_MAX_LENGTH = 500
   OPEN_STATUSES = %w[new in_progress blocked].freeze
+  PER_PAGE = 25
   SORT_COLUMNS = %w[number status priority app reported].freeze
   CORE_APP = "core".freeze
   CORE_LABEL = "Core (home page, sign-in, settings, other pages)".freeze
