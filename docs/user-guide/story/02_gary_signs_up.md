@@ -36,13 +36,16 @@ The **Sign Up** button is at the bottom of the home page, under **Do we know eac
 
 Choose **Sign Up**. You'll be taken back to the home page with this message:
 
-![Your sign up request has been submitted.](images/gary_sign_up_submitted.png)
+![Your sign up request has been submitted. Check your inbox to verify your email address.](images/gary_sign_up_submitted.png)
 
 The message also asks you to check your inbox.
 
 ## Step 5: Verify Your Email Address
 
-An email from no-reply@bergstromdomain.com arrives with a **Verify Email** link. Open it within 24 hours: the page that opens confirms your email address is verified. If the link has expired, choose **Resend verification email** on the Sign In page and enter your email address to get a new one.
+An email from no-reply@bergstromdomain.com arrives with a **Verify Email** link. Open it within 24 hours: the page that opens confirms your email address is verified.
+
+![Your email address is verified. A system admin will now review your request.](images/gary_email_verified.png)
+ If the link has expired, choose **Resend verification email** on the Sign In page and enter your email address to get a new one.
 
 ## What Happens Next
 
