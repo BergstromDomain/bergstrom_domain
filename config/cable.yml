@@ -8,10 +8,8 @@ development:
 test:
   adapter: test
 
+# Solid Cable's table lives in the app's own database (go-live item D2).
 production:
   adapter: solid_cable
-  connects_to:
-    database:
-      writing: cable
   polling_interval: 0.1.seconds
   message_retention: 1.day

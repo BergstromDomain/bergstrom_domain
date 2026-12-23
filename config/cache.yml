@@ -11,6 +11,6 @@ development:
 test:
   <<: *default
 
+# The cache's table lives in the app's own database (go-live item D2).
 production:
-  database: cache
   <<: *default

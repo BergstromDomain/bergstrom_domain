@@ -18,7 +18,7 @@
 | #23 | `/up` health check | Route `get "up" => "rails/health#show"`, with a request spec. When `force_ssl` or `config.hosts` is switched on in production (S2, S3), switch on the template's `/up` exclusions with them (`production.rb`, `ssl_options` and `host_authorization`), or the proxy's poll gets a 301 or 403 instead of 200 |
 | #24 | Headless Chrome in the image | Add it to the `Dockerfile`; check the PDF export's path to the browser first, and a spec that it's found |
 | #22 | Case-insensitive unique indexes | One migration through the database-changes skill and migration-reviewer; check development data for duplicates first |
-| D2 | The cache, queue and cable databases production needs (go-live item D2) | `database.yml` production gets `primary`, `cache`, `queue`, `cable` with their `migrations_paths` and schema files; found again when the image was first booted (2026-12-23) |
+| D2 | The cache, queue and cable databases production needs (go-live item D2) | Option B (Nik, 2026-12-24): one database; migrations create the Solid tables in the app's database, production names no other connection, host from `DB_HOST`. Nik: `DB_HOST` and `DB_PASSWORD` in `config/deploy.yml` and `.kamal/secrets` |
 | #26 | Separate production credentials | Nik's (Sign-up Block 5 runbook) |
 | — | Production refuses to boot without the Postmark token? | Nik's decision (`BergstromDomain_ToDo.md`, feature/sign-up-production-mail) |
 
@@ -45,7 +45,7 @@
 ## Progress
 | Group | Status |
 |---|---|
-| 1 | #23 done (PR #200); #24 done with the production boot fix (PR #201); Dependabot config (minor/patch only) in progress; D2 next |
+| 1 | #23 done (PR #200); #24 done with the production boot fix (PR #201); Dependabot config done (PR #202); D2 built (feature/main-single-database, Option B: one database); #22 next |
 | 2 | — |
 | 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 pending |
 | 4 | — |
