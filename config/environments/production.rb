@@ -58,7 +58,8 @@ Rails.application.configure do
   config.action_mailer.delivery_method = :postmark
   config.action_mailer.postmark_settings = { api_token: Rails.application.credentials.dig(:postmark, :api_token) }
 
-  # A failed send raises, so its job fails visibly in Solid Queue instead of being dropped.
+  # A failed send raises, so its job is recorded in solid_queue_failed_executions and the production log
+  # instead of being dropped. Nothing alerts on it yet: check those after a deploy (runbook, Block 5).
   config.action_mailer.raise_delivery_errors = true
 
   # Links in emails point at the real site.

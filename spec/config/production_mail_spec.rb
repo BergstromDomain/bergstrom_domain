@@ -5,8 +5,10 @@ require "rails_helper"
 # (Sign-up Block 5). Comments are stripped first, so a commented-out example doesn't count.
 RSpec.describe "Production mail settings" do
   def settings_of(environment)
-    # Drops whole-line and trailing comments (config files have no "#" inside their strings).
-    Rails.root.join("config/environments/#{environment}.rb").read.lines.map { |line| line.sub(/\s*#.*$/, "") }.join("\n")
+    # Drops whole-line comments and trailing " # ..." comments; a "#{...}" inside a string is kept.
+    Rails.root.join("config/environments/#{environment}.rb").read.lines
+         .reject { |line| line.strip.start_with?("#") }
+         .map { |line| line.sub(/\s+#\s.*$/, "") }.join
   end
 
   let(:production) { settings_of("production") }
@@ -21,7 +23,9 @@ RSpec.describe "Production mail settings" do
     end
 
     it "Points the links in production emails at bergstromdomain.com over HTTPS" do
-      expect(production).to include('config.action_mailer.default_url_options = { host: "bergstromdomain.com", protocol: "https" }')
+      url_options = production[/config\.action_mailer\.default_url_options = \{[^}]*\}/]
+      expect(url_options).to match(/host: "bergstromdomain\.com"/)
+      expect(url_options).to match(/protocol: "https"/)
     end
 
     it "Raises when a production email can't be sent, so its job fails visibly" do
@@ -53,6 +57,15 @@ RSpec.describe "Production mail settings" do
       spec = Bundler.definition.dependencies.find { |dependency| dependency.name == "postmark-rails" }
       expect(spec).to be_present
       expect(spec.groups).to eq([ :default ])
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    it "Keeps a setting whole when its line has a \"\#{...}\" or a trailing comment" do
+      code = 'x = "a\#{b}c" # note'
+      stripped = code.lines.reject { |line| line.strip.start_with?("#") }.map { |line| line.sub(/\s+#\s.*$/, "") }.join
+      expect(stripped).to eq('x = "a\#{b}c"')
     end
   end
 end
