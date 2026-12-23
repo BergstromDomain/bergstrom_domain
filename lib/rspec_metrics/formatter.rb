@@ -1,4 +1,6 @@
 # lib/rspec_metrics/formatter.rb
+require_relative "app_mapper"
+
 module RspecMetrics
   # Custom RSpec formatter that walks the real example-group hierarchy (not
   # example.full_description string-parsing) to classify each example by

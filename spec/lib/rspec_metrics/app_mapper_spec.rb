@@ -1,5 +1,6 @@
 # spec/lib/rspec_metrics/app_mapper_spec.rb
 require "rails_helper"
+require Rails.root.join("lib/rspec_metrics/app_mapper").to_s
 
 RSpec.describe RspecMetrics::AppMapper do
   # 1) Happy Path ─────────────────────────────────────────────────────────────

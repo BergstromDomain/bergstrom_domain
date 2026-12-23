@@ -1,5 +1,6 @@
 # spec/lib/rspec_metrics/pusher_spec.rb
 require "rails_helper"
+require Rails.root.join("lib/rspec_metrics/pusher").to_s
 
 RSpec.describe RspecMetrics::Pusher do
   around do |example|

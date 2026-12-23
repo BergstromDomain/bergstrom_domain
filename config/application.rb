@@ -14,7 +14,9 @@ module BergstromDomain
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    # rspec_metrics is test tooling (it needs RSpec): production eager-loads lib/, so it stays out and is
+    # required where it's used (the specs, the rspec_metrics:push task, CI's --format).
+    config.autoload_lib(ignore: %w[assets tasks rspec_metrics])
 
     # Configuration for the application, engines, and railties goes here.
     #
