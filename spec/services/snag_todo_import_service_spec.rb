@@ -199,7 +199,7 @@ RSpec.describe SnagTodoImportService do
 
       row = service(file).plan.first
       expect(row[:decision]).to eq("update")
-      expect(row[:reason]).to eq("already imported as Snag ##{legacy.id}; its key is stored")
+      expect(row[:reason]).to eq("matches Snag ##{legacy.id} by Summary")
       expect { service(file).apply! }.not_to change(Snag, :count)
       expect(legacy.reload.todo_key).to eq(key_of("Occasions needs address fields."))
       expect(service(file).plan.first[:decision]).to eq("skip")
@@ -248,6 +248,16 @@ RSpec.describe SnagTodoImportService do
       row = service(file).plan.first
       expect(row[:decision]).to eq("refuse")
       expect(row[:reason]).to eq("Snags ##{first.id} and ##{second.id} share this Summary and have no key yet; give the key by hand")
+    end
+
+    it "Doesn't count an item whose key is already stored when deciding a Summary match is a guess" do
+      service(write("Snag_ToDos.md", "- [ ] The Save button is broken. On recipes.\n")).apply!
+      legacy = create(:snag, user: sam, source: :todo_file, app: "snag", summary: "The Save button is broken.")
+      file = write("Snag_ToDos.md", "- [ ] The Save button is broken. On recipes.\n- [ ] The Save button is broken. On people.\n")
+
+      rows = service(file).plan
+      expect(rows.map { |row| row[:decision] }).to eq(%w[skip update])
+      expect(rows.last[:snag_id]).to eq(legacy.id)
     end
 
     it "Doesn't let a repeated item use up a snag imported before keys existed" do

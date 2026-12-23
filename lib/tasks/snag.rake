@@ -38,7 +38,8 @@ namespace :snag do
     else
       puts "created #{counts.fetch('create', 0)}, keys stored #{counts.fetch('update', 0)}, skipped #{counts.fetch('skip', 0)}"
     end
-    rows.select { |row| row[:decision] == "update" }.each { |row| puts "  key stored #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
+    key_verb = dry_run ? "key to store" : "key stored"
+    rows.select { |row| row[:decision] == "update" }.each { |row| puts "  #{key_verb} #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
     rows.select { |row| row[:decision] == "create" && row[:reason] }.each { |row| puts "  note #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
     rows.select { |row| row[:decision] == "skip" }.each { |row| puts "  skipped #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
 

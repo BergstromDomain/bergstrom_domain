@@ -51,8 +51,11 @@ class SnagTodoImportService
   def plan
     reporter = SnagReportService.reporter(@reporter_email)
     all_items = @paths.flat_map { |path| items(path) }
-    # How many different items (keys) share each Summary in this run: more than one makes a Summary match a guess.
-    @items_per_summary = all_items.reject { |item| item[:unreadable] }
+    # How many different items (keys) that could still claim a snag imported before keys existed share each
+    # Summary in this run: more than one makes a Summary match a guess. Items whose key is already stored (they
+    # are skipped) and items that will be refused don't count.
+    stored_keys = Snag.where(todo_key: all_items.map { |item| key_for(item) }).pluck(:todo_key).to_set
+    @items_per_summary = all_items.reject { |item| item[:unreadable] || app_for(item[:file]).nil? || stored_keys.include?(key_for(item)) }
                                   .group_by { |item| summary_for(item[:lines]) }
                                   .transform_values { |group| group.map { |item| key_for(item) }.uniq.size }
     seen = {}
@@ -166,7 +169,7 @@ class SnagTodoImportService
     snag.todo_key = row[:todo_key]
     return row.merge(decision: "refuse", reason: "Snag ##{snag.id} can't take its key: #{snag.errors.full_messages.to_sentence}") unless snag.valid?
 
-    row.merge(decision: "update", reason: "already imported as Snag ##{snag.id}; its key is stored", snag_id: snag.id)
+    row.merge(decision: "update", reason: "matches Snag ##{snag.id} by Summary", snag_id: snag.id)
   end
 
   def errors_for(row, reporter)

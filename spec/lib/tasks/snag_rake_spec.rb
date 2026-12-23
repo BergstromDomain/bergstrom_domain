@@ -99,10 +99,10 @@ RSpec.describe "rake snag" do
       todos = dir.join("Docket_ToDos.md").tap { |path| path.write("- [ ] One.\n") }
 
       expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s, "DRY_RUN" => "1" }) }
-        .to output(/update 1.*key stored Docket_ToDos.md line 1: already imported as Snag ##{legacy.id}; its key is stored/m).to_stdout
+        .to output(/update 1.*key to store Docket_ToDos.md line 1: matches Snag ##{legacy.id} by Summary/m).to_stdout
       expect(legacy.reload.todo_key).to be_nil
       expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s }) }
-        .to output(/created 0, keys stored 1, skipped 0/).to_stdout
+        .to output(/created 0, keys stored 1, skipped 0.*key stored Docket_ToDos.md line 1/m).to_stdout
       expect(legacy.reload.todo_key).to be_present
     end
   end
