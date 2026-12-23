@@ -10,9 +10,12 @@ updates:
   open-pull-requests-limit: 10
   commit-message:
     prefix: "Main: build:"
+  # Majors stay out of the group and come one PR each, with whatever code change they need
+  # (PR #195 bundled commonmarker 3 and ferrum 1.0 with ten small updates and the whole group failed).
   groups:
     ruby-gems:
       patterns: ["*"]
+      update-types: ["minor", "patch"]
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
