@@ -27,7 +27,7 @@ namespace :snag do
 
     begin
       rows = dry_run ? service.plan : service.apply!
-    rescue SnagTodoImportService::Error, SnagReportService::Error => e
+    rescue SnagTodoImportService::Error, SnagReportService::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
       abort "Stopped, nothing saved: #{e.message}"
     end
 
@@ -38,6 +38,8 @@ namespace :snag do
     else
       puts "created #{counts.fetch('create', 0)}, keys stored #{counts.fetch('update', 0)}, skipped #{counts.fetch('skip', 0)}"
     end
+    rows.select { |row| row[:decision] == "update" }.each { |row| puts "  key stored #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
+    rows.select { |row| row[:decision] == "create" && row[:reason] }.each { |row| puts "  note #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
     rows.select { |row| row[:decision] == "skip" }.each { |row| puts "  skipped #{row[:file]} line #{row[:line]}: #{row[:reason]}" }
 
     if ENV["OUT"].present?

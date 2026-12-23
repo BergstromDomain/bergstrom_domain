@@ -144,11 +144,16 @@ RSpec.describe Snag, type: :model do
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
     it "Allows many snags without a ToDo key but refuses two with the same key (Snag #109)" do
-      create_list(:snag, 2, todo_key: nil)
-      create(:snag, todo_key: "abc123")
-      duplicate = build(:snag, todo_key: "abc123")
+      reporter = create(:user)
+      create_list(:snag, 2, user: reporter, todo_key: nil)
+      create(:snag, user: reporter, todo_key: "abc123")
+      expect(Snag.where(todo_key: nil).count).to eq(2)
+
+      duplicate = build(:snag, user: reporter, todo_key: "abc123")
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:todo_key]).to include("has already been taken")
+      # The partial unique index refuses it too, past the validation (two imports racing).
+      expect { duplicate.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
     end
 
     it "Calls a page that doesn't exist Core, and keeps its path" do

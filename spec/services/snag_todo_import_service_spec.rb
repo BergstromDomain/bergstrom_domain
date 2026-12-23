@@ -72,6 +72,24 @@ RSpec.describe SnagTodoImportService do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Stores no keys when it refuses to apply because of another item" do
+      legacy = create(:snag, user: sam, source: :todo_file, app: "snag", summary: "The Save button is broken.")
+      file = write("Snag_ToDos.md", "- [ ] The Save button is broken.\n* [ ] A checkbox it can't read.\n")
+
+      expect { service(file).apply! }.to raise_error(SnagTodoImportService::Error)
+      expect(legacy.reload.todo_key).to be_nil
+    end
+
+    it "Refuses, with the reason, to store a key on an old snag that is no longer valid" do
+      legacy = create(:snag, user: sam, source: :todo_file, app: "snag", summary: "The Save button is broken.")
+      legacy.update_column(:fixed_in, "x" * (Snag::FIXED_IN_MAX_LENGTH + 1))
+      file = write("Snag_ToDos.md", "- [ ] The Save button is broken.\n")
+
+      row = service(file).plan.first
+      expect(row[:decision]).to eq("refuse")
+      expect(row[:reason]).to start_with("Snag ##{legacy.id} can't take its key:")
+    end
+
     it "Imports a new item whose first sentence matches an older one, because its text differs (Snag #109)" do
       old = write("Snag_ToDos.md", "- [ ] The Save button is broken. On recipes.\n")
       service(old).apply!
@@ -151,6 +169,21 @@ RSpec.describe SnagTodoImportService do
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Still recognises an item whose lines were re-wrapped or spaced differently" do
+      service(write("Snag_ToDos.md", "- [ ] The Save button is broken on recipes.\n")).apply!
+      rewrapped = write("Snag_ToDos.md", "- [ ] The Save button is   broken\n  on recipes.\n")
+      expect(service(rewrapped).plan.first[:decision]).to eq("skip")
+    end
+
+    it "Treats an item whose words changed after a keyed import as a new item, noting the snag it may repeat" do
+      service(write("Snag_ToDos.md", "- [ ] The Save button is broken.\n")).apply!
+      reworded = write("Snag_ToDos.md", "- [ ] HIGH The Save button is broken.\n")
+
+      row = service(reworded).plan.first
+      expect(row[:decision]).to eq("create")
+      expect(row[:reason]).to eq("Snag ##{Snag.last.id} has the same Summary; check this isn't the same item edited")
+    end
+
     it "Recognises an item moved to another app's ToDo file by its key (Snag #109)" do
       service(write("BergstromDomain_ToDo.md", "- [ ] Occasions needs address fields.\n")).apply!
       moved = write("Occasions_ToDos.md", "- [ ] Occasions needs address fields.\n")
@@ -190,17 +223,46 @@ RSpec.describe SnagTodoImportService do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Lets only the first of two items with the same Summary claim a snag imported before keys existed" do
+    it "Prefers an old snag in the item's own app over one with the same Summary in another app" do
+      create(:snag, user: sam, source: :todo_file, app: "blog_posts", summary: "Add address fields.")
+      own_app = create(:snag, user: sam, source: :todo_file, app: "event_tracker", summary: "Add address fields.")
+      file = write("Occasions_ToDos.md", "- [ ] Add address fields.\n")
+
+      expect(service(file).plan.first[:snag_id]).to eq(own_app.id)
+    end
+
+    it "Refuses to guess when two items share the Summary of a snag imported before keys existed" do
       legacy = create(:snag, user: sam, source: :todo_file, app: "snag", summary: "The Save button is broken.")
       file = write("Snag_ToDos.md", "- [ ] The Save button is broken. On recipes.\n- [ ] The Save button is broken. On people.\n")
 
       rows = service(file).plan
-      expect(rows.map { |row| row[:decision] }).to eq(%w[update create])
+      expect(rows.map { |row| row[:decision] }).to eq(%w[refuse refuse])
+      expect(rows.first[:reason]).to eq("2 items share this Summary and Snag ##{legacy.id} has no key yet; give the key by hand")
+    end
+
+    it "Refuses to guess when two snags imported before keys existed share the item's Summary in its app" do
+      first = create(:snag, user: sam, source: :todo_file, app: "snag", summary: "The Save button is broken.")
+      second = create(:snag, user: sam, source: :todo_file, app: "snag", summary: "The Save button is broken.")
+      file = write("Snag_ToDos.md", "- [ ] The Save button is broken.\n")
+
+      row = service(file).plan.first
+      expect(row[:decision]).to eq("refuse")
+      expect(row[:reason]).to eq("Snags ##{first.id} and ##{second.id} share this Summary and have no key yet; give the key by hand")
+    end
+
+    it "Doesn't let a repeated item use up a snag imported before keys existed" do
+      legacy = create(:snag, user: sam, source: :todo_file, app: "snag", summary: "Same finding.")
+      file = write("Snag_ToDos.md", "- [ ] Same finding.\n- [ ] Same finding.\n")
+
+      rows = service(file).plan
+      expect(rows.map { |row| row[:decision] }).to eq(%w[update skip])
       expect(rows.first[:snag_id]).to eq(legacy.id)
+      expect(rows.last[:snag_id]).to be_nil
     end
 
     it "Never matches a snag reported in the app or by Claude Code, even with the same Summary" do
       create(:snag, user: sam, source: :claude_code, app: "snag", summary: "The Save button is broken.")
+      create(:snag, user: sam, source: :user, app: "snag", summary: "The Save button is broken.")
       file = write("Snag_ToDos.md", "- [ ] The Save button is broken.\n")
       expect(service(file).plan.first[:decision]).to eq("create")
     end

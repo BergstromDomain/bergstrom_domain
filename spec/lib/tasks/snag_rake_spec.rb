@@ -95,18 +95,36 @@ RSpec.describe "rake snag" do
     end
 
     it "Reports the keys it stored on snags imported before keys existed (Snag #109)" do
-      create(:snag, user: sam, source: :todo_file, app: "docket", summary: "One.")
+      legacy = create(:snag, user: sam, source: :todo_file, app: "docket", summary: "One.")
       todos = dir.join("Docket_ToDos.md").tap { |path| path.write("- [ ] One.\n") }
 
       expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s, "DRY_RUN" => "1" }) }
-        .to output(/update 1/).to_stdout
+        .to output(/update 1.*key stored Docket_ToDos.md line 1: already imported as Snag ##{legacy.id}; its key is stored/m).to_stdout
+      expect(legacy.reload.todo_key).to be_nil
       expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s }) }
         .to output(/created 0, keys stored 1, skipped 0/).to_stdout
+      expect(legacy.reload.todo_key).to be_present
     end
   end
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    it "Stops with its own message, not a stack trace, when the database refuses a key" do
+      todos = dir.join("Docket_ToDos.md").tap { |path| path.write("- [ ] One.\n") }
+      allow(SnagReportService).to receive(:call).and_raise(ActiveRecord::RecordNotUnique, "duplicate key")
+
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s }) }
+        .to raise_error(SystemExit).and output(/Stopped, nothing saved: duplicate key/).to_stderr
+    end
+
+    it "Prints the note on a new snag that may repeat an existing one" do
+      create(:snag, user: sam, source: :todo_file, app: "docket", summary: "One.", todo_key: "an older key")
+      todos = dir.join("Docket_ToDos.md").tap { |path| path.write("- [ ] One.\n") }
+
+      expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s, "DRY_RUN" => "1" }) }
+        .to output(/note Docket_ToDos.md line 1: Snag #\d+ has the same Summary/).to_stdout
+    end
+
     it "Says the snags were saved when OUT can't be written" do
       todos = dir.join("Docket_ToDos.md").tap { |path| path.write("- [ ] One.\n- [ ] Two.\n") }
       dir.join("file.txt").write("not a folder")
