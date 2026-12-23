@@ -14,16 +14,6 @@ no "resolved" section here, git history already has that record.
       verification email (TODO in `RegistrationsController#create`), and stop pending and
       suspended users signing in (`SessionsController#create` never checks `User#status`).
       Details are in `BergstromDomain_Deployment_Readiness.md` › Auth / users.
-- [ ] Occasions: additional address fields on Person (e.g. street, suburb/city, postcode,
-      state, country), alongside the Contact frame's Work Email added for Dossier Colleagues
-      (2026-11-11). Decide who sees them: Work Email is visible to anyone who can see the Person,
-      which is why Mobile was left out.
-- [ ] Occasions × Dossier: show how the user knows a Person, on the Person's page (requested
-      2026-11-12). Examples: "[User] worked with [Person] at [Organisation]", derived from
-      Dossier Colleagues and Staff (an Assignment's Engagement employer or client);
-      "[Person-1] is [Person-2]'s cousin", which needs person-to-person relationships (see
-      Occasions_Feature_Family.md). Respect privacy: Colleagues are private to the owner and
-      Admins.
 - [ ] Collapsible grouped panels in every app: Dossier's My Career › Skills makes each Skill
       Category panel a `<details open>` with a ▸/▾ summary (`.dossier-skill-group` in
       `application.css`). Pull it into a shared class (e.g. `.show-panel--collapsible`) and use it
@@ -150,10 +140,9 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 
 ## Review findings not fixed: feature/main-home-page (2026-12-20)
 - [ ] [4] app/javascript/controllers/carousel_controller.js dragStart (as of 73a58b1): the pointercancel clean-up and the drag being forgotten after its click (Enter on the front card after a drag that ended off the ring) have no spec. Fix: a js example that drags off the ring's bottom, then sends Enter to the front link and expects the app's page. (pr-test-analyzer)
-- [ ] MEDIUM app/views/layouts/_top_nav.html.erb (as of 73a58b1): the top bar is 465 px wide on a 390 px phone on every page, so pages scroll sideways; found checking the home page at phone width. Fix: Snag #114 (development). (manual check)
+- [x] MEDIUM app/views/layouts/_top_nav.html.erb (as of 73a58b1): the top bar is 465 px wide on a 390 px phone on every page, so pages scroll sideways; found checking the home page at phone width. Fix: Snag #114 (development). (manual check) (Not a snag, 2026-12-23: tracked as Snag #114.)
 
 ## Review findings not fixed: feature/sign-up-active-only (2026-12-22)
-- [ ] LISTED spec/requests/system_admin/users_spec.rb (as of fd908d7): no refused-case specs for app users, content creators or Adam Admin on system_admin/users approve, reactivate, reject, role and show (suspend now has Gary and Adam). Fix: planned in Sign-up Block 4 (BergstromDomain_Feature_Sign_Up_Verification.md). (persona-permission-auditor)
 - [ ] LISTED app/controllers/settings_controller.rb (as of fd908d7): Gary has no refused-case spec on the PATCH/POST actions (update, update_password, update_preferences, the three app settings, resend_verification). Fix: one request spec per action expecting the sign-in redirect; resend_verification comes with Block 3. (persona-permission-auditor)
 - [ ] LISTED config/routes.rb:3 (as of fd908d7): `resource :session` routes edit, show and update, which have no action (404). Fix: `only: %i[new create destroy]`. (persona-permission-auditor)
 - [ ] [4] spec/requests/settings_spec.rb (as of fd908d7): new file has no Alternative Paths section. Fix: e.g. Delete Account by Charlie or Adam also ends every session. (pr-test-analyzer, test-code-reviewer)
@@ -164,23 +153,21 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [ ] [2] app/controllers/system_admin/users_controller.rb:38-41 (as of fd908d7): nothing shows the Suspend transaction rolls the status back if ending the sessions fails. Fix: optional fault-injection request spec (stub destroy_all to raise, user still active). (pr-test-analyzer)
 
 ## Review findings not fixed: feature/sign-up-verification-email (2026-12-22)
-- [ ] HIGH config/environments/production.rb:58-70 (as of 3698023): production has no delivery method and links point at example.com, so the verification email can't arrive in production. Fix: Sign-up Block 5 (Postmark, `default_url_options` bergstromdomain.com/https, `raise_delivery_errors = true`), before go-live. (silent-failure-hunter)
-- [ ] MEDIUM app/controllers/settings_controller.rb:19 (as of 3698023): changing the email clears `email_verified_at` but sends nothing. Fix: Sign-up Block 3. (silent-failure-hunter)
 - [ ] [6] spec/requests/sessions_spec.rb (as of 3698023): the sign-in and password-reset rate limits are untested; Block 1 dropped E4 as untestable, but stubbing `SessionsController.cache_store.increment` (as registrations_spec.rb now does) tests it. (pr-test-analyzer)
 - [ ] [2] spec/models/user_email_verification_spec.rb (as of 3698023): "Isn't verified until verify_email! is called" is a success case sitting in Negative Path. Fix: move it to Happy Path. (pr-test-analyzer)
-- [ ] LISTED config/routes.rb:10 (as of 3698023): /letter_opener (development only) has no sign-in: anyone who can reach the dev server reads captured emails and their tokens. Accepted for development; the mount is development-only and a spec proves it isn't routed elsewhere. (persona-permission-auditor)
+- [x] LISTED config/routes.rb:10 (as of 3698023): /letter_opener (development only) has no sign-in: anyone who can reach the dev server reads captured emails and their tokens. Accepted for development; the mount is development-only and a spec proves it isn't routed elsewhere. (persona-permission-auditor) (Not a snag, 2026-12-23: accepted: development only, not routed elsewhere.)
 - [ ] LISTED app/controllers/registrations_controller.rb (as of 3698023): a signed-in user can still submit Sign Up and create another pending account. Fix: redirect signed-in users away from sign-up (later). (persona-permission-auditor)
 
 ## Review findings not fixed: feature/sign-up-resend-verification (2026-12-22)
 - [ ] MEDIUM app/controllers/settings_controller.rb, email_verifications_controller.rb (as of 94d8cd2): a verification email that fails to send shows up only in Solid Queue's failed jobs; the user has already been told it was sent. Fix: check failed jobs (Mission Control) until there is an error tracker; part of the go-live monitoring work. (silent-failure-hunter)
 - [ ] [3] spec/features/auth/resend_verification_spec.rb (as of 94d8cd2): only Happy Path and Alternative Paths; the refused and edge cases are request specs (the file says so). Fix: accept, or add a browser Negative Path (unknown address, same notice). (pr-test-analyzer)
-- [ ] [2] spec/requests/email_verifications_spec.rb, settings_spec.rb (as of 94d8cd2): the rate-limit specs stub the counter for any key, so they don't prove the count is per IP. Accepted, as in Block 2. (pr-test-analyzer)
-- [ ] LISTED (as of 94d8cd2): Gary and Pat/Sue have no refused specs on the Settings PATCH actions; already listed under feature/sign-up-active-only above. (persona-permission-auditor)
+- [x] [2] spec/requests/email_verifications_spec.rb, settings_spec.rb (as of 94d8cd2): the rate-limit specs stub the counter for any key, so they don't prove the count is per IP. Accepted, as in Block 2. (pr-test-analyzer) (Not a snag, 2026-12-23: accepted, as in Block 2.)
+- [x] LISTED (as of 94d8cd2): Gary and Pat/Sue have no refused specs on the Settings PATCH actions; already listed under feature/sign-up-active-only above. (persona-permission-auditor) (Not a snag, 2026-12-23: same as the Settings PATCH line under feature/sign-up-active-only.)
 
 ## Review findings not fixed: feature/sign-up-admin-approval (2026-12-23)
 - [ ] MEDIUM app/controllers/email_verifications_controller.rb (as of 6925fb5): a new-sign-up email that fails to send shows only in Solid Queue's failed jobs; same as the verification email (listed under feature/sign-up-resend-verification). (silent-failure-hunter)
 - [ ] LISTED app/controllers/system_admin/users_controller.rb (as of 6925fb5): Sam can still suspend himself or change his own role through the controller, and `role` with an unknown value gives a 500; already in the plan's Deferred list. (persona-permission-auditor)
-- [ ] [2] spec/support/authentication_helpers.rb (as of 6925fb5): Dan Daemon is listed as active, but his only use so far makes him suspended for one case (the example says so). Accepted. (pr-test-analyzer)
+- [x] [2] spec/support/authentication_helpers.rb (as of 6925fb5): Dan Daemon is listed as active, but his only use so far makes him suspended for one case (the example says so). Accepted. (pr-test-analyzer) (Not a snag, 2026-12-23: accepted: the example says so.)
 
 ## Review findings not fixed: feature/sign-up-production-mail (2026-12-23)
 - [ ] HIGH config/environments/production.rb (as of 602d82d): a missing `postmark.api_token` doesn't stop production from starting; every email then fails in the background while users see "check your inbox". Covered for now by runbook step 5 (check the token before go-live). Nik's decision: make production refuse to boot without it (keeping the asset build, which runs with SECRET_KEY_BASE_DUMMY, working); a deploy before the credential exists would then fail. (silent-failure-hunter)
