@@ -133,6 +133,17 @@ RSpec.describe "All Snags", type: :feature do
       expect(rows.size).to eq(25)
     end
 
+    it "Starts again at page 1 when filters are applied from page 2" do
+      create_list(:snag, 30, user: uno)
+      sign_in_as(adam)
+      visit snag_snags_path(page: 2)
+      select "Medium", from: "Priority"
+      click_button "Apply Filters"
+
+      expect(URI.parse(current_url).query.to_s).not_to include("page=")
+      expect(page).to have_selector("[data-testid='snag-count']", text: "Showing 1–25 of 30 snags matching these filters")
+    end
+
     it "Counts a chosen filter as matching these filters" do
       create_list(:snag, 3, user: uno, kind: :new_feature)
       create(:snag, user: uno, kind: :bug)

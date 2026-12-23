@@ -20,13 +20,17 @@ RSpec.describe SnagsHelper, type: :helper do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
-    it "Says nothing about filters for My Snags" do
-      expect(helper.snag_count_text(pagy_for(3), list: :mine)).to eq("3 snags")
+    it "Counts zero snags without a range" do
+      expect(helper.snag_count_text(pagy_for(0), list: :open)).to eq("0 open snags")
     end
   end
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Says nothing about filters for My Snags" do
+      expect(helper.snag_count_text(pagy_for(3), list: :mine)).to eq("3 snags")
+    end
+
     it "Counts matches when a filter is chosen" do
       expect(helper.snag_count_text(pagy_for(40), list: :filtered)).to eq("Showing 1–25 of 40 snags matching these filters")
     end
