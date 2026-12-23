@@ -144,6 +144,7 @@ From Gary Guest's side, once built:
 * `EmailVerificationsController#new/#create` (per Q-B2), linked from the sign-in refusal message and the invalid-link page; Settings **Verify Email** sends for real; changing email in Settings sends to the new address. Rate limits.
 
 ## Block 4: System Admin approval
+**Done 2026-12-23 (PR #198).** Differences from the plan: Approve also requires a pending request and Reactivate a suspended account (the audit found Reactivate could let an unverified user in); a verification with no active System Admin is logged; a theme spec now fails on any undefined stylesheet variable; Nik added Rita Root and Dan Daemon as extra System Admin personas.
 * Verified/not verified on the user list and page; Approve disabled with its reason and refused on the server; `UserMailer#new_sign_up` to every active System Admin (per Q-B1). Fixes Snag #33's colour token.
 * Refused-case specs for app users, content creators and Adam Admin on every `system_admin/users` action (Proposal, from the audit).
 
@@ -515,3 +516,55 @@ Proposals:
 ### Assumptions and open questions
 - The proposals above (icons, disabled button with visible reason, the alert, the email's contents, `--color-warning`).
 - The new-sign-up email goes with `deliver_later` from the verify page, like the verification email.
+
+## Block 5: Production mail and go-live
+
+### Scope
+Production mail delivery (Postmark), production link host, the data guard in CI, the User Guide screenshots, the go-live records. No new page, controller action or permission. Not applicable: Create / List / Show / Edit / Delete; the persona matrix (no access changes). Claude never runs anything on production or in Postmark: what Nik does is in the runbook below.
+
+Proposals:
+- `postmark-rails` in the default Gemfile group; `config/environments/production.rb`: `delivery_method = :postmark`, `postmark_settings = { api_token: Rails.application.credentials.dig(:postmark, :api_token) }`, `raise_delivery_errors = true` (a failed send fails its job instead of vanishing), `default_url_options = { host: "bergstromdomain.com", protocol: "https" }`. The template's commented-out SMTP block goes.
+- Development and test keep letter_opener_web and `:test`.
+- `.gitignore` gets `/config/credentials/*.key`: today a production key at `config/credentials/production.key` would not be ignored (only `/config/*.key` is), and the repo is public.
+- A `data_guard` job in `.github/workflows/ci.yml` running `.claude/hooks/data-guard.sh scan` on every PR and push to main (the pre-commit hook can be skipped with `--no-verify`).
+- User Guide: re-take Chapter 2's sign-up notice and Sam's three User Management screenshots (GUIDE_SCREENSHOTS=1), and add one of the verify page to Chapter 2's new step.
+- Readiness doc: the "Sign-up (pending since 2026-11-07)" gap becomes done, pointing at the sign-up PRs; S5, S6, E1, E2 are covered by the repo, with E3's DNS part and the credential left to Nik.
+
+### Happy Path
+| ID | Test | Expected | Level · file |
+|---|---|---|---|
+| H1 | Production sends mail through Postmark with the token from credentials | `delivery_method = :postmark`, `api_token` read with `credentials.dig(:postmark, :api_token)`, no token written in the file | config · spec/config/production_mail_spec.rb (new; reads the file, as production can't boot in specs) |
+| H2 | Production links point at the real domain over HTTPS | `default_url_options` host bergstromdomain.com, protocol https | config · same file |
+| H3 | A failed send raises in production | `raise_delivery_errors = true` | config · same file |
+| H4 | CI runs the data guard over the whole repo | ci.yml has a job running `data-guard.sh scan` | config · spec/config/ci_workflow_spec.rb (new; parses ci.yml) |
+
+### Negative Path
+| ID | Test | Expected | Level · file |
+|---|---|---|---|
+| N1 | No SMTP settings or example.com host left in production | neither `smtp_settings` nor `example.com` appears outside comments | config · spec/config/production_mail_spec.rb |
+| N3 | A production credentials key can't be committed | `git check-ignore config/credentials/production.key` matches | config · spec/config/production_mail_spec.rb |
+| N2 | Development and test don't deliver through Postmark | development is `:letter_opener_web`, test is `:test` | config · spec/config/production_mail_spec.rb |
+
+### Alternative Paths
+| ID | Test | Expected | Level · file |
+|---|---|---|---|
+| A1 | The postmark gem is in the bundle production builds with | `postmark-rails` is in no development/test group | config · spec/config/production_mail_spec.rb |
+
+### Edge Cases
+| ID | Test | Expected | Level · file |
+|---|---|---|---|
+| E1 | The data guard finds nothing in the repo today | `data-guard.sh scan` exits 0 | run once locally and in CI (CI's job is the check) |
+| E2 | The screenshots show the new state | Gary's notice mentions the inbox; Sam's pages show the envelope; the verify page image exists | looked at by hand after GUIDE_SCREENSHOTS=1 |
+
+**Total: 4 Happy + 3 Negative + 1 Alternative + 2 Edge = 10 cases** (8 as specs; E1 and E2 checked by running and looking).
+
+### Assumptions and open questions
+- The proposals above; reading the config files is the only way to check production settings without booting production.
+
+### Runbook for Nik (Claude doesn't run these)
+1. **Postmark:** create the account and a server ("bergstromdomain"), use its default Transactional message stream, and add the domain `bergstromdomain.com` (or at least the sender signature for no-reply@bergstromdomain.com).
+2. **DNS** at the domain's DNS host, using the values Postmark shows: the DKIM TXT record, the Return-Path CNAME, SPF (add Postmark to the existing SPF record if there is one; a domain can have only one), and a DMARC record such as `v=DMARC1; p=none; rua=mailto:<a mailbox or alias you read>` to start. Wait until Postmark shows them verified.
+3. **Production credentials** (go-live item S11): `bin/rails credentials:edit --environment production`, add `postmark: { api_token: <the server's API token> }`. The production key stays out of the repo (`config/credentials/*.key` is git-ignored from this block on) and reaches the container through the deploy tool's secrets file, as `RAILS_MASTER_KEY` does today.
+4. **Postmark approval:** a new account can only send to addresses on its own domain until Postmark approves it; request approval before the PVT.
+5. **Before go-live, confirm the token is really there.** Production starts without it (the setting is then empty) and every email fails in the background, while users still see "check your inbox". In the production Rails console, `Rails.application.credentials.dig(:postmark, :api_token).present?` must be `true`.
+6. **After deploy:** run the PVT script in this Block 5 section; check Postmark's Activity for each email; check for failed mail jobs: in the production Rails console, `SolidQueue::FailedExecution.count` should be 0 (there is no job dashboard yet), and the production log for `Postmark::` errors. A temporary Postmark error isn't retried, so a failed email needs a resend (the Resend page, or Approve/Reject again).

@@ -86,6 +86,12 @@ RSpec.describe "Story Guide Images", type: :feature, js: true, guide_image: true
       click_button "Sign Up"
       expect(page).to have_css("[data-testid='flash-notice']")
       capture_guide_image("flash-notice", as: "story/gary_sign_up_submitted")
+
+      # The page the link in the verification email opens (Sign-up Block 2).
+      gary = User.find_by!(email_address: "gary@example.com")
+      visit verify_email_path(token: gary.generate_token_for(:email_verification))
+      expect(page).to have_css("[data-testid='email-verified']", text: "Your email address is verified.")
+      capture_guide_image("email-verified", as: "story/gary_email_verified")
     end
   end
 

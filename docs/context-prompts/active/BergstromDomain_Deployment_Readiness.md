@@ -184,11 +184,13 @@ giving them a status.
 * Seeds: until PR #171 (2026-12-17) `db/seeds.rb` created the whole persona cast and the franchise
   data in every environment, and `bin/docker-entrypoint`'s `db:prepare` would have run it on the
   first production start. S1 is the check that this stays fixed.
-* Sign-up (pending since 2026-11-07, must be done before publishing): no verification email is
-  sent (`RegistrationsController#create` has a TODO where the mailer call should be), and pending
-  and suspended users can sign in (`SessionsController#create` and `start_new_session_for` never
-  check `User#status`). Afterwards, update the User Guide's Chapter 2
-  (`docs/user-guide/story/02_gary_signs_up.md`) and re-take its screenshots.
+* Sign-up: **done in the repo** (2026-12-22/23, PRs #194, #196-#198 and the Block 5 PR; plan:
+  `BergstromDomain_Feature_Sign_Up_Verification.md`). Only active users sign in (S5); sign-up sends
+  a verification email, with resend and Approve only for verified users (S6); production mail goes
+  through Postmark with links to `https://bergstromdomain.com` (E1, E2) and the no-reply sender
+  (E3's repo side). Still Nik's, per the plan's Block 5 runbook: the Postmark account and its
+  approval, the DNS records (E3), the `postmark.api_token` production credential (S11), and the PVT.
+  The User Guide's Chapter 2 and Sam's page are updated and their screenshots re-taken.
 * The approval queue: sign-up creates `pending` users and `SystemAdmin::` approves them. Whoever
   holds the production system admin account must actually review that queue.
 * `VERSION` is pinned at `1.0.0` and starts incrementing after the first production deploy.
