@@ -27,6 +27,14 @@ class PdfRenderingService
     HTML
   end
 
+  # Chrome's sandbox can't start as the container's non-root user, so the production image sets
+  # PDF_BROWSER_NO_SANDBOX=1 (Dockerfile). Only "1" turns it off; any other value, or none, keeps
+  # Chrome's sandbox. Ferrum finds
+  # the browser through BROWSER_PATH (set in the image) or the usual install paths.
+  def self.browser_options(env = ENV)
+    env["PDF_BROWSER_NO_SANDBOX"] == "1" ? { "no-sandbox" => nil } : {}
+  end
+
   def initialize(html, format: :A4, footer: DEFAULT_FOOTER)
     @html   = html
     @format = format
@@ -36,7 +44,7 @@ class PdfRenderingService
   def render
     raise ArgumentError, "html can't be blank" if @html.blank?
 
-    browser = Ferrum::Browser.new(headless: true)
+    browser = Ferrum::Browser.new(headless: true, browser_options: self.class.browser_options)
     page = browser.create_page
     page.content = @html
     page.pdf(format: @format, encoding: :binary,

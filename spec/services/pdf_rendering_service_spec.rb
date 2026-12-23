@@ -48,6 +48,22 @@ RSpec.describe PdfRenderingService do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    # Chrome's sandbox can't start as the container's non-root user, so the image turns it off with
+    # PDF_BROWSER_NO_SANDBOX=1 (Dockerfile); everywhere else Chrome keeps its sandbox.
+    it "Starts Chrome without its sandbox only when PDF_BROWSER_NO_SANDBOX is 1" do
+      expect(described_class.browser_options("PDF_BROWSER_NO_SANDBOX" => "1")).to eq("no-sandbox" => nil)
+      expect(described_class.browser_options({})).to eq({})
+      expect(described_class.browser_options("PDF_BROWSER_NO_SANDBOX" => "0")).to eq({})
+      expect(described_class.browser_options("PDF_BROWSER_NO_SANDBOX" => "true")).to eq({})
+      expect(described_class.browser_options("PDF_BROWSER_NO_SANDBOX" => "")).to eq({})
+    end
+
+    it "Passes those options to Chrome when it renders" do
+      allow(described_class).to receive(:browser_options).and_return("no-sandbox" => nil)
+      expect(Ferrum::Browser).to receive(:new).with(headless: true, browser_options: { "no-sandbox" => nil }).and_call_original
+      expect(described_class.new("<html><body>Sandbox</body></html>").render.byteslice(0, 5)).to eq("%PDF-")
+    end
+
     it "Escapes HTML in the footer text" do
       expect(described_class.footer_template("<b>Alex</b>")).to include("&lt;b&gt;Alex&lt;/b&gt;")
     end

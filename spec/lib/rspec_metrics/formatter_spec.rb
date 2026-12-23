@@ -1,5 +1,6 @@
 # spec/lib/rspec_metrics/formatter_spec.rb
 require "rails_helper"
+require Rails.root.join("lib/rspec_metrics/formatter").to_s
 
 RSpec.describe RspecMetrics::Formatter do
   subject(:formatter) { described_class.new(StringIO.new) }
