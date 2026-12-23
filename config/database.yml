@@ -88,8 +88,12 @@ test:
 # Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
 # for a full overview on how database connection configuration can be specified.
 #
+# One database holds everything, the Solid Cache, Queue and Cable tables included (go-live item D2).
+# The host comes from DB_HOST (set in config/deploy.yml's env); localhost is only the fallback for the
+# image build, which boots Rails without a database, so a missing DB_HOST fails at db:prepare.
 production:
   <<: *default
   database: bergstromdomain_production
   username: bergstrom
   password: <%= ENV["DB_PASSWORD"] %>
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>

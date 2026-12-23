@@ -50,8 +50,8 @@ Rails.application.configure do
   config.cache_store = :solid_cache_store
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
+  # Its tables live in the app's own database (go-live item D2: one database to back up and restore).
   config.active_job.queue_adapter = :solid_queue
-  config.solid_queue.connects_to = { database: { writing: :queue } }
 
   # Mail goes through Postmark's HTTPS API (the host blocks SMTP ports). The API token is postmark.api_token
   # in the production credentials (see the runbook in BergstromDomain_Feature_Sign_Up_Verification.md, Block 5).
