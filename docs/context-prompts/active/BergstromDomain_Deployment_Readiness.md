@@ -117,8 +117,11 @@ assessed, not what a doc or memory says about it.
   `/up` answers. Proven by January's CI job (see DECISIONS); until it exists, say how it was
   checked or mark NOT CHECKED. First built by hand on 2026-12-23 (Nik, `docker build`): it builds,
   Chromium renders a PDF with Swedish letters inside it; booting found `lib/rspec_metrics` crashing
-  every production start (fixed on feature/main-pdf-chrome-in-image) and then D2 (the missing
-  cache, queue and cable databases), which still stops the boot.
+  every production start (fixed, PR #201) and then D2 (the missing cache, queue and cable
+  databases; fixed, PR #205). Rebuilt from main on 2026-12-24: the app boots in production mode
+  (everything eager-loaded, `SECRET_KEY_BASE_DUMMY=1`, no database) and `PdfRenderingService`
+  renders an A4 PDF with Swedish letters and its footer. Not yet checked: the container started as
+  the web server with a database, answering `/up`.
 * **I6 Background jobs run in production**, including the recurring 30-day purge jobs. Look:
   `config/deploy.yml` (`SOLID_QUEUE_IN_PUMA` or a job role), `config/queue.yml`,
   `config/recurring.yml`, `config/environments/production.rb`.
