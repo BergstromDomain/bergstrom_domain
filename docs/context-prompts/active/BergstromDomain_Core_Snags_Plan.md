@@ -45,7 +45,7 @@
 ## Progress
 | Group | Status |
 |---|---|
-| 1 | #23 done (PR #200); #24 built (feature/main-pdf-chrome-in-image), with the production boot fix; D2 next |
+| 1 | #23 done (PR #200); #24 done with the production boot fix (PR #201); Dependabot config (minor/patch only) in progress; D2 next |
 | 2 | — |
 | 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 pending |
 | 4 | — |
