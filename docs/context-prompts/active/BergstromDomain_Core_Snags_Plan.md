@@ -43,7 +43,7 @@
 ## Progress
 | Group | Status |
 |---|---|
-| 1 | #23 done on feature/main-health-check (not merged yet) |
+| 1 | #23 done (PR #200); #24 in progress (feature/main-pdf-chrome-in-image) |
 | 2 | — |
 | 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 pending |
 | 4 | — |
