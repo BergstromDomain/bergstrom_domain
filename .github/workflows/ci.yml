@@ -46,6 +46,18 @@ jobs:
         # Ignores managed via config/importmap-audit.yml
         run: bin/importmap-audit
 
+  # Hook 8 also runs in .githooks/pre-commit, which `git commit --no-verify` skips; this is the backstop.
+  # Checks emails and phone numbers (the private name list isn't in the repo, so names aren't checked here).
+  data_guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Scan the repo for personal data
+        run: .claude/hooks/data-guard.sh scan
+
   lint:
     runs-on: ubuntu-latest
     env:
