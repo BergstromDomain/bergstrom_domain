@@ -157,7 +157,6 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [x] [2] spec/support/authentication_helpers.rb (as of 6925fb5): Dan Daemon is listed as active, but his only use so far makes him suspended for one case (the example says so). Accepted. (pr-test-analyzer) (Not a snag, 2026-12-23: accepted: the example says so.)
 
 ## Review findings not fixed: feature/sign-up-production-mail (2026-12-23)
-- [ ] HIGH config/environments/production.rb (as of 602d82d): a missing `postmark.api_token` doesn't stop production from starting; every email then fails in the background while users see "check your inbox". Covered for now by runbook step 5 (check the token before go-live). Nik's decision: make production refuse to boot without it (keeping the asset build, which runs with SECRET_KEY_BASE_DUMMY, working); a deploy before the credential exists would then fail. (silent-failure-hunter)
 - [ ] MEDIUM app/jobs/application_job.rb (as of 602d82d): mail jobs aren't retried on a temporary Postmark or network error. Fix: `retry_on` for network errors on ActionMailer::MailDeliveryJob. (silent-failure-hunter)
 - [ ] MEDIUM (as of 602d82d): no job dashboard or alert on failed mail jobs; failures are only in solid_queue_failed_executions and the log. Fix: Mission Control or an alert, with the go-live monitoring work. (silent-failure-hunter)
 

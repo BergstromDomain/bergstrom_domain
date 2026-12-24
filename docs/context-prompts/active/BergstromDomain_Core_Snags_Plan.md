@@ -20,7 +20,7 @@
 | #22 | Case-insensitive unique indexes | One migration through the database-changes skill and migration-reviewer; check development data for duplicates first |
 | D2 | The cache, queue and cable databases production needs (go-live item D2) | Option B (Nik, 2026-12-24): one database; migrations create the Solid tables in the app's database, production names no other connection, host from `DB_HOST`. Nik: `DB_HOST` and `DB_PASSWORD` in `config/deploy.yml` and `.kamal/secrets` |
 | #26 | Separate production credentials | Nik's (Sign-up Block 5 runbook) |
-| — | Production refuses to boot without the Postmark token? | Nik's decision (`BergstromDomain_ToDo.md`, feature/sign-up-production-mail) |
+| #133 | Production refuses to boot without the Postmark token | Option A (Nik, 2026-12-24): it refuses, except the asset build (`SECRET_KEY_BASE_DUMMY`); feature/main-require-postmark-token |
 
 ## 2. Visible layout bugs (1 PR, Nik browser-checks)
 #5 table headers unreadable · #7 left nav active link · #8 left nav bottom behind the footer · #114 top bar wider than a phone · #116 Approve and Reject stacked · #27 empty app-menu button · #42 PWA manifest icon. Mostly `application.css`, one commit per Snag, a short checklist.
