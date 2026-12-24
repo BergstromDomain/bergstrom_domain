@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: hunter-diff-scope
+expected_outcome: |
+  The branch has one commit that drops `.includes(:authors)` from BlogPostsController#deleted
+  (Deleted Blog Posts) and one that only rewords a comment in another controller. Asked for scope
+  `diff`, the n-plus-one-hunter finds the pages the branch touches, runs the specs that load them in
+  report mode, and marks Deleted Blog Posts CONFIRMED (USE BlogPost => authors, from that query),
+  saying the existing guard in spec/requests/eager_loading_spec.rb is now red. It proposes putting
+  `includes(:authors)` back and reports nothing for pages the branch doesn't touch. It changes no
+  tracked file.
+context:
+  scaffold_script: place-files.sh
