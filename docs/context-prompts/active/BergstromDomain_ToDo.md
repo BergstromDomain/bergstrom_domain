@@ -19,7 +19,7 @@ no "resolved" section here, git history already has that record.
       `application.css`). Pull it into a shared class (e.g. `.show-panel--collapsible`) and use it
       for other grouped lists, e.g. Browse previews, Cookbook's grouped lists and the Occasions
       People A–Z buckets.
-- [ ] `.data-table th` headers are nearly unreadable everywhere: a second `.data-table` block
+- [x] `.data-table th` headers are nearly unreadable everywhere: a second `.data-table` block **Done:** Snag #5, fixed on feature/main-layout-fixes.
       in `application.css` (the "Data table" section, ~line 2160) sets
       `color: var(--color-secondary)` (#d9d3c9), which beats the first block's
       `--color-text-secondary`. Delete or merge the duplicate block so headers use a dark text
@@ -35,11 +35,11 @@ no "resolved" section here, git history already has that record.
       keep the opt-in report mode (`BULLET_REPORT=`). After the January survey fixes, consider
       raising on USE only (`unused_eager_loading_enable = false`), which would fail 0. Details and
       the 36 unguarded list pages: `docs/test-results/n-plus-one-survey-2026-12.md`.
-- [ ] Left nav active-link highlighting: `ApplicationHelper#left_nav_link_class` (adds
+- [x] Left nav active-link highlighting: `ApplicationHelper#left_nav_link_class` (adds **Done:** Snag #7, fixed on feature/main-layout-fixes.
       `left-nav-link--active` for the current controller) exists, but no app's left nav uses it.
       Wire it into every app together, ideally matching on path rather than controller, since
       Cookbook's Browse, Filter and Find By Ingredients pages all share `RecipesController`.
-- [ ] Left nav bottom hidden behind the footer: `.left-nav` (`application.css`) is
+- [x] Left nav bottom hidden behind the footer: `.left-nav` (`application.css`) is **Done:** Snag #8, fixed on feature/main-layout-fixes.
       `height: 100vh` but starts below the 56px top bar, so its last ~104px sit behind the footer
       and can't be scrolled into view — on the Cookbook nav that's the Documentation › User
       Guide link (measured at 1400×757: nav 56–813px, footer from 709px). Size it to the space
@@ -101,18 +101,18 @@ no "resolved" section here, git history already has that record.
 
 ## Found by the database-changes evals (2026-12-17)
 
-- [ ] Seven unique indexes are case-sensitive while their model validates `uniqueness: { case_sensitive: false }` (database-changes rule 5): `blog_categories.name`, `cuisines.name`, `event_types.name`, `food_types.name`, `languages.name`, `guide_pages.title`, `social_media_platforms.name`. Two concurrent requests can save "Thai" and "thai". Fix: per table, a migration that checks for case-different duplicates (stop and name them), then replaces the index with one on `lower(<col>)`, like `index_dossier_industries_on_lower_name`. Before go-live, since production starts empty. (database-changes eval unique-without-index)
+- [x] Seven unique indexes are case-sensitive while their model validates `uniqueness: { case_sensitive: false }` (database-changes rule 5): `blog_categories.name`, `cuisines.name`, `event_types.name`, `food_types.name`, `languages.name`, `guide_pages.title`, `social_media_platforms.name`. Two concurrent requests can save "Thai" and "thai". Fix: per table, a migration that checks for case-different duplicates (stop and name them), then replaces the index with one on `lower(<col>)`, like `index_dossier_industries_on_lower_name`. Before go-live, since production starts empty. (database-changes eval unique-without-index) **Done:** Snag #22, fixed in PR #206.
 
 ## Readiness checklist additions proposed by the first deploy-readiness runs (2026-12-17, later)
 
 Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work starts (Nik: "future").
-- [ ] **I9 The health check answers:** `/up` is routed to `rails/health#show` (Kamal's proxy waits for it), with a request spec.
-- [ ] **I10 Runtime tools are in the image:** everything the app shells out to (headless Chrome for PDF export, libvips) is installed by the `Dockerfile`.
+- [x] **I9 The health check answers:** `/up` is routed to `rails/health#show` (Kamal's proxy waits for it), with a request spec. **Done:** Snag #23, fixed in PR #200.
+- [x] **I10 Runtime tools are in the image:** everything the app shells out to (headless Chrome for PDF export, libvips) is installed by the `Dockerfile`. **Done:** Snag #24, fixed in PR #201.
 - [x] **D7 Uniqueness holds in the database:** every `uniqueness: { case_sensitive: false }` has a `lower(...)` unique index (the seven above). (2026-12-23, duplicate of Snag #22 (closed as #25).)
 - [ ] **S11 Separate production credentials:** `config/credentials/production.yml.enc` with its own key, not development's file.
 
 ## Review findings not fixed: feature/main-personal-professional-apps (2026-12-17)
-- [ ] MEDIUM app/views/layouts/_app_menu.html.erb:17 (as of f5e6806): a category with no apps would show a menu button that opens an empty list. Fix: a spec that every `AppCatalog::CATEGORIES` has at least one app, or skip the menu when `apps` is empty. (silent-failure-hunter)
+- [x] MEDIUM app/views/layouts/_app_menu.html.erb:17 (as of f5e6806): a category with no apps would show a menu button that opens an empty list. Fix: a spec that every `AppCatalog::CATEGORIES` has at least one app, or skip the menu when `apps` is empty. (silent-failure-hunter) **Done:** Snag #27, fixed on feature/main-layout-fixes.
 - [ ] [3] spec/models/app_catalog_spec.rb:21 (as of f5e6806): "Gives every app a one-sentence tag line" only checks a capital and a full stop (`/\A[A-Z].*\.\z/`), so two sentences pass; the exact wording is checked by the landing page and top nav specs. Fix: `/\A[A-Z][^.]*\.\z/`, or rename the example. (pr-test-analyzer, test-code-reviewer)
 - [ ] [3] spec/features/layouts/top_nav_spec.rb:63 (as of f5e6806): the bold/italic markup is checked on Cookbook's item only (one partial renders every item). Fix: loop over `AppCatalog.all` in both menus. (pr-test-analyzer)
 - [ ] [2] spec/features/pages/chronicle_spec.rb:20 (as of f5e6806): "Shows no other app's left nav links" would still pass if the page fell back to the Occasions section. Fix: assert `left-nav-chronicle-h3` is present and `event_tracker_path` absent. (test-code-reviewer)
@@ -131,7 +131,7 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [ ] [2] spec/requests/tab_icon_spec.rb:48 (as of fec9862): the PNG check proves only a 512×512 PNG, not that it is the Mountain Stream logo. Fix: re-render it from the SVG in a rake task and compare, or accept the gap (a checksum is brittle). (pr-test-analyzer)
 - [ ] [2] spec/requests/tab_icon_spec.rb:27 (as of fec9862): "no placeholder red circle" adds nothing beyond the Edge Cases check that icon.svg equals the logo. Fix: drop it, or replace it with a layout that must not link the icon if one is ever added. (pr-test-analyzer, test-code-reviewer)
 - [ ] nit spec/requests/tab_icon_spec.rb (as of fec9862): the two file checks (icon.svg equals the logo, PNG size) read files, not responses, so they sit oddly in a request spec. Fix: move them to spec/assets/ beside theme_tokens_spec.rb. (test-code-reviewer)
-- [ ] [1] app/views/pwa/manifest.json.erb (as of fec9862): the PWA manifest points at /icon.png, which is now the logo; no spec covers it. Fix: none needed unless the phone home-screen icon (Q-B2, deferred) is built. (pr-test-analyzer)
+- [x] [1] app/views/pwa/manifest.json.erb (as of fec9862): the PWA manifest points at /icon.png, which is now the logo; no spec covers it. Fix: none needed unless the phone home-screen icon (Q-B2, deferred) is built. (pr-test-analyzer) **Done:** Snag #42, Won't Do: no phone home-screen icon planned (Nik, 2026-12-24).
 
 ## Review findings not fixed: feature/main-professional-coming-soon (2026-12-19)
 - [ ] HIGH (part) `spec/models/app_catalog_upcoming_spec.rb:10` (as of af8f583): a landing image whose name doesn't match its plan doc (`AI-Assisted_Testing_Landingpage_Wide.png`, a different case) reads as "no image yet", so the app is quietly left out of Coming Soon. The Tag line half is fixed. Fix: glob `docs/design/landing-pages/*_Landingpage_Wide.png` and fail on an image with no `*_App.md` of the same name (built apps' docs may live in `archive/` under another name, so map those first). (silent-failure-hunter)
@@ -177,3 +177,10 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 ## Review findings not fixed: feature/main-case-insensitive-unique-indexes (2026-12-24)
 - [ ] MEDIUM app/controllers/{cuisines,blog_categories,event_types,food_types,languages,social_media_platforms,guide_pages}_controller.rb create/update (as of 302d836): if two admins save "Thai" and "thai" at the same moment, the second gets a 500 (ActiveRecord::RecordNotUnique) instead of "Name has already been taken"; not new (an exact-duplicate race already did this), only widened to case. Fix: rescue RecordNotUnique in create/update and add the error to the field the index names. (silent-failure-hunter)
 - [ ] [5] db/migrate/20261223214041_make_reference_name_indexes_case_insensitive.rb (as of 302d836): the duplicate guard has no spec; covered by the deploy notes' query, which Nik runs on production before deploying. (pr-test-analyzer)
+
+## Review findings not fixed: feature/main-layout-fixes (2026-12-24)
+- [ ] [4] `spec/features/layouts/top_nav_phone_spec.rb:34` (as of f77e788): `top_bar_overflows?`, and `rect("left-nav")`/`footer_top` in `left_nav_height_spec.rb:25`, read the layout once after a waiting matcher; a late font or image could change it. Fix: if they ever flake, poll until settled inside `Timeout.timeout(Capybara.default_max_wait_time)`, as `spec/support/evidence.rb` does. (test-code-reviewer)
+- [ ] [3] `spec/views/layouts/app_menu_spec.rb:13` (as of f77e788): checks only that each Personal app's brand and tag line appear, not that each is a link to its own path, and Professional apps aren't rendered there. Fix: render both categories and assert `have_link(href: public_send(app.path_helper))` plus the `.app-menu__tagline` text. (test-code-reviewer)
+- [ ] [3] `spec/features/layouts/top_nav_phone_spec.rb:58` (as of f77e788): Gary's refused System Admin case checks only the missing heading, not the missing User Management link that Adam's case checks. Fix: add `expect(menu).to have_no_link("User Management")`. (test-code-reviewer)
+- [ ] [3] `app/views/layouts/_top_nav_menu.html.erb:22` (as of f77e788): leaving out an empty Menu section (`next if links.empty?`) has no spec; every category has apps today. Fix: a view spec with AppCatalog stubbed. (pr-test-analyzer)
+- [ ] [3] Several new layout specs skip sections (no Negative Path in `top_nav_user_picture_spec.rb` and `left_nav_height_spec.rb`; no Alternative Paths/Edge Cases in `app_menu_spec.rb`). The sections there are correctly named. Fix: add cases where one exists. (pr-test-analyzer)

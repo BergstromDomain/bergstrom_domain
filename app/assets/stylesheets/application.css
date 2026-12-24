@@ -303,6 +303,9 @@ code, pre {
 .site-shell {
   display: grid;
   grid-template-rows: var(--top-nav-height) 1fr var(--footer-height);
+  /* One column no wider than the window: without minmax(0, …) wide page content (Dossier's tables)
+     widened the column, and with it the top bar, pushing the user menu off a phone screen (Snag #114). */
+  grid-template-columns: minmax(0, 1fr);
   height: 100dvh;        /* was min-height — fixed height constrains scroll */
   overflow: hidden;      /* prevent shell itself from scrolling */
 }
@@ -315,6 +318,7 @@ code, pre {
 
 .site-main {
   flex: 1;
+  min-width: 0;          /* wide content scrolls inside main instead of being clipped (Snag #114) */
   padding: var(--space-lg);
   overflow-y: auto;
   height: 100%;          /* fill the site-body row */
@@ -616,10 +620,12 @@ code, pre {
    6. Left Navigation
    ========================================================================== */
 
+/* Fills the grid row between the top bar and the footer and scrolls inside it; 100vh made its last
+   links sit behind the footer (Snag #8). */
 .left-nav {
   background-color: var(--color-leftnav-bg);
   width: 220px;
-  height: 100vh;
+  height: 100%;
   padding: var(--space-md) 0;
   flex-shrink: 0;
   position: sticky;
@@ -782,6 +788,17 @@ code, pre {
 
 .left-nav-link:hover svg,
 .left-nav-link:focus svg {
+  opacity: 1;
+}
+
+/* The link to the page you're on (Snag #7); aria-current="page" says the same to screen readers. */
+.left-nav-link--active {
+  background-color: var(--color-leftnav-active-bg);
+  color: var(--color-leftnav-active-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.left-nav-link--active svg {
   opacity: 1;
 }
 
@@ -1091,7 +1108,7 @@ code, pre {
 
 .data-table td {
   padding: var(--space-sm) var(--space-md);
-  vertical-align: top;
+  vertical-align: middle;
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text-primary);
   line-height: var(--line-height-relaxed);
@@ -2362,29 +2379,6 @@ textarea.form-control {
 .badge--suspended {
   color: var(--color-suspended);
   background-color: var(--color-suspended-bg);
-}
-/* ── Data table ────────────────────────────────────────────── */
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-.data-table th {
-  text-align: left;
-  padding: var(--space-xs) var(--space-sm);
-  border-bottom: 2px solid var(--color-border);
-  color: var(--color-secondary);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.data-table td {
-  padding: var(--space-xs) var(--space-sm);
-  border-bottom: 1px solid var(--color-border);
-  vertical-align: middle;
-}
-.data-table tr:last-child td {
-  border-bottom: none;
 }
 .btn--small {
   padding: var(--space-2xs) var(--space-xs);
@@ -4420,4 +4414,64 @@ textarea.form-control {
 .snag-pages .pagy.series-nav a[aria-disabled="true"]:not([aria-current]) {
   color: var(--color-text-secondary);
   background-color: transparent;
+}
+
+/* A row of buttons in an actions panel (System Admin › user page): each button_to is a block-level
+   <form>, so they need a flex row to sit side by side (Snag #116). */
+.action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* The signed-in user's picture on the top bar's user menu button (Snag #149), the size of the icon it
+   replaces. */
+.top-nav__avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* The top bar on a phone (Snag #114): one Menu button instead of the separate menus, so the bar fits a
+   390px screen. .top-nav__menus keeps the separate menus spaced as before on wider screens. */
+.top-nav__menus {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.top-nav-menu {
+  display: none;
+}
+
+.top-nav-menu__list {
+  max-width: calc(100vw - 2 * var(--space-md));
+  max-height: calc(100dvh - var(--top-nav-height) - var(--space-md));
+  overflow-y: auto;
+}
+
+.top-nav-menu__heading {
+  padding: var(--space-sm) var(--space-md) var(--space-2xs);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 40rem) {
+  .top-nav {
+    padding: 0 var(--space-md);
+  }
+
+  .top-nav__menus {
+    display: none;
+  }
+
+  .top-nav-menu {
+    display: block;
+  }
 }

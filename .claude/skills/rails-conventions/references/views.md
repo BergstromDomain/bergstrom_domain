@@ -62,8 +62,11 @@ DOCUMENTATION (h2)
     User Guide
 ```
 
-- Each link: `link_to path, class: "left-nav-link"` with a 15px Lucide icon and a `<span>`
-  label in title case.
+- Each link: `link_to path, **left_nav_link_attrs(path)` (`ApplicationHelper`) with a 15px Lucide
+  icon and a `<span>` label in title case. The helper adds `left-nav-link`, plus
+  `left-nav-link--active` and `aria-current="page"` on the exact page the link goes to (Snag #7).
+  A link with parameters (My Published Recipes) matches them too; a plain link to the page those
+  links share (Filter Recipes) passes them as `yields_to:` so only one is lit.
 - A page for signed-in users only goes inside the `<% if current_user %>` block of its group
   (Cookbook's "My Recipes" h3 is one).
 - A link that fits no group (Chronicle's admin-only "Deleted Posts") sits loose under its h2

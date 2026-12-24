@@ -6,6 +6,10 @@
       <%= image_tag "logo/mountain-stream.svg", class: "top-nav__logo", alt: "", width: 28, height: 28 %>
     <% end %>
 
+    <%= render "layouts/top_nav_menu" %>
+
+    <%# The separate menus; on a phone the Menu above takes their place (Snag #114) %>
+    <div class="top-nav__menus">
     <%= render "layouts/app_menu",
                label: "Personal Apps",
                testid: "top-nav-personal-apps",
@@ -34,6 +38,7 @@
                    { label: "App Management",  path: nil }
                  ] %>
     <% end %>
+    </div>
 
   </div>
 
@@ -44,7 +49,12 @@
                 data-action="click->dropdown#toggle"
                 data-testid="user-thumbnail-button"
                 aria-label="User Thumbnail">
-          <%= lucide_icon "circle-user-round", size: 24 %>
+          <%# The user's own picture from User Settings, or the generic icon (Snag #149) %>
+          <% if current_user.profile_image.attached? %>
+            <%= image_tag current_user.profile_image.variant(:thumbnail), alt: "", class: "top-nav__avatar" %>
+          <% else %>
+            <%= lucide_icon "circle-user-round", size: 24, class: "top-nav__user-icon" %>
+          <% end %>
           <%= lucide_icon "chevron-down", class: "dropdown__chevron" %>
         </button>
         <ul class="dropdown__menu dropdown__menu--end" data-dropdown-target="menu" data-testid="user-thumbnail-dropdown-menu">

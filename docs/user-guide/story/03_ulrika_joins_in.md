@@ -12,7 +12,7 @@ supports_content_creator: true
 
 ## Signing In
 
-Choose **Sign In** in the top bar and enter your email address and password. Once you're signed in, your menu replaces the Sign In button.
+Choose **Sign In** in the top bar and enter your email address and password. Once you're signed in, your menu replaces the Sign In button. It shows your profile picture, or a person icon if you haven't added one.
 
 ![The user menu open in the top bar: User Settings and Sign Out](images/ulrika_user_menu.png)
 

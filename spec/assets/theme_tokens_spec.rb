@@ -31,6 +31,7 @@ module ThemeTokensSpec
     %w[--color-text-secondary --color-bg],
     %w[--color-text-primary --color-surface],
     %w[--color-text-secondary --color-surface],
+    %w[--color-text-secondary --color-surface-raised],   # table headers (.data-table th on thead)
     %w[--color-accent --color-bg],
     %w[--color-accent --color-surface],
     %w[--color-primary-text --color-primary],

@@ -1,0 +1,29 @@
+<%#
+  The top bar's one Menu button for phones (Snag #114): below 40rem it replaces the Personal Apps,
+  Professional Apps, Info and System Admin menus (application.css), with their links under headings.
+  A section with no links is left out.
+%>
+<% sections = [
+     [ "Personal Apps",     AppCatalog.personal.map { |app| [ app.brand, public_send(app.path_helper) ] } ],
+     [ "Professional Apps", AppCatalog.professional.map { |app| [ app.brand, public_send(app.path_helper) ] } ],
+     [ "Info", [ [ "About", about_path ], [ "Contact", contact_path ], [ "User Guide", guide_pages_path ] ] ]
+   ]
+   sections << [ "System Admin", [ [ "User Management", system_admin_users_path ] ] ] if authenticated? && current_user.system_admin? %>
+<div class="dropdown top-nav-menu" data-controller="dropdown" data-testid="top-nav-menu">
+  <button class="top-nav__link top-nav__dropdown-trigger"
+          data-action="click->dropdown#toggle"
+          data-testid="top-nav-menu-button">
+    <%= lucide_icon "menu", size: 18 %>
+    Menu
+    <%= lucide_icon "chevron-down", class: "dropdown__chevron" %>
+  </button>
+  <ul class="dropdown__menu top-nav-menu__list" data-dropdown-target="menu" data-testid="top-nav-menu-list">
+    <% sections.each do |heading, links| %>
+      <% next if links.empty? %>
+      <li class="top-nav-menu__heading"><%= heading %></li>
+      <% links.each do |label, path| %>
+        <li><%= link_to label, path, class: "dropdown__item" %></li>
+      <% end %>
+    <% end %>
+  </ul>
+</div>
