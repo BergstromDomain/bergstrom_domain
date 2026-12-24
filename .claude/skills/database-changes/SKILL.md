@@ -66,7 +66,8 @@ Each rule says why, and where the repo already does it right. Copy those.
      a rename, `rename_column` in one deploy is **never** right.
    - **Deploy 2** (a later PR, after deploy 1 is live): remove the old column (`remove_column` with
      its type, so it reverses) and the `ignored_columns` line.
-   Write deploy 2 down as a follow-up in the PR body and the app's ToDos file.
+   Write deploy 2 down as a follow-up in the PR body, and report it to Snag (kind `other`, priority
+   `high` if go-live needs it, else `medium`), as in `.claude/skills/ship-block/references/report-to-snag.md`.
 9. **Data migrations** say in a comment why they exist and what they do to existing rows, are safe
    to run twice, and work on any size of table (SQL, not row-by-row Ruby, where it can).
 10. **Never edit a migration that has run** (it's on `main`) or `db/structure.sql` by hand. The

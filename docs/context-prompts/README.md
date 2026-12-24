@@ -23,7 +23,7 @@ Plans for the site, from the first idea to "done".
 |---|---|
 | App, Feature, Change, Plan | Add `**Done YYYY-MM-DD (PR #N).**` and move it to `archive/` |
 | Defect | Add "Fixed in PR #N", add a row to `docs/defect-log.md`, then delete the file (git keeps it). A lesson worth keeping goes in the app's ToDos, a skill's lessons, or memory |
-| ToDos | Never done: delete each line once it's fixed. ship-block adds the review findings it didn't fix here (`<Brand>_ToDos.md`, `BergstromDomain_ToDo.md`, `Claude_ToDos.md`); fixing one also adds a defect-log row |
+| ToDos | Never done: delete each line once it's fixed. Nik's own to-dos (`<Brand>_ToDos.md`, `BergstromDomain_ToDo.md`, `Claude_ToDos.md`). Since 2026-12-24 the review findings a skill leaves open go to Snag instead (`snag:report`, `.claude/skills/ship-block/references/report-to-snag.md`); fixing one marks its snag Done and adds a defect-log row |
 | TestData, ReferenceData | Archive once the data is loaded |
 
 ## Templates

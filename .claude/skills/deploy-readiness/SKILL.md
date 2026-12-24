@@ -42,8 +42,9 @@ you looked at in this run**, and the deploy itself stays with Nik.
   not READY: write "Nik says done (ToDo, 2026-12-10); to make READY: …". Tell the user plainly that
   you didn't mark it READY and why. Don't argue more than that.
 - An earlier report (a permission audit, a rehearsal write-up) is evidence only for what it checked
-  and only while nothing contradicts it: search the ToDos and Defect files under
-  `docs/context-prompts/active/` for open findings on the same item (`grep -n -i "leak\|privacy"`,
+  and only while nothing contradicts it: search the open snags on development (`bin/rails runner
+  'Snag.where.not(status: %w[done wont_do]).find_each { |s| puts "##{s.id} #{s.priority} #{s.summary}" }'`,
+  read-only) and the ToDos and Defect files under `docs/context-prompts/active/` for open findings on the same item (`grep -n -i "leak\|privacy"`,
   say). An open finding there means BLOCKED, whatever the earlier report's count was.
 - An item with several checks (S8's three scanners) is READY only when every check ran in this
   run and passed. One of three is NOT CHECKED for the rest, with the commands.
@@ -83,7 +84,8 @@ you looked at in this run**, and the deploy itself stays with Nik.
    `Dockerfile`, `bin/docker-entrypoint`, `config/recurring.yml` and the ToDos/Defect files under
    `docs/context-prompts/active/` for anything that would break or expose production and has no
    item. Report each under **Found outside the checklist**, with evidence and a proposed item
-   (ID in the right section) for Nik to add.
+   (ID in the right section) for Nik to add. Report each to Snag too (app `core` unless it's one
+   app's, priority `high` when it blocks go-live), as in `.claude/skills/ship-block/references/report-to-snag.md`, and give its number.
 5. **Write the report** to `docs/test-results/deploy-readiness-<YYYY-MM-DD>.md` in the shape below.
    Save it; commit it only if the user asks (then ship-block).
 6. **Write the runbook** at the end of the report: the commands Nik runs, in order, each with what
@@ -116,7 +118,7 @@ you looked at in this run**, and the deploy itself stays with Nik.
 (one table per section: Security, Data, Infrastructure, Email, Backup and restore, Monitoring)
 
 ## Found outside the checklist
-- <finding, evidence>. Proposed item: <section ID: text>.
+- Snag #<N>: <finding, evidence>. Proposed item: <section ID: text>.
 
 ## Runbook for Nik
 (Claude prepared this and ran none of it.)

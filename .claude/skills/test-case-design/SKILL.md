@@ -110,7 +110,7 @@ Before measuring, hand the branch's new and changed specs to the **`test-code-re
 Its report starts with `BLOCKING: <count>`:
 
 - **BLOCKING** (checklist items 1–3 and 7: waiting, assertions, personas, test-DB connection): fix each one now, in the spec, using the fix it names (`sign_in_and_settle`, `js_click(testid)`, a waiting matcher, a stronger assertion, the right persona). Rerun the changed spec files until green. If a stronger assertion fails, the code has a bug: report it (step 5), don't weaken the assertion back.
-- **Not blocking** (items 4–6 and 8): don't fix now unless trivial. List them in the report, and ship-block puts them in the PR body under "Review findings (not fixed)".
+- **Not blocking** (items 4–6 and 8): don't fix now unless trivial. List them in the report; ship-block puts them in the PR body under "Review findings (not fixed)" and reports each to Snag.
 - A finding you judge wrong (the helper it asks for already exists, say): leave it and say why in one line.
 
 Run the reviewer once more only if you changed more than a few lines fixing it. Stop after two rounds and tell the user what's still blocking.
@@ -160,7 +160,7 @@ Finish with:
 - anything left under 100% and why;
 - any dead code or bugs the review found.
 
-Bugs found here are reported, not quietly fixed inside a test commit, unless the user said to fix them.
+Bugs found here are reported, not quietly fixed inside a test commit, unless the user said to fix them. Report each bug and each piece of dead code you leave to Snag (`.claude/skills/ship-block/references/report-to-snag.md`), and give the numbers in the report.
 
 ## Notes for this repo
 
