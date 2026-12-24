@@ -37,6 +37,17 @@ RSpec.describe MailDeliveryJob, type: :job do
       expect(enqueued_jobs).to be_empty
     end
 
+    # Postmark raises UnexpectedHttpResponseError for every status it has no class for, 4xx included:
+    # only 429 and 5xx are worth another try.
+    { 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 413 => "Payload Too Large" }.each do |status, text|
+      it "Doesn't retry Postmark answering #{status} (#{text}): it fails straight away" do
+        error = Postmark::UnexpectedHttpResponseError.new(status, text, {})
+
+        expect { deliver_raising(error) }.to raise_error(Postmark::UnexpectedHttpResponseError)
+        expect(enqueued_jobs).to be_empty
+      end
+    end
+
     it "Doesn't retry a wrong API token: it fails straight away" do
       error = Postmark::InvalidApiKeyError.new(10, "Bad or missing server or user API token", { "ErrorCode" => 10 })
 
@@ -54,7 +65,14 @@ RSpec.describe MailDeliveryJob, type: :job do
       "a refused connection" => Errno::ECONNREFUSED.new,
       "a reset connection" => Errno::ECONNRESET.new,
       "a DNS failure" => SocketError.new("getaddrinfo: Temporary failure in name resolution"),
-      "a TLS error" => OpenSSL::SSL::SSLError.new("SSL_connect returned=1")
+      "a TLS error" => OpenSSL::SSL::SSLError.new("SSL_connect returned=1"),
+      "an unreachable host" => Errno::EHOSTUNREACH.new,
+      "an unreachable network" => Errno::ENETUNREACH.new,
+      "a connection timeout" => Errno::ETIMEDOUT.new,
+      "a connection closed mid-request" => EOFError.new("end of file reached"),
+      "a broken pipe" => Errno::EPIPE.new,
+      "Postmark saying 503 (unavailable)" => Postmark::UnexpectedHttpResponseError.new(503, "Service Unavailable", {}),
+      "Postmark saying 429 (too many requests)" => Postmark::UnexpectedHttpResponseError.new(429, "Too Many Requests", {})
     }.each do |name, error|
       it "Retries the email later after #{name}" do
         expect { deliver_raising(error) }.not_to raise_error
