@@ -189,3 +189,12 @@ examples. Count recorded in the Bullet to-do in `BergstromDomain_ToDo.md`.
 * After the January fixes: rerun this survey (`app <Name>` × 4) and fill in the same table.
 * Query counts before and after, with 20 records, for one or two of the CONFIRMED pages (Show Blog
   Post with comments, Download PDFs): not measured yet.
+
+## Follow-up 2026-12-24 (Snag #6, feature/main-n-plus-one)
+
+A new BULLET_REPORT run (2522 request and non-JS feature examples) found 169 warnings: 157 AVOID and 12
+USE. Eleven USEs were real and new since this survey: Deleted Blog Posts (authors), the Blog Post PDF and
+full exports (authors, reactions, images) and a person's social media accounts on update (platforms). All
+were fixed with guard examples, and the 12th is the guard spec's own deliberate N+1. The suite now raises on
+USE in every request and non-JS feature spec (`BulletSuiteGuard`, spec/support/bullet_helpers.rb): 2533
+examples, 0 failures. AVOID stays opt-in, as decided above.

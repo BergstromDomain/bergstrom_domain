@@ -766,13 +766,21 @@ RSpec.describe "Eager loading", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Leaves Bullet as it was before the block (off, or on in BULLET_REPORT mode)" do
-      was_enabled = Bullet.enable?
+    it "Leaves Bullet as it was before the block (the suite guard, or BULLET_REPORT mode)" do
+      settings = -> { [ Bullet.enable?, UniformNotifier::Raise.active?.present?, Bullet.unused_eager_loading_enable? ] }
+      before = settings.call
 
       without_n_plus_one_queries { nil }
 
-      expect(Bullet.enable?).to be(was_enabled)
-      expect(Bullet.enable?).to be(false) unless BulletReport.recording?
+      expect(settings.call).to eq(before)
+    end
+
+    it "Runs this request spec under the suite guard: Bullet on, raising on N+1 queries only (Snag #6)" do
+      skip "BULLET_REPORT mode records instead of guarding" if BulletReport.recording?
+
+      expect(Bullet.enable?).to be(true)
+      expect(UniformNotifier::Raise.active?).to be_present
+      expect(Bullet.unused_eager_loading_enable?).to be(false)
     end
 
     it "Loads the Timeline and Engagement pages with split cards, career breaks and bench without N+1 or unused eager loading" do

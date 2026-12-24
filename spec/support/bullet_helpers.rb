@@ -1,6 +1,13 @@
 # spec/support/bullet_helpers.rb
 
-# Two ways to use Bullet in specs. Bullet is off in the test env otherwise.
+# Three ways to use Bullet in specs. Bullet is off in the test env otherwise.
+#
+# 0. Suite guard (Snag #6): every request spec and non-JS feature spec runs
+#    with Bullet raising on N+1 queries (USE) only, so a new N+1 in a page
+#    fails the spec that loads it. Unused eager loading (AVOID) and counter
+#    caches aren't raised here: most AVOIDs in the suite are redirects and
+#    empty pages. Tag a group `bullet_report: false` to leave it out. In
+#    BULLET_REPORT mode the report replaces the guard.
 #
 # 1. Guard: `without_n_plus_one_queries { ... }` turns Bullet on (raising) for
 #    just the block, so a spec can assert code has no N+1 queries. A request
@@ -61,17 +68,18 @@ module BulletReport
     # Bullet on, not raising, every warning appended to `file`, for the block.
     # Restores Bullet's previous on/off state afterwards.
     def recording_to(file)
-      was_enabled = Bullet.enable?
-      was_raising = UniformNotifier::Raise.active?.present?
+      saved = BulletHelpers.settings
       @path = Pathname.new(file)
       Bullet.enable = true
       Bullet.raise  = false
+      Bullet.n_plus_one_query_enable     = true
+      Bullet.unused_eager_loading_enable = true
+      Bullet.counter_cache_enable        = true
       BulletHelpers.apply_safelist
       yield
     ensure
       @path = nil
-      Bullet.raise  = was_raising
-      Bullet.enable = was_enabled
+      BulletHelpers.restore(saved)
     end
 
     # Before the suite: an empty report, and no examples counted yet.
@@ -143,6 +151,25 @@ module BulletReport
   end
 end
 
+module BulletSuiteGuard
+  # The same examples as report mode: request specs and non-JS feature specs.
+  def self.guard?(metadata) = BulletReport.record?(metadata)
+
+  # Bullet on and raising on N+1 queries only, for the block; every setting is put back afterwards.
+  def self.guarding
+    saved = BulletHelpers.settings
+    Bullet.enable = true
+    Bullet.raise  = true
+    Bullet.n_plus_one_query_enable     = true
+    Bullet.unused_eager_loading_enable = false
+    Bullet.counter_cache_enable        = false
+    BulletHelpers.apply_safelist
+    yield
+  ensure
+    BulletHelpers.restore(saved)
+  end
+end
+
 Bullet.singleton_class.prepend(BulletReport::EndRequestHook)
 Bullet::Rack.prepend(BulletReport::RackHook)
 
@@ -154,10 +181,30 @@ module BulletHelpers
     end
   end
 
+  # Bullet's on/off, raising and per-check switches, to put back after a block.
+  def self.settings
+    { enable: Bullet.enable?, raise: UniformNotifier::Raise.active?.present?,
+      n_plus_one_query_enable: Bullet.n_plus_one_query_enable?,
+      unused_eager_loading_enable: Bullet.unused_eager_loading_enable?,
+      counter_cache_enable: Bullet.counter_cache_enable? }
+  end
+
+  def self.restore(saved)
+    Bullet.enable = saved[:enable]
+    Bullet.raise  = saved[:raise]
+    Bullet.n_plus_one_query_enable     = saved[:n_plus_one_query_enable]
+    Bullet.unused_eager_loading_enable = saved[:unused_eager_loading_enable]
+    Bullet.counter_cache_enable        = saved[:counter_cache_enable]
+  end
+
+  # Every check, raising, for the block (inside the suite guard too, which raises on N+1 only).
   def without_n_plus_one_queries
-    was_enabled = Bullet.enable?
+    saved = BulletHelpers.settings
     Bullet.enable = true
     Bullet.raise  = true
+    Bullet.n_plus_one_query_enable     = true
+    Bullet.unused_eager_loading_enable = true
+    Bullet.counter_cache_enable        = true
     BulletHelpers.apply_safelist
     Bullet.start_request
     yield
@@ -166,8 +213,7 @@ module BulletHelpers
     begin
       Bullet.end_request
     ensure
-      Bullet.raise  = false
-      Bullet.enable = was_enabled
+      BulletHelpers.restore(saved)
     end
   end
 end
@@ -190,5 +236,9 @@ RSpec.configure do |config|
     end
 
     config.after(:suite) { puts "", *BulletReport.finish!(report) }
+  else
+    config.around(:each) do |example|
+      BulletSuiteGuard.guard?(example.metadata) ? BulletSuiteGuard.guarding { example.run } : example.run
+    end
   end
 end
