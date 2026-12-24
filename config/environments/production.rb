@@ -57,6 +57,9 @@ Rails.application.configure do
   # in the production credentials (see the runbook in BergstromDomain_Feature_Sign_Up_Verification.md, Block 5).
   config.action_mailer.delivery_method = :postmark
   config.action_mailer.postmark_settings = { api_token: Rails.application.credentials.dig(:postmark, :api_token) }
+  # Without the token every email would fail in the background, so production refuses to start (Snag #133);
+  # the asset build (SECRET_KEY_BASE_DUMMY) is let through. See lib/required_credentials.rb.
+  config.after_initialize { RequiredCredentials.check!(Rails.application.credentials) }
 
   # A failed send raises, so its job is recorded in solid_queue_failed_executions and the production log
   # instead of being dropped. Nothing alerts on it yet: check those after a deploy (runbook, Block 5).

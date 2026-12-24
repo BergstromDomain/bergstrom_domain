@@ -31,6 +31,10 @@ RSpec.describe "Production mail settings" do
     it "Raises when a production email can't be sent, so its job fails visibly" do
       expect(production).to include("config.action_mailer.raise_delivery_errors = true")
     end
+
+    it "Refuses to start production without the Postmark API token (Snag #133)" do
+      expect(production).to match(/config\.after_initialize \{ RequiredCredentials\.check!\(Rails\.application\.credentials\) \}/)
+    end
   end
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
