@@ -4,6 +4,7 @@ require "rails_helper"
 # The left nav shows which page you're on (Snag #7). Cookbook's Browse By Cuisine, Filter and Find By
 # Ingredients pages share one controller, so the active link follows the page, not the controller.
 RSpec.describe "Left nav active link", type: :feature do
+  let(:uno)     { create(:user) }
   let(:charlie) { create(:user, :content_creator, first_name: "Charlie", last_name: "Content") }
 
   def active_links
@@ -50,6 +51,12 @@ RSpec.describe "Left nav active link", type: :feature do
       sign_in_as(charlie)
       visit filter_recipes_path(chef_id: charlie.id, published: "published")
       expect(active_links).to eq([ "My Published Recipes" ])
+    end
+
+    it "Marks My Draft Posts only, not plain Filter Blog Posts, when its filter is on" do
+      sign_in_as(uno)
+      visit filter_blog_posts_path(author_id: uno.id, published: "draft")
+      expect(active_links).to eq([ "My Draft Posts" ])
     end
   end
 end

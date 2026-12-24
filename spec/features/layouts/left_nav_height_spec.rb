@@ -33,6 +33,8 @@ RSpec.describe "Left nav height", type: :feature, js: true do
       visit cookbook_path
       expect(page).to have_css("[data-testid='left-nav']")
 
+      overflows = page.evaluate_script("(n => n.scrollHeight > n.clientHeight)(document.querySelector('[data-testid=\"left-nav\"]'))")
+      expect(overflows).to be(true), "the nav doesn't overflow at this size, so the scroll proves nothing"
       page.execute_script("const nav = document.querySelector('[data-testid=\"left-nav\"]'); nav.scrollTop = nav.scrollHeight")
       last_bottom = page.evaluate_script(<<~JS)
         (() => { const links = document.querySelectorAll('[data-testid="left-nav"] .left-nav-link');

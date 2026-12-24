@@ -10,7 +10,7 @@ RSpec.describe "layouts/_app_menu", type: :view do
       render partial: "layouts/app_menu", locals: { label: "Personal Apps", testid: "top-nav-personal",
                                                     apps: AppCatalog.personal }
       expect(rendered).to include("top-nav-personal-menu")
-      expect(rendered).to include(AppCatalog.personal.first.brand)
+      AppCatalog.personal.each { |app| expect(rendered).to include(ERB::Util.html_escape(app.brand), ERB::Util.html_escape(app.tagline)) }
     end
   end
 
