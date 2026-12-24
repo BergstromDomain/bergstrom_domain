@@ -135,6 +135,14 @@ until `DONE` (no `sleep`). An app survey can take 5–10 minutes. Then read the 
 ruby -rjson -e 'File.foreach(ARGV[0]) { |l| w = JSON.parse(l); puts [w["kind"], w["model"], w["associations"].join(","), w["url"], w["example"], w["call_stack"].first].join(" | ") }' "$RUN.jsonl" | sort | uniq -c | sort -rn
 ```
 
+**First check the run tested something** (an empty report from a run that tested nothing is not
+"Bullet stayed silent"). In `$RUN.log`, look at `RSPEC_EXIT`, the examples line (`N examples, M
+failures`) and the `recorded example(s)` count. If no examples ran or none were recorded, or the log
+shows a load error (`An error occurred while loading`, `errors occurred outside of examples`), every
+call site and page in this run is **NOT PROVEN**: quote the error line and the command, and don't
+read the report as clean. Fix the spec path or the load error and run again if you can; otherwise
+report it.
+
 Each JSON line has `example` (spec file:line), `description`, `kind` (USE / AVOID /
 COUNTER_CACHE), `model`, `associations`, `url` (null for code outside a request), `body` (Bullet's
 suggestion) and `call_stack` (app frames, first = nearest). Group lines by kind + model +
