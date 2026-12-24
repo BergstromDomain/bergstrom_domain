@@ -7,7 +7,7 @@ require "rails_helper"
 # JSON line. These examples drive the same code through
 # BulletReport.recording_to, so they don't depend on the variable being set,
 # and opt out of the suite-wide recording so they behave the same with it.
-RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
+RSpec.describe "Bullet report mode", type: :request, bullet_report: false, bullet_guard: false do
   let(:report) { Rails.root.join("tmp", "bullet_report_spec_#{Process.pid}.jsonl") }
   let(:warnings) { report.exist? ? report.readlines.map { |line| JSON.parse(line) } : [] }
 
@@ -21,6 +21,14 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
   before { create_list(:blog_post, 2) }
 
   after { FileUtils.rm_f(report) }
+
+  # start! and the counter examples set the suite-wide counter: put it back for a BULLET_REPORT run's summary.
+  around do |example|
+    counted = BulletReport.recorded_examples
+    example.run
+  ensure
+    BulletReport.recorded_examples = counted
+  end
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
@@ -74,8 +82,9 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
       seed_n_plus_one_on_home
 
       get root_path
-      # Bullet on and off again (end_request runs the report hook), outside recording: nothing written.
-      without_n_plus_one_queries { BlogPost.includes(:user).each { |post| post.user.email_address } }
+      # A warning raised outside recording (end_request runs the report hook): nothing is written.
+      expect { without_n_plus_one_queries { BlogPost.all.each { |post| post.user.email_address } } }
+        .to raise_error(Bullet::Notification::UnoptimizedQueryError)
 
       expect(response).to have_http_status(:ok)
       expect(Bullet.enable?).to be(false)

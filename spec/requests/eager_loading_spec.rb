@@ -620,36 +620,87 @@ RSpec.describe "Eager loading", type: :request do
     end
 
     it "Loads Deleted Blog Posts, with each post's authors, without N+1 queries" do
-      2.times { create(:blog_post, deleted_at: 1.day.ago, authors: [ create(:user) ]) }
+      authors = [ create(:user, first_name: "Ada", last_name: "Lovelace"), create(:user, first_name: "Alan", last_name: "Turing") ]
+      authors.each { |author| create(:blog_post, deleted_at: 1.day.ago, authors: [ author ]) }
 
       without_n_plus_one_queries { get deleted_blog_posts_path }
 
       expect(response).to have_http_status(:ok)
+      expect(response.body.scan('data-testid="deleted-blog-post-authors"').size).to eq(2)
+      expect(response.body).to include("Ada Lovelace", "Alan Turing")
     end
 
-    it "Downloads Blog Post PDFs and the full export, with authors, reactions and images, without N+1 queries" do
-      category = create(:blog_category)
+    def two_exportable_posts(category)
       2.times do
         post = create(:blog_post, :published, :unrestricted, blog_category: category, authors: [ create(:user) ])
         create(:like, likeable: post, user: create(:user))
         post.blog_image.attach(io: File.open(Rails.root.join("spec/fixtures/files/test_image.jpg")),
                                filename: "test_image.jpg", content_type: "image/jpeg")
       end
-
-      without_n_plus_one_queries { get pdfs_blog_exports_path }
-      expect(response).to have_http_status(:ok)
-
-      without_n_plus_one_queries { get full_blog_exports_path(category_id: category.slug) }
-      expect(response).to have_http_status(:ok)
     end
 
-    it "Updates a person's name, leaving two social media accounts alone, without unused eager loading" do
+    def zip_entry_names(body)
+      names = []
+      Zip::File.open_buffer(body) { |zip| zip.each { |entry| names << entry.name } }
+      names
+    end
+
+    it "Downloads Blog Post PDFs, with authors, reactions and images, without N+1 queries" do
+      two_exportable_posts(create(:blog_category))
+
+      without_n_plus_one_queries { get pdfs_blog_exports_path }
+
+      expect(response.media_type).to eq("application/zip")
+      expect(zip_entry_names(response.body).count { |name| name.end_with?(".pdf") }).to eq(2)
+    end
+
+    it "Downloads the full Blog Post export, with images, without N+1 queries" do
+      category = create(:blog_category)
+      two_exportable_posts(category)
+
+      without_n_plus_one_queries { get full_blog_exports_path(category_id: category.slug) }
+
+      expect(response.media_type).to eq("application/zip")
+      expect(zip_entry_names(response.body).count { |name| name.end_with?(".jpg") }).to eq(2)
+    end
+
+    it "Updates a person's description, leaving two social media accounts alone, without unused eager loading" do
       person = create(:person, user: adam)
       create_list(:person_social_media_account, 2, person: person)
 
       without_n_plus_one_queries { patch person_path(person), params: { person: { description: "Renamed" } } }
 
       expect(response).to redirect_to(person_path(person))
+      expect(person.reload.description).to eq("Renamed")
+      expect(person.person_social_media_accounts.count).to eq(2)
+    end
+
+    it "Updates two social media accounts' usernames without N+1 or unused eager loading" do
+      person = create(:person, user: adam)
+      accounts = create_list(:person_social_media_account, 2, person: person)
+
+      without_n_plus_one_queries do
+        patch person_path(person), params: { person: { person_social_media_accounts_attributes:
+          accounts.each_with_index.to_h { |account, i| [ i.to_s, { id: account.id, username: "new_#{i}" } ] } } }
+      end
+
+      expect(response).to redirect_to(person_path(person))
+      expect(accounts.map { |account| account.reload.username }).to eq(%w[new_0 new_1])
+    end
+
+    it "Saves the edit form as sent, every account with its unchanged platform, without unused eager loading" do
+      person = create(:person, user: adam)
+      accounts = create_list(:person_social_media_account, 2, person: person)
+
+      without_n_plus_one_queries do
+        patch person_path(person), params: { person: { person_social_media_accounts_attributes:
+          accounts.each_with_index.to_h do |account, i|
+            [ i.to_s, { id: account.id, social_media_platform_id: account.social_media_platform_id, username: "same_#{i}" } ]
+          end } }
+      end
+
+      expect(response).to redirect_to(person_path(person))
+      expect(accounts.map { |account| account.reload.username }).to eq(%w[same_0 same_1])
     end
 
     it "Shows a person's edit form again, after two accounts were given one platform, without N+1 queries" do
@@ -666,19 +717,33 @@ RSpec.describe "Eager loading", type: :request do
       expect(response.body).to include("can only include one account per platform")
     end
 
+    it "Shows a person's edit form again, after a blank first name, with both accounts' platforms, without N+1 queries" do
+      person = create(:person, user: adam)
+      accounts = create_list(:person_social_media_account, 2, person: person)
+
+      without_n_plus_one_queries { patch person_path(person), params: { person: { first_name: "" } } }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include(*accounts.map { |account| account.social_media_platform.name })
+    end
+
     it "Loads Settings › Contacts, with every section and a search, without N+1 queries (Snag #9)" do
-      uno = create(:user, first_name: "Uno")
+      uno = create(:user, first_name: "Uno", last_name: "User")
       2.times { create(:contact, contact: uno, user: create(:user, :with_profile_image)) }    # incoming
       2.times { create(:contact, user: uno, contact: create(:user, :with_profile_image)) }    # outgoing
       2.times { create(:contact, user: uno, contact: create(:user, :with_profile_image), status: "confirmed") }
       create(:contact, user: create(:user, :with_profile_image), contact: uno, status: "confirmed")
-      create_list(:user, 2, :with_profile_image, first_name: "Searchable")
+      found = create_list(:user, 2, :with_profile_image, first_name: "Searchable")
       sign_in_as(uno)
 
       without_n_plus_one_queries { get contacts_path(q: "Searchable") }
 
       expect(response).to have_http_status(:ok)
-      expect(response.body.scan("Searchable").size).to be >= 2
+      { "incoming-pending-contact-row" => 2, "outgoing-pending-contact-row" => 2, "my-contacts-row" => 3,
+        "contact-search-result-row" => 2 }.each do |testid, rows|
+        expect(response.body.scan(%(data-testid="#{testid}")).size).to eq(rows), testid
+      end
+      expect(response.body).to include(*found.map { |user| "connect-contact-#{user.id}" })
     end
 
     it "Loads a snag's comments, with each author and the replies, without N+1 queries" do
