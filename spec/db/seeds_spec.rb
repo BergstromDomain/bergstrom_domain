@@ -80,6 +80,17 @@ RSpec.describe "db/seeds.rb" do
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Still seeds the personas outside production, past the production stop (Snag #18)" do
+      allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new("development"))
+      allow_any_instance_of(ActiveStorage::Attached::One).to receive(:attach) # no seed images needed
+      with_credentials(credentials)
+
+      load_seeds
+
+      expect(User.where(email_address: persona_emails).count).to eq(persona_emails.size)
+      expect(User.find_by(email_address: "owner@example.com")).to be_system_admin
+    end
+
     it "Uses admin_first_name and admin_last_name from the credentials when they are set" do
       with_credentials(credentials.merge(admin_first_name: "Niklas", admin_last_name: "Bergström"))
 
