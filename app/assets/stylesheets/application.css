@@ -4398,3 +4398,12 @@ textarea.form-control {
   color: var(--color-text-secondary);
   background-color: transparent;
 }
+
+/* A row of buttons in an actions panel (System Admin › user page): each button_to is a block-level
+   <form>, so they need a flex row to sit side by side (Snag #116). */
+.action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
