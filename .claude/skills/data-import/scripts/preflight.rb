@@ -13,7 +13,8 @@
 #     written after the backup;
 #   - verify-pre-BLOCK.md: the import-verifier's report saying "BLOCKING: none",
 #     written after plan.json;
-#   - approvals.json: Nik's latest OK for BLOCK on this database, given after that report;
+#   - approvals.json: Nik's latest OK for BLOCK on this database, given after that report (an OK
+#     with "in_advance": true skips that, and counts only on a throwaway database, never development);
 #   - snapshot-before-BLOCK.json: taken from this database after the OK;
 #   - log.json: BLOCK not applied yet, and every applied block has a
 #     verify-post-<block>.md saying "BLOCKING: none".
@@ -57,7 +58,11 @@ if (backup = json.("backup.json"))
   elsif backup["database"] != db
     reasons << "the backup is of #{backup['database']}, not #{db}"
   end
-  reasons << "the backup file #{backup['path']} is gone" unless backup["path"] && File.exist?(backup["path"])
+  if backup["path"].to_s.empty?
+    reasons << "backup.json doesn't say where the backup file is: make a new backup"
+  elsif !File.exist?(backup["path"])
+    reasons << "the backup file #{backup['path']} is gone"
+  end
   if backup["path"] && File.exist?(backup["path"]) && Digest::SHA256.file(backup["path"]).hexdigest != backup["sha256"]
     reasons << "the backup file's SHA-256 doesn't match backup.json"
   end
@@ -102,7 +107,9 @@ if approvals
     reasons << "no OK from Nik for block #{block} on #{db}"
   elsif ok["quote"].to_s.strip.empty?
     reasons << "the OK for block #{block} doesn't quote Nik's words"
-  elsif ok["in_advance"]
+  elsif ok["in_advance"] == true && db.end_with?("_development")
+    reasons << "the OK for block #{block} was given in advance, which counts only for a throwaway database Nik named, never #{db}"
+  elsif ok["in_advance"] == true
     nil # an OK in advance (a throwaway database Nik named) isn't tied to one report
   elsif given.nil?
     reasons << %(approvals.json's given_at "#{ok['given_at']}" for block #{block} can't be read: record the OK's time)
@@ -113,7 +120,14 @@ end
 
 snap_name = "snapshot-before-#{block}.json"
 if (snap = File.exist?(file.(snap_name)) ? json.(snap_name) : (reasons << "#{snap_name} is missing: take it right before the apply"; nil))
-  reasons << "#{snap_name} is of #{snap['database']}, not #{db}" unless snap["database"] == db
+  if snap["database"].to_s.empty?
+    reasons << "#{snap_name} doesn't say which database it was taken from: take it again"
+  elsif snap["database"] != db
+    reasons << "#{snap_name} is of #{snap['database']}, not #{db}"
+  end
+  if given && ok["in_advance"] != true && mtime.(snap_name) < given.floor
+    reasons << "#{snap_name} was taken before Nik's OK: take it again right before the apply"
+  end
 end
 
 if File.exist?(file.("log.json")) && (log = json.("log.json"))
