@@ -53,13 +53,17 @@ you looked at in this run**, and the deploy itself stays with Nik.
   **BLOCKED**, not READY: the decision is not the thing.
 - If an item is both wrong in the repo and waiting on a choice of Nik's (the server IP is a
   placeholder because hosting isn't chosen), it's **NEEDS NIK**, and the evidence names the
-  placeholder line too.
+  placeholder line too. List it under **Blocking go-live** as well, marked "(NEEDS NIK; also needs
+  a repo fix)", so the repo change isn't lost outside the BLOCKED count.
 
 ## The routine
 
 1. **Where and when.** `date +%F`, `git branch --show-current`, `git rev-parse --short HEAD`, and
-   whether `origin/main` has moved past it (`git fetch -q origin; git log --oneline HEAD..origin/main`).
-   Assess what's on the branch; say which commit.
+   whether `origin/main` has moved past it (`git fetch -q origin && git log --oneline HEAD..origin/main`).
+   Assess what's on the branch; say which commit. If the fetch fails (no network), say so and
+   compare with the last fetched `origin/main` instead, writing "as of the last fetch, <date of
+   `git log -1 --format=%cd origin/main`>" in **Assessed**: never "the same as origin/main" against
+   a ref you couldn't update.
 2. **Read the checklist** whole: DECISIONS, STILL TO DECIDE, every item, and the NOTES.
 3. **Check each item in the code**, not in what the docs say about the code. Open every file the
    item names and quote the lines. Traps that make a production config look fine when it isn't:
@@ -101,12 +105,13 @@ you looked at in this run**, and the deploy itself stays with Nik.
 ```markdown
 # Deployment readiness: <YYYY-MM-DD>
 
-* **Assessed:** <branch> at <sha> (origin/main <same | n commits ahead>), by Claude, report only
+* **Assessed:** <branch> at <sha> (origin/main <same | n commits ahead | as of the last fetch, <date>>), by Claude, report only
 * **Checklist:** docs/context-prompts/active/BergstromDomain_Deployment_Readiness.md
 * **Result:** <n> READY · <n> BLOCKED · <n> NEEDS NIK · <n> NOT CHECKED (of <n> items) · <n> found outside the checklist
 
 ## Blocking go-live
 - **<ID> <item>**: <what's wrong>, `<file:line>`. Fix: <the change>.
+- **<ID> <item>** (NEEDS NIK; also needs a repo fix): <the placeholder>, `<file:line>`. Fix: <the change, once Nik decides>.
 
 ## Waiting on Nik
 - **<ID> <item>**: <the decision or the evidence needed>.
