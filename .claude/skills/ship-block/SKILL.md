@@ -130,7 +130,8 @@ Each report starts with a `BLOCKING:` count. Act on it by this threshold:
 
 A PR body is forgotten once the PR is merged. Before the push, report every finding you didn't fix
 to Snag, one snag each, on development, with `snag:report`. The command, summary, app, kind, the
-rating-to-priority table and the description format are in `references/report-to-snag.md`. Leave
+rating-to-priority table and the description format are in `references/report-to-snag.md`. Run
+each report on its own and check it printed a Snag number before you claim it in the PR body. Leave
 out findings you judged wrong (they stay in the PR body, with the reason).
 
 - **Defect doc as well**, when a finding must be fixed before a known milestone (a PROD run, go-live) or is a HIGH silent failure: copy `docs/context-prompts/templates/Defect_-_TEMPLATE.md` to `active/<Brand>_Defect_<Name>.md` with `Source: Review: <subagent>`, fill its "Review finding" block, name the Snag number in it, and commit it on its own (`<App>: docs: defect doc for Snag #<N>`).
@@ -238,7 +239,7 @@ If it isn't on `origin/main` yet, say so and stop; the user may have merged a di
 - **Plan doc** (`docs/context-prompts/active/<App>_App.md` or the feature doc): under the block's heading, add `**Done YYYY-MM-DD (PR #N).**` plus a short list of decisions made during the build that differ from the plan. Don't rewrite the user's text.
 - **CLAUDE.md "What this is":** update the app's line if the set of built blocks changed ("Blocks 0–8 and 12 are built" → "0–9 and 12"). That's a tracked file, so the change goes in the next branch, or in a small `Main: docs:` PR if nothing else is coming. Ask which.
 - **Memory:** update the app's or feature's memory file with the PR number and date, and its line in `MEMORY.md`. Create one only if none exists.
-- **Defect log** (`docs/defect-log.md`): one row for each defect this PR fixed: a uat-feedback round's Bugs (uat-feedback may have added them already), a reported review finding (set its snag to Done with Fixed In `PR #<N>` on development, through the model), or a Defect doc (delete the doc: git keeps it). Source `Manual`, `Review: <subagent>`, `CI` or `User`. Tracked, so like the ship log it goes in with the next branch's commits.
+- **Defect log** (`docs/defect-log.md`): one row for each defect this PR fixed: a uat-feedback round's Bugs (uat-feedback may have added them already), a reported review finding (set its snag to Done with Fixed In `PR #<N>` on development, with the `update!` command in `references/report-to-snag.md`, and check it printed Done), or a Defect doc (delete the doc: git keeps it). Source `Manual`, `Review: <subagent>`, `CI` or `User`. Tracked, so like the ship log it goes in with the next branch's commits.
 - **Ship log** (`docs/ship-log.md`): add one row: date, PR, minutes from Phase 1 step 1 to the push, CI runs that failed on GitHub after the push (ask the user, or count the CI fixes pushed after the first push), each reviewer's findings as `blocking fixed / not fixed` (test-code-reviewer `—` if no spec changed, persona-permission-auditor `—` if no controller, route or Policy change, migration-reviewer `—` if no migration), and how many times the spec-with-code Stop hook sent you back during the block and whether a spec was then written (e.g. `1 (yes)`). It's tracked, so the row goes in with the next branch's commits, like the CLAUDE.md update.
 - **Every block is a gate:** say what the next block is, according to the plan doc, and wait for the go-ahead.
 

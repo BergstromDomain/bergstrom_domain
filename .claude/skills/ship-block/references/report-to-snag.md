@@ -15,19 +15,24 @@ for Nik's own notes, and for to-dos that aren't findings.
 Write the description to a file in the scratchpad, then report it on **development**:
 
 ```bash
-bin/rails "snag:report[<summary>,<app>,<kind>]" DESCRIPTION_FILE=<scratchpad>/snag-<slug>.md PRIORITY=<priority>
+bin/rails 'snag:report[<summary>,<app>,<kind>]' DESCRIPTION_FILE=<scratchpad>/snag-<slug>.md PRIORITY=<priority>
 ```
 
-The task prints `Snag #<N> reported: /snag/snags/<N>`. Keep the number: the PR body, round file or
-report lists it.
+**One command per finding, each on its own** (no `;`, `&&` chains or loops), and check each one:
+it must exit 0 and print `Snag #<N> reported: /snag/snags/<N>`. Write the number down against the
+finding. Anything else (`Not reported: …`, a pending migration, a connection error) means that
+finding is **not** in Snag yet: fix it and run it again, or use the fallback below. Before you write
+"Reported to Snag", check that every finding has a number.
 
 - **In an eval** (the prompt says it is one), don't run it: write each exact command and its
   description file in the reply, so the eval leaves no snags on development.
 - **Never on production,** and never with `RAILS_ENV=test` (the shared test database). On production
   Nik reports snags himself.
-- **Summary:** the finding in plain words, under about 100 characters ("Blank token check skips on
-  any SECRET_KEY_BASE_DUMMY value"). No commas: the rake argument list splits on them. Use a colon
-  or a dash instead.
+- **Summary:** the finding in plain words, under about 100 characters ("Token check skipped on any
+  dummy secret value"). Keep it in single quotes as above, and keep code out of it: no commas (the
+  rake argument list splits on them; use a colon or a dash), no `'`, and no backticks, `$` or `"`.
+  Code, file names and quotes go in the description file, which the shell never reads. A refusal
+  that blames App or Kind when they look right usually means a comma in the summary.
 - **App:** the app the finding is in, by its key:
   - `event_tracker`, `blog_posts`, `recipes`, `dossier`, `docket` or `snag`;
   - `core` for `Main`, `Claude` and site-wide findings.
@@ -64,7 +69,23 @@ findings you judged wrong: they stay in the PR body with the reason. They don't 
 - The PR body (or the report) lists each finding with its number: `- Snag #<N> [<rating>] <file>:<line>: <one line>`,
   and ends with `Reported to Snag on development.`
 - When a later PR fixes the snag, ship-block Phase 2 sets it to **Done** with **Fixed In** `PR #<N>`
-  (`bin/rails runner` through the model, on development) and adds the defect-log row.
-- If `snag:report` refuses ("Not reported: …"), fix the argument it names and run it again. If
-  development can't be reached, write the findings into the app's ToDos file as before, and say so.
-  The next `snag:import_todos` brings them in.
+  on development, with `update!` so a refusal raises instead of returning false, and checks it
+  printed Done before adding the defect-log row:
+  `bin/rails runner 'Snag.find(<N>).update!(status: :done, fixed_in: "PR #<M>"); p Snag.find(<N>).slice(:id, :status, :fixed_in)'`
+- Development is now the only record of these findings (they're no longer in git). The data-import
+  backups (`.claude/skills/data-import/scripts/backup.rb`) cover it; before resetting or replacing
+  the development database, Nik takes one.
+
+## Fallback: development can't be reached
+
+If `snag:report` can't run at all (the database is down, a migration is pending and can't be run
+now), write those findings into a tracked ToDos file on the branch, in the format
+`snag:import_todos` reads, so the next import brings them in:
+
+- **File:** the app's ToDos file under `docs/context-prompts/active/` (`<Brand>_ToDos.md`;
+  `BergstromDomain_ToDo.md` for `Main`, `Claude_ToDos.md` for `.claude/`).
+- **Section:** `## Review findings not fixed: <branch> (<YYYY-MM-DD>)`, then one line per finding:
+  `- [ ] <severity or rating> <file>:<line> (as of <short SHA>): <the finding>. Fix: <suggested fix>. (<reviewer>)`
+- **Commit** it on its own: `<App>: docs: review findings not fixed on <branch> recorded in <file>`.
+- The PR body's list then ends with `Recorded in <file> (development was unreachable).` instead of
+  "Reported to Snag", and the reply says so.
