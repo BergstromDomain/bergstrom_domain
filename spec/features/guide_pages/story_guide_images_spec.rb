@@ -46,6 +46,7 @@ RSpec.describe "Story Guide Images", type: :feature, js: true, guide_image: true
       { "chronicle" => chronicle_path, "cookbook" => cookbook_path, "occasions" => event_tracker_path }.each do |app, path|
         visit path
         capture_guide_image("app-landing", as: "story/gary_#{app}_landing")
+        # The nav scrolls inside its row (Snag #8); auto height lets one picture show all of it.
         page.execute_script("document.querySelector('[data-testid=\"left-nav\"]').style.height = 'auto'")
         capture_guide_image("left-nav", as: "story/gary_#{app}_left_nav")
       end

@@ -616,10 +616,12 @@ code, pre {
    6. Left Navigation
    ========================================================================== */
 
+/* Fills the grid row between the top bar and the footer and scrolls inside it; 100vh made its last
+   links sit behind the footer (Snag #8). */
 .left-nav {
   background-color: var(--color-leftnav-bg);
   width: 220px;
-  height: 100vh;
+  height: 100%;
   padding: var(--space-md) 0;
   flex-shrink: 0;
   position: sticky;
