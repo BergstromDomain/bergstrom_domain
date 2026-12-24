@@ -7,7 +7,9 @@ module SystemAdmin
 
     def require_system_admin!
       unless authenticated? && current_user.system_admin?
-        redirect_to root_path, alert: "You are not authorised to access that page."
+        # main_app: Mission Control's controllers inherit this check, and inside the engine root_path is
+        # the engine's own root, which would redirect back here for ever.
+        redirect_to main_app.root_path, alert: "You are not authorised to access that page."
       end
     end
   end
