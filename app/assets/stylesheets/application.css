@@ -303,6 +303,9 @@ code, pre {
 .site-shell {
   display: grid;
   grid-template-rows: var(--top-nav-height) 1fr var(--footer-height);
+  /* One column no wider than the window: without minmax(0, …) wide page content (Dossier's tables)
+     widened the column, and with it the top bar, pushing the user menu off a phone screen (Snag #114). */
+  grid-template-columns: minmax(0, 1fr);
   height: 100dvh;        /* was min-height — fixed height constrains scroll */
   overflow: hidden;      /* prevent shell itself from scrolling */
 }
@@ -315,6 +318,7 @@ code, pre {
 
 .site-main {
   flex: 1;
+  min-width: 0;          /* wide content scrolls inside main instead of being clipped (Snag #114) */
   padding: var(--space-lg);
   overflow-y: auto;
   height: 100%;          /* fill the site-body row */
