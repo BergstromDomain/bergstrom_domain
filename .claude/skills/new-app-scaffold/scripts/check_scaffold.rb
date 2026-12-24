@@ -113,7 +113,9 @@ check.call("Navigable returns :#{key} for pages##{route}", "app/controllers/conc
 # AppCatalog (sorted by brand there), so the app needs an entry with its
 # category and tag line, and its landing page reads the tag line back.
 catalog = read("app/models/app_catalog.rb").to_s
-entry = catalog[/App\.new\(key: :#{Regexp.escape(key)}\b.*?\)/m].to_s
+# The entry runs to the next App.new( or the line closing the list, so a brand or tag line with a
+# parenthesis in it doesn't cut it short (Snag #78).
+entry = catalog[/App\.new\(key: :#{Regexp.escape(key)}\b.*?(?=App\.new\(|^\s*\]|\z)/m].to_s
 check.call("AppCatalog entry :#{key} (brand #{brand}, #{route}_path)", "app/models/app_catalog.rb", entry.include?(%(brand: "#{brand}")) && entry.include?("path_helper: :#{route}_path"))
 check.call("AppCatalog :#{key} has a category (:personal or :professional)", "app/models/app_catalog.rb", entry.match?(/category: :(personal|professional)\b/))
 check.call("AppCatalog :#{key} has a tag line", "app/models/app_catalog.rb", entry.match?(/tagline: "[^"]+"/))
