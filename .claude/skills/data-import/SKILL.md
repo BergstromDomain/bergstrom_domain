@@ -152,6 +152,10 @@ For each approved block, in order:
 [DATABASE_URL=...] bin/rails runner .claude/skills/data-import/scripts/preflight.rb <work> <block>
 ```
 
+After changing `preflight.rb`, run its tests on development (they refuse a `_test` database, so CI
+can't run them): `bin/rails runner .claude/skills/data-import/scripts/test_preflight.rb`. Every case
+must PASS.
+
 `REFUSED` means don't apply: fix what it lists (often: ask Nik, or re-run the verifier). On `GO`,
 apply the block with the same tool and arguments as the dry run, without `DRY_RUN`: one
 transaction, through the models; any error rolls the whole block back and stops the import. Then
