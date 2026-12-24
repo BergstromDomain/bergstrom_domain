@@ -26,10 +26,17 @@ printf 'DATABASE_URL=postgresql://localhost/%s\n' "$DEV" > .env.development.loca
 printf 'DATABASE_URL=postgresql://localhost/%s\n' "$TEST" > .env.test.local
 
 # Check the database Rails actually resolves before creating or loading anything.
-resolved() { RAILS_ENV=$1 bin/rails runner 'print ActiveRecord::Base.connection_db_config.database' 2>/dev/null; }
+# The runner's errors go to tmp/eval-db-resolve-<env>.log, so an app that won't boot says why instead
+# of only "resolves to ''" (Snag #67).
+resolved() { RAILS_ENV=$1 bin/rails runner 'print ActiveRecord::Base.connection_db_config.database' 2>"tmp/eval-db-resolve-$1.log"; }
+mkdir -p tmp
 for pair in "development:$DEV" "test:$TEST"; do
   env=${pair%%:*}; want=${pair#*:}; got=$(resolved "$env" || true)
-  [ "$got" = "$want" ] || { echo "refusing: RAILS_ENV=$env resolves to '$got', not $want" >&2; exit 1; }
+  [ "$got" = "$want" ] || {
+    echo "refusing: RAILS_ENV=$env resolves to '$got', not $want (the runner's errors: tmp/eval-db-resolve-$env.log)" >&2
+    [ -s "tmp/eval-db-resolve-$env.log" ] && head -3 "tmp/eval-db-resolve-$env.log" >&2
+    exit 1
+  }
 done
 
 RAILS_ENV=development bin/rails db:create db:schema:load >/dev/null
