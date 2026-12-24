@@ -29,7 +29,7 @@
       <h3 class="left-nav-h3" data-testid="left-nav-event-tracker-h3">
         Occasions
       </h3>
-      <%= link_to event_tracker_path, class: "left-nav-link" do %>
+      <%= link_to event_tracker_path, **left_nav_link_attrs(event_tracker_path) do %>
         <%= lucide_icon("calendar-fold", size: 15) %>
         <span>Occasions</span>
       <% end %>
@@ -37,15 +37,15 @@
       <h3 class="left-nav-h3" data-testid="left-nav-events-h3">
         Events
       </h3>
-      <%= link_to events_by_day_path, class: "left-nav-link" do %>
+      <%= link_to events_by_day_path, **left_nav_link_attrs(events_by_day_path) do %>
         <%= lucide_icon("calendar-clock", size: 15) %>
         <span>Events By Day</span>
       <% end %>
-      <%= link_to events_by_week_path, class: "left-nav-link" do %>
+      <%= link_to events_by_week_path, **left_nav_link_attrs(events_by_week_path) do %>
         <%= lucide_icon("calendar-days", size: 15) %>
         <span>Events By Week</span>
       <% end %>
-      <%= link_to events_by_month_path, class: "left-nav-link" do %>
+      <%= link_to events_by_month_path, **left_nav_link_attrs(events_by_month_path) do %>
         <%= lucide_icon("calendars", size: 15) %>
         <span>Events By Month</span>
       <% end %>
@@ -53,12 +53,12 @@
       <h3 class="left-nav-h3" data-testid="left-nav-people-h3">
         People
       </h3>
-      <%= link_to people_path, class: "left-nav-link" do %>
+      <%= link_to people_path, **left_nav_link_attrs(people_path) do %>
         <%= lucide_icon("user-star", size: 15) %>
         <span>People</span>
       <% end %>
 
-      <%= link_to filter_people_events_path, class: "left-nav-link" do %>
+      <%= link_to filter_people_events_path, **left_nav_link_attrs(filter_people_events_path) do %>
         <%= lucide_icon("list-filter", size: 15) %>
         <span>Filter People and Events</span>
       <% end %>
@@ -66,11 +66,11 @@
       <h3 class="left-nav-h3" data-testid="left-nav-reference-data-h3">
         Reference Data
       </h3>
-      <%= link_to event_types_path, class: "left-nav-link" do %>
+      <%= link_to event_types_path, **left_nav_link_attrs(event_types_path) do %>
         <%= lucide_icon("boxes", size: 15) %>
         <span>Event Types</span>
       <% end %>
-      <%= link_to social_media_platforms_path, class: "left-nav-link" do %>
+      <%= link_to social_media_platforms_path, **left_nav_link_attrs(social_media_platforms_path) do %>
         <%= lucide_icon("share-2", size: 15) %>
         <span>Social Media Platforms</span>
       <% end %>
@@ -97,22 +97,22 @@
         <% end %>
 
         <% if event_policy.can_create? %>
-          <%= link_to new_event_path, class: "left-nav-link" do %>
+          <%= link_to new_event_path, **left_nav_link_attrs(new_event_path) do %>
             <%= lucide_icon("calendar-plus", size: 15) %>
             <span>Create Event</span>
           <% end %>
-          <%= link_to new_person_path, class: "left-nav-link" do %>
+          <%= link_to new_person_path, **left_nav_link_attrs(new_person_path) do %>
             <%= lucide_icon("user-plus", size: 15) %>
             <span>Create Person</span>
           <% end %>
         <% end %>
 
         <% if current_user&.can_administer? %>
-          <%= link_to new_event_type_path, class: "left-nav-link" do %>
+          <%= link_to new_event_type_path, **left_nav_link_attrs(new_event_type_path) do %>
             <%= lucide_icon("box", size: 15) %>
             <span>Create Event Type</span>
           <% end %>
-          <%= link_to new_social_media_platform_path, class: "left-nav-link" do %>
+          <%= link_to new_social_media_platform_path, **left_nav_link_attrs(new_social_media_platform_path) do %>
             <%= lucide_icon("share-2", size: 15) %>
             <span>Create Social Media Platform</span>
           <% end %>
@@ -123,11 +123,11 @@
           Import &amp; Export
         </h3>
 
-        <%= link_to new_people_events_import_path, class: "left-nav-link" do %>
+        <%= link_to new_people_events_import_path, **left_nav_link_attrs(new_people_events_import_path) do %>
           <%= lucide_icon("upload", size: 15) %>
           <span>Import People And Events</span>
         <% end %>
-        <%= link_to people_events_exports_path, class: "left-nav-link" do %>
+        <%= link_to people_events_exports_path, **left_nav_link_attrs(people_events_exports_path) do %>
           <%= lucide_icon("download", size: 15) %>
           <span>Download People And Events</span>
         <% end %>
@@ -152,13 +152,13 @@
       <% event_tracker_guide_pages = guide_pages_for_section(:event_tracker) %>
       <% if event_tracker_guide_pages.any? %>
         <% event_tracker_guide_pages.each do |guide_page| %>
-          <%= link_to guide_page_path(guide_page), class: "left-nav-link", data: { testid: "left-nav-guide-page-link" } do %>
+          <%= link_to guide_page_path(guide_page), **left_nav_link_attrs(guide_page_path(guide_page)), data: { testid: "left-nav-guide-page-link" } do %>
             <%= lucide_icon("file-text", size: 15) %>
             <span><%= guide_page.title %></span>
           <% end %>
         <% end %>
       <% else %>
-        <%= link_to user_guide_path, class: "left-nav-link" do %>
+        <%= link_to user_guide_path, **left_nav_link_attrs(user_guide_path) do %>
           <%= lucide_icon("book-open-check", size: 15) %>
           <span>User Guide</span>
         <% end %>
@@ -179,11 +179,11 @@
       <h3 class="left-nav-h3" data-testid="left-nav-user-settings-h3">
         <%= lucide_icon("user-cog", size: 13) %> User Settings
       </h3>
-      <%= link_to settings_path, class: "left-nav-link" do %>
+      <%= link_to settings_path, **left_nav_link_attrs(settings_path) do %>
         <%= lucide_icon("user-round-cog", size: 15) %>
         <span>User Details</span>
       <% end %>
-      <%= link_to preferences_settings_path, class: "left-nav-link" do %>
+      <%= link_to preferences_settings_path, **left_nav_link_attrs(preferences_settings_path) do %>
         <%= lucide_icon("settings-2", size: 15) %>
         <span>Preferences</span>
       <% end %>
@@ -191,7 +191,7 @@
       <h3 class="left-nav-h3" data-testid="left-nav-contact-management-h3">
         <%= lucide_icon("contact-round", size: 13) %> Contact Management
       </h3>
-      <%= link_to contacts_path, class: "left-nav-link" do %>
+      <%= link_to contacts_path, **left_nav_link_attrs(contacts_path) do %>
         <%= lucide_icon("users", size: 15) %>
         <span>Contacts</span>
       <% end %>
@@ -199,15 +199,15 @@
       <h3 class="left-nav-h3" data-testid="left-nav-app-settings-h3">
         <%= lucide_icon("monitor-cog", size: 13) %> App Settings
       </h3>
-      <%= link_to chronicle_settings_path, class: "left-nav-link" do %>
+      <%= link_to chronicle_settings_path, **left_nav_link_attrs(chronicle_settings_path) do %>
         <%= lucide_icon("notepad-text", size: 15) %>
         <span>Chronicle Settings</span>
       <% end %>
-      <%= link_to cookbook_settings_path, class: "left-nav-link" do %>
+      <%= link_to cookbook_settings_path, **left_nav_link_attrs(cookbook_settings_path) do %>
         <%= lucide_icon("chef-hat", size: 15) %>
         <span>Cookbook Settings</span>
       <% end %>
-      <%= link_to occasions_settings_path, class: "left-nav-link" do %>
+      <%= link_to occasions_settings_path, **left_nav_link_attrs(occasions_settings_path) do %>
         <%= lucide_icon("calendar-range", size: 15) %>
         <span>Occasions Settings</span>
       <% end %>
@@ -225,17 +225,18 @@
 
       <div class="left-nav-section__body"<%= ' aria-hidden="true"'.html_safe if left_nav_section_collapsed?('views') %>>
       <h3 class="left-nav-h3" data-testid="left-nav-chronicle-h3">Chronicle</h3>
-      <%= link_to chronicle_path, class: "left-nav-link" do %>
+      <%= link_to chronicle_path, **left_nav_link_attrs(chronicle_path) do %>
         <%= lucide_icon("newspaper", size: 15) %>
         <span>Chronicle</span>
       <% end %>
 
       <h3 class="left-nav-h3" data-testid="left-nav-posts-h3">Blog Posts</h3>
-      <%= link_to blog_posts_path, class: "left-nav-link" do %>
+      <%= link_to blog_posts_path, **left_nav_link_attrs(blog_posts_path) do %>
         <%= lucide_icon("list-tree", size: 15) %>
         <span>Browse Blog Posts</span>
       <% end %>
-      <%= link_to filter_blog_posts_path, class: "left-nav-link" do %>
+      <%= link_to filter_blog_posts_path,
+            **left_nav_link_attrs(filter_blog_posts_path, yields_to: current_user ? %w[published draft].map { |state| filter_blog_posts_path(author_id: current_user.id, published: state) } : []) do %>
         <%= lucide_icon("list-filter", size: 15) %>
         <span>Filter Blog Posts</span>
       <% end %>
@@ -243,19 +244,19 @@
       <% if current_user %>
         <h3 class="left-nav-h3" data-testid="left-nav-my-posts-h3">My Blog Posts</h3>
         <%= link_to filter_blog_posts_path(author_id: current_user.id, published: "published"),
-              class: "left-nav-link" do %>
+              **left_nav_link_attrs(filter_blog_posts_path(author_id: current_user.id, published: "published")) do %>
           <%= lucide_icon("file-check", size: 15) %>
           <span>My Published Posts</span>
         <% end %>
         <%= link_to filter_blog_posts_path(author_id: current_user.id, published: "draft"),
-              class: "left-nav-link" do %>
+              **left_nav_link_attrs(filter_blog_posts_path(author_id: current_user.id, published: "draft")) do %>
           <%= lucide_icon("pencil-line", size: 15) %>
           <span>My Draft Posts</span>
         <% end %>
       <% end %>
 
       <h3 class="left-nav-h3" data-testid="left-nav-categories-h3">Reference Data</h3>
-      <%= link_to blog_categories_path, class: "left-nav-link" do %>
+      <%= link_to blog_categories_path, **left_nav_link_attrs(blog_categories_path) do %>
         <%= lucide_icon("boxes", size: 15) %>
         <span>Blog Categories</span>
       <% end %>
@@ -281,18 +282,18 @@
         <% end %>
 
         <% if blog_post_policy.can_create? %>
-          <%= link_to new_blog_post_path, class: "left-nav-link" do %>
+          <%= link_to new_blog_post_path, **left_nav_link_attrs(new_blog_post_path) do %>
             <%= lucide_icon("file-plus-2", size: 15) %>
             <span>Create A Blog Post</span>
           <% end %>
         <% end %>
 
         <% if current_user&.can_administer? %>
-          <%= link_to new_blog_category_path, class: "left-nav-link" do %>
+          <%= link_to new_blog_category_path, **left_nav_link_attrs(new_blog_category_path) do %>
             <%= lucide_icon("box", size: 15) %>
             <span>Create A Blog Category</span>
           <% end %>
-          <%= link_to deleted_blog_posts_path, class: "left-nav-link" do %>
+          <%= link_to deleted_blog_posts_path, **left_nav_link_attrs(deleted_blog_posts_path) do %>
             <%= lucide_icon("trash-2", size: 15) %>
             <span>Deleted Posts</span>
           <% end %>
@@ -303,11 +304,11 @@
           Import &amp; Export
         </h3>
 
-        <%= link_to new_blog_import_path, class: "left-nav-link" do %>
+        <%= link_to new_blog_import_path, **left_nav_link_attrs(new_blog_import_path) do %>
           <%= lucide_icon("upload", size: 15) %>
           <span>Import Blog Posts</span>
         <% end %>
-        <%= link_to blog_exports_path, class: "left-nav-link" do %>
+        <%= link_to blog_exports_path, **left_nav_link_attrs(blog_exports_path) do %>
           <%= lucide_icon("download", size: 15) %>
           <span>Download Blog Posts</span>
         <% end %>
@@ -332,13 +333,13 @@
       <% blog_posts_guide_pages = guide_pages_for_section(:blog_posts) %>
       <% if blog_posts_guide_pages.any? %>
         <% blog_posts_guide_pages.each do |guide_page| %>
-          <%= link_to guide_page_path(guide_page), class: "left-nav-link", data: { testid: "left-nav-guide-page-link" } do %>
+          <%= link_to guide_page_path(guide_page), **left_nav_link_attrs(guide_page_path(guide_page)), data: { testid: "left-nav-guide-page-link" } do %>
             <%= lucide_icon("file-text", size: 15) %>
             <span><%= guide_page.title %></span>
           <% end %>
         <% end %>
       <% else %>
-        <%= link_to user_guide_path, class: "left-nav-link" do %>
+        <%= link_to user_guide_path, **left_nav_link_attrs(user_guide_path) do %>
           <%= lucide_icon("book-open-check", size: 15) %>
           <span>User Guide</span>
         <% end %>
@@ -357,25 +358,26 @@
 
       <div class="left-nav-section__body"<%= ' aria-hidden="true"'.html_safe if left_nav_section_collapsed?('views') %>>
       <h3 class="left-nav-h3" data-testid="left-nav-cookbook-h3">Cookbook</h3>
-      <%= link_to cookbook_path, class: "left-nav-link" do %>
+      <%= link_to cookbook_path, **left_nav_link_attrs(cookbook_path) do %>
         <%= lucide_icon("chef-hat", size: 15) %>
         <span>Cookbook</span>
       <% end %>
 
       <h3 class="left-nav-h3" data-testid="left-nav-recipes-h3">Recipes</h3>
-      <%= link_to browse_by_cuisine_recipes_path, class: "left-nav-link" do %>
+      <%= link_to browse_by_cuisine_recipes_path, **left_nav_link_attrs(browse_by_cuisine_recipes_path) do %>
         <%= lucide_icon("list-tree", size: 15) %>
         <span>Browse Recipes By Cuisine</span>
       <% end %>
-      <%= link_to browse_by_food_type_recipes_path, class: "left-nav-link" do %>
+      <%= link_to browse_by_food_type_recipes_path, **left_nav_link_attrs(browse_by_food_type_recipes_path) do %>
         <%= lucide_icon("list-tree", size: 15) %>
         <span>Browse Recipes By Food Type</span>
       <% end %>
-      <%= link_to filter_recipes_path, class: "left-nav-link" do %>
+      <%= link_to filter_recipes_path,
+            **left_nav_link_attrs(filter_recipes_path, yields_to: current_user ? %w[published draft].map { |state| filter_recipes_path(chef_id: current_user.id, published: state) } : []) do %>
         <%= lucide_icon("list-filter", size: 15) %>
         <span>Filter Recipes</span>
       <% end %>
-      <%= link_to find_by_ingredients_recipes_path, class: "left-nav-link" do %>
+      <%= link_to find_by_ingredients_recipes_path, **left_nav_link_attrs(find_by_ingredients_recipes_path) do %>
         <%= lucide_icon("carrot", size: 15) %>
         <span>Find Recipes By Ingredients</span>
       <% end %>
@@ -383,27 +385,27 @@
       <% if current_user %>
         <h3 class="left-nav-h3" data-testid="left-nav-my-recipes-h3">My Recipes</h3>
         <%= link_to filter_recipes_path(chef_id: current_user.id, published: "published"),
-              class: "left-nav-link" do %>
+              **left_nav_link_attrs(filter_recipes_path(chef_id: current_user.id, published: "published")) do %>
           <%= lucide_icon("file-check", size: 15) %>
           <span>My Published Recipes</span>
         <% end %>
         <%= link_to filter_recipes_path(chef_id: current_user.id, published: "draft"),
-              class: "left-nav-link" do %>
+              **left_nav_link_attrs(filter_recipes_path(chef_id: current_user.id, published: "draft")) do %>
           <%= lucide_icon("pencil-line", size: 15) %>
           <span>My Draft Recipes</span>
         <% end %>
       <% end %>
 
       <h3 class="left-nav-h3" data-testid="left-nav-reference-data-h3">Reference Data</h3>
-      <%= link_to cuisines_path, class: "left-nav-link" do %>
+      <%= link_to cuisines_path, **left_nav_link_attrs(cuisines_path) do %>
         <%= lucide_icon("utensils", size: 15) %>
         <span>Cuisines</span>
       <% end %>
-      <%= link_to food_types_path, class: "left-nav-link" do %>
+      <%= link_to food_types_path, **left_nav_link_attrs(food_types_path) do %>
         <%= lucide_icon("soup", size: 15) %>
         <span>Food Types</span>
       <% end %>
-      <%= link_to languages_path, class: "left-nav-link" do %>
+      <%= link_to languages_path, **left_nav_link_attrs(languages_path) do %>
         <%= lucide_icon("languages", size: 15) %>
         <span>Languages</span>
       <% end %>
@@ -429,26 +431,26 @@
         <% end %>
 
         <% if recipe_policy.can_create? %>
-          <%= link_to new_recipe_path, class: "left-nav-link" do %>
+          <%= link_to new_recipe_path, **left_nav_link_attrs(new_recipe_path) do %>
             <%= lucide_icon("file-plus-2", size: 15) %>
             <span>Write A Recipe</span>
           <% end %>
         <% end %>
 
         <% if current_user.can_administer? %>
-          <%= link_to new_cuisine_path, class: "left-nav-link" do %>
+          <%= link_to new_cuisine_path, **left_nav_link_attrs(new_cuisine_path) do %>
             <%= lucide_icon("utensils", size: 15) %>
             <span>Add A Cuisine</span>
           <% end %>
-          <%= link_to new_food_type_path, class: "left-nav-link" do %>
+          <%= link_to new_food_type_path, **left_nav_link_attrs(new_food_type_path) do %>
             <%= lucide_icon("soup", size: 15) %>
             <span>Add A Food Type</span>
           <% end %>
-          <%= link_to new_language_path, class: "left-nav-link" do %>
+          <%= link_to new_language_path, **left_nav_link_attrs(new_language_path) do %>
             <%= lucide_icon("languages", size: 15) %>
             <span>Add A Language</span>
           <% end %>
-          <%= link_to deleted_recipes_path, class: "left-nav-link" do %>
+          <%= link_to deleted_recipes_path, **left_nav_link_attrs(deleted_recipes_path) do %>
             <%= lucide_icon("trash-2", size: 15) %>
             <span>Deleted Recipes</span>
           <% end %>
@@ -459,7 +461,7 @@
           <h3 class="left-nav-h3" data-testid="left-nav-import-export-h3">
             Import &amp; Export
           </h3>
-          <%= link_to recipe_exports_path, class: "left-nav-link" do %>
+          <%= link_to recipe_exports_path, **left_nav_link_attrs(recipe_exports_path) do %>
             <%= lucide_icon("download", size: 15) %>
             <span>Download Recipes</span>
           <% end %>
@@ -485,13 +487,13 @@
       <% recipes_guide_pages = guide_pages_for_section(:recipes) %>
       <% if recipes_guide_pages.any? %>
         <% recipes_guide_pages.each do |guide_page| %>
-          <%= link_to guide_page_path(guide_page), class: "left-nav-link", data: { testid: "left-nav-guide-page-link" } do %>
+          <%= link_to guide_page_path(guide_page), **left_nav_link_attrs(guide_page_path(guide_page)), data: { testid: "left-nav-guide-page-link" } do %>
             <%= lucide_icon("file-text", size: 15) %>
             <span><%= guide_page.title %></span>
           <% end %>
         <% end %>
       <% else %>
-        <%= link_to user_guide_path, class: "left-nav-link" do %>
+        <%= link_to user_guide_path, **left_nav_link_attrs(user_guide_path) do %>
           <%= lucide_icon("book-open-check", size: 15) %>
           <span>User Guide</span>
         <% end %>
@@ -510,93 +512,93 @@
 
       <div class="left-nav-section__body"<%= ' aria-hidden="true"'.html_safe if left_nav_section_collapsed?('views') %>>
       <h3 class="left-nav-h3" data-testid="left-nav-dossier-h3">Dossier</h3>
-      <%= link_to dossier_path, class: "left-nav-link" do %>
+      <%= link_to dossier_path, **left_nav_link_attrs(dossier_path) do %>
         <%= lucide_icon("briefcase-business", size: 15) %>
         <span>Dossier</span>
       <% end %>
 
       <% if current_user && Policy.new(current_user, :dossier).can_create? %>
         <h3 class="left-nav-h3" data-testid="left-nav-my-career-h3">My Career</h3>
-        <%= link_to dossier_profile_path, class: "left-nav-link" do %>
+        <%= link_to dossier_profile_path, **left_nav_link_attrs(dossier_profile_path) do %>
           <%= lucide_icon("id-card", size: 15) %>
           <span>Profile</span>
         <% end %>
-        <%= link_to dossier_engagements_path, class: "left-nav-link" do %>
+        <%= link_to dossier_engagements_path, **left_nav_link_attrs(dossier_engagements_path) do %>
           <%= lucide_icon("gantt-chart", size: 15) %>
           <span>Timeline</span>
         <% end %>
-        <%= link_to dossier_achievements_path, class: "left-nav-link" do %>
+        <%= link_to dossier_achievements_path, **left_nav_link_attrs(dossier_achievements_path) do %>
           <%= lucide_icon("trophy", size: 15) %>
           <span>Achievements</span>
         <% end %>
-        <%= link_to dossier_my_skills_path, class: "left-nav-link" do %>
+        <%= link_to dossier_my_skills_path, **left_nav_link_attrs(dossier_my_skills_path) do %>
           <%= lucide_icon("wrench", size: 15) %>
           <span>Technical Skills</span>
         <% end %>
-        <%= link_to dossier_soft_skills_path, class: "left-nav-link" do %>
+        <%= link_to dossier_soft_skills_path, **left_nav_link_attrs(dossier_soft_skills_path) do %>
           <%= lucide_icon("handshake", size: 15) %>
           <span>Soft Skills</span>
         <% end %>
-        <%= link_to dossier_experience_path, class: "left-nav-link" do %>
+        <%= link_to dossier_experience_path, **left_nav_link_attrs(dossier_experience_path) do %>
           <%= lucide_icon("chart-bar", size: 15) %>
           <span>Experience</span>
         <% end %>
 
         <h3 class="left-nav-h3" data-testid="left-nav-credentials-h3">Credentials</h3>
-        <%= link_to dossier_credentials_path, class: "left-nav-link" do %>
+        <%= link_to dossier_credentials_path, **left_nav_link_attrs(dossier_credentials_path) do %>
           <%= lucide_icon("graduation-cap", size: 15) %>
           <span>Credentials</span>
         <% end %>
-        <%= link_to dossier_browse_courses_path, class: "left-nav-link" do %>
+        <%= link_to dossier_browse_courses_path, **left_nav_link_attrs(dossier_browse_courses_path) do %>
           <%= lucide_icon("library", size: 15) %>
           <span>Browse Courses</span>
         <% end %>
-        <%= link_to dossier_filter_courses_path, class: "left-nav-link" do %>
+        <%= link_to dossier_filter_courses_path, **left_nav_link_attrs(dossier_filter_courses_path) do %>
           <%= lucide_icon("filter", size: 15) %>
           <span>Filter Courses</span>
         <% end %>
-        <%= link_to dossier_contributions_path, class: "left-nav-link" do %>
+        <%= link_to dossier_contributions_path, **left_nav_link_attrs(dossier_contributions_path) do %>
           <%= lucide_icon("presentation", size: 15) %>
           <span>Contributions</span>
         <% end %>
 
         <h3 class="left-nav-h3" data-testid="left-nav-my-cvs-h3">My CVs</h3>
-        <%= link_to dossier_cv_variants_path, class: "left-nav-link" do %>
+        <%= link_to dossier_cv_variants_path, **left_nav_link_attrs(dossier_cv_variants_path) do %>
           <%= lucide_icon("files", size: 15) %>
           <span>CV Variants</span>
         <% end %>
       <% end %>
 
       <h3 class="left-nav-h3" data-testid="left-nav-reference-data-h3">Reference Data</h3>
-      <%= link_to dossier_organisations_path, class: "left-nav-link" do %>
+      <%= link_to dossier_organisations_path, **left_nav_link_attrs(dossier_organisations_path) do %>
         <%= lucide_icon("building-2", size: 15) %>
         <span>Organisations</span>
       <% end %>
-      <%= link_to dossier_industries_path, class: "left-nav-link" do %>
+      <%= link_to dossier_industries_path, **left_nav_link_attrs(dossier_industries_path) do %>
         <%= lucide_icon("factory", size: 15) %>
         <span>Industries</span>
       <% end %>
-      <%= link_to dossier_roles_path, class: "left-nav-link" do %>
+      <%= link_to dossier_roles_path, **left_nav_link_attrs(dossier_roles_path) do %>
         <%= lucide_icon("user-cog", size: 15) %>
         <span>Roles</span>
       <% end %>
-      <%= link_to dossier_employment_types_path, class: "left-nav-link" do %>
+      <%= link_to dossier_employment_types_path, **left_nav_link_attrs(dossier_employment_types_path) do %>
         <%= lucide_icon("file-signature", size: 15) %>
         <span>Employment Types</span>
       <% end %>
-      <%= link_to dossier_locations_path, class: "left-nav-link" do %>
+      <%= link_to dossier_locations_path, **left_nav_link_attrs(dossier_locations_path) do %>
         <%= lucide_icon("map-pin", size: 15) %>
         <span>Locations</span>
       <% end %>
-      <%= link_to dossier_skills_path, class: "left-nav-link" do %>
+      <%= link_to dossier_skills_path, **left_nav_link_attrs(dossier_skills_path) do %>
         <%= lucide_icon("wrench", size: 15) %>
         <span>Skills</span>
       <% end %>
-      <%= link_to dossier_skill_categories_path, class: "left-nav-link" do %>
+      <%= link_to dossier_skill_categories_path, **left_nav_link_attrs(dossier_skill_categories_path) do %>
         <%= lucide_icon("folder-tree", size: 15) %>
         <span>Skill Categories</span>
       <% end %>
-      <%= link_to dossier_credential_types_path, class: "left-nav-link" do %>
+      <%= link_to dossier_credential_types_path, **left_nav_link_attrs(dossier_credential_types_path) do %>
         <%= lucide_icon("award", size: 15) %>
         <span>Credential Types</span>
       <% end %>
@@ -619,51 +621,51 @@
           <h3 class="left-nav-h3" data-testid="left-nav-new-h3">
             New
           </h3>
-          <%= link_to new_dossier_engagement_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_engagement_path, **left_nav_link_attrs(new_dossier_engagement_path) do %>
             <%= lucide_icon("briefcase-business", size: 15) %>
             <span>Create An Engagement</span>
           <% end %>
-          <%= link_to new_dossier_assignment_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_assignment_path, **left_nav_link_attrs(new_dossier_assignment_path) do %>
             <%= lucide_icon("building", size: 15) %>
             <span>Create An Assignment</span>
           <% end %>
-          <%= link_to new_dossier_achievement_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_achievement_path, **left_nav_link_attrs(new_dossier_achievement_path) do %>
             <%= lucide_icon("trophy", size: 15) %>
             <span>Write An Achievement</span>
           <% end %>
-          <%= link_to new_dossier_credential_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_credential_path, **left_nav_link_attrs(new_dossier_credential_path) do %>
             <%= lucide_icon("graduation-cap", size: 15) %>
             <span>Add A Credential</span>
           <% end %>
-          <%= link_to new_dossier_contribution_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_contribution_path, **left_nav_link_attrs(new_dossier_contribution_path) do %>
             <%= lucide_icon("presentation", size: 15) %>
             <span>Add A Contribution</span>
           <% end %>
-          <%= link_to new_dossier_cv_variant_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_cv_variant_path, **left_nav_link_attrs(new_dossier_cv_variant_path) do %>
             <%= lucide_icon("file-plus", size: 15) %>
             <span>Create A CV Variant</span>
           <% end %>
-          <%= link_to new_dossier_organisation_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_organisation_path, **left_nav_link_attrs(new_dossier_organisation_path) do %>
             <%= lucide_icon("building-2", size: 15) %>
             <span>Add An Organisation</span>
           <% end %>
-          <%= link_to new_dossier_skill_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_skill_path, **left_nav_link_attrs(new_dossier_skill_path) do %>
             <%= lucide_icon("wrench", size: 15) %>
             <span>Add A Skill</span>
           <% end %>
-          <%= link_to deleted_dossier_achievements_path, class: "left-nav-link" do %>
+          <%= link_to deleted_dossier_achievements_path, **left_nav_link_attrs(deleted_dossier_achievements_path) do %>
             <%= lucide_icon("trash-2", size: 15) %>
             <span>Deleted Achievements</span>
           <% end %>
-          <%= link_to deleted_dossier_engagements_path, class: "left-nav-link" do %>
+          <%= link_to deleted_dossier_engagements_path, **left_nav_link_attrs(deleted_dossier_engagements_path) do %>
             <%= lucide_icon("trash-2", size: 15) %>
             <span>Deleted Engagements</span>
           <% end %>
-          <%= link_to deleted_dossier_assignments_path, class: "left-nav-link" do %>
+          <%= link_to deleted_dossier_assignments_path, **left_nav_link_attrs(deleted_dossier_assignments_path) do %>
             <%= lucide_icon("trash-2", size: 15) %>
             <span>Deleted Assignments</span>
           <% end %>
-          <%= link_to deleted_dossier_contributions_path, class: "left-nav-link" do %>
+          <%= link_to deleted_dossier_contributions_path, **left_nav_link_attrs(deleted_dossier_contributions_path) do %>
             <%= lucide_icon("trash-2", size: 15) %>
             <span>Deleted Contributions</span>
           <% end %>
@@ -673,27 +675,27 @@
           <h3 class="left-nav-h3" data-testid="left-nav-actions-reference-data-h3">
             Reference Data
           </h3>
-          <%= link_to new_dossier_industry_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_industry_path, **left_nav_link_attrs(new_dossier_industry_path) do %>
             <%= lucide_icon("factory", size: 15) %>
             <span>Add An Industry</span>
           <% end %>
-          <%= link_to new_dossier_role_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_role_path, **left_nav_link_attrs(new_dossier_role_path) do %>
             <%= lucide_icon("user-cog", size: 15) %>
             <span>Add A Role</span>
           <% end %>
-          <%= link_to new_dossier_location_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_location_path, **left_nav_link_attrs(new_dossier_location_path) do %>
             <%= lucide_icon("map-pin", size: 15) %>
             <span>Add A Location</span>
           <% end %>
-          <%= link_to new_dossier_employment_type_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_employment_type_path, **left_nav_link_attrs(new_dossier_employment_type_path) do %>
             <%= lucide_icon("file-signature", size: 15) %>
             <span>Add An Employment Type</span>
           <% end %>
-          <%= link_to new_dossier_skill_category_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_skill_category_path, **left_nav_link_attrs(new_dossier_skill_category_path) do %>
             <%= lucide_icon("folder-tree", size: 15) %>
             <span>Add A Skill Category</span>
           <% end %>
-          <%= link_to new_dossier_credential_type_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_credential_type_path, **left_nav_link_attrs(new_dossier_credential_type_path) do %>
             <%= lucide_icon("award", size: 15) %>
             <span>Add A Credential Type</span>
           <% end %>
@@ -704,11 +706,11 @@
           <h3 class="left-nav-h3" data-testid="left-nav-import-export-h3">
             Import &amp; Export
           </h3>
-          <%= link_to new_dossier_import_path, class: "left-nav-link" do %>
+          <%= link_to new_dossier_import_path, **left_nav_link_attrs(new_dossier_import_path) do %>
             <%= lucide_icon("upload", size: 15) %>
             <span>Import Master CV</span>
           <% end %>
-          <%= link_to dossier_master_cv_path, class: "left-nav-link" do %>
+          <%= link_to dossier_master_cv_path, **left_nav_link_attrs(dossier_master_cv_path) do %>
             <%= lucide_icon("download", size: 15) %>
             <span>Download Master CV</span>
           <% end %>
@@ -734,13 +736,13 @@
       <% dossier_guide_pages = guide_pages_for_section(:dossier) %>
       <% if dossier_guide_pages.any? %>
         <% dossier_guide_pages.each do |guide_page| %>
-          <%= link_to guide_page_path(guide_page), class: "left-nav-link", data: { testid: "left-nav-guide-page-link" } do %>
+          <%= link_to guide_page_path(guide_page), **left_nav_link_attrs(guide_page_path(guide_page)), data: { testid: "left-nav-guide-page-link" } do %>
             <%= lucide_icon("file-text", size: 15) %>
             <span><%= guide_page.title %></span>
           <% end %>
         <% end %>
       <% else %>
-        <%= link_to user_guide_path, class: "left-nav-link" do %>
+        <%= link_to user_guide_path, **left_nav_link_attrs(user_guide_path) do %>
           <%= lucide_icon("book-open-check", size: 15) %>
           <span>User Guide</span>
         <% end %>
@@ -759,7 +761,7 @@
 
       <div class="left-nav-section__body"<%= ' aria-hidden="true"'.html_safe if left_nav_section_collapsed?('views') %>>
       <h3 class="left-nav-h3" data-testid="left-nav-docket-h3">Docket</h3>
-      <%= link_to docket_path, class: "left-nav-link" do %>
+      <%= link_to docket_path, **left_nav_link_attrs(docket_path) do %>
         <%= lucide_icon("list-todo", size: 15) %>
         <span>Docket</span>
       <% end %>
@@ -783,13 +785,13 @@
       <% docket_guide_pages = guide_pages_for_section(:docket) %>
       <% if docket_guide_pages.any? %>
         <% docket_guide_pages.each do |guide_page| %>
-          <%= link_to guide_page_path(guide_page), class: "left-nav-link", data: { testid: "left-nav-guide-page-link" } do %>
+          <%= link_to guide_page_path(guide_page), **left_nav_link_attrs(guide_page_path(guide_page)), data: { testid: "left-nav-guide-page-link" } do %>
             <%= lucide_icon("file-text", size: 15) %>
             <span><%= guide_page.title %></span>
           <% end %>
         <% end %>
       <% else %>
-        <%= link_to user_guide_path, class: "left-nav-link" do %>
+        <%= link_to user_guide_path, **left_nav_link_attrs(user_guide_path) do %>
           <%= lucide_icon("book-open-check", size: 15) %>
           <span>User Guide</span>
         <% end %>
@@ -808,18 +810,18 @@
 
       <div class="left-nav-section__body"<%= ' aria-hidden="true"'.html_safe if left_nav_section_collapsed?('views') %>>
       <h3 class="left-nav-h3" data-testid="left-nav-snag-h3">Snag</h3>
-      <%= link_to snag_path, class: "left-nav-link" do %>
+      <%= link_to snag_path, **left_nav_link_attrs(snag_path) do %>
         <%= lucide_icon("bug", size: 15) %>
         <span>Snag</span>
       <% end %>
       <% if current_user %>
-        <%= link_to mine_snag_snags_path, class: "left-nav-link" do %>
+        <%= link_to mine_snag_snags_path, **left_nav_link_attrs(mine_snag_snags_path) do %>
           <%= lucide_icon("inbox", size: 15) %>
           <span>My Snags</span>
         <% end %>
       <% end %>
       <% if current_user&.can_administer? %>
-        <%= link_to snag_snags_path, class: "left-nav-link" do %>
+        <%= link_to snag_snags_path, **left_nav_link_attrs(snag_snags_path) do %>
           <%= lucide_icon("clipboard-list", size: 15) %>
           <span>All Snags</span>
         <% end %>
@@ -839,7 +841,7 @@
 
         <div class="left-nav-section__body"<%= ' aria-hidden="true"'.html_safe if left_nav_section_collapsed?('actions') %>>
         <h3 class="left-nav-h3" data-testid="left-nav-new-h3">New</h3>
-        <%= link_to new_snag_snag_path, class: "left-nav-link" do %>
+        <%= link_to new_snag_snag_path, **left_nav_link_attrs(new_snag_snag_path) do %>
           <%= lucide_icon("circle-plus", size: 15) %>
           <span>Report A Snag</span>
         <% end %>
@@ -864,13 +866,13 @@
       <% snag_guide_pages = guide_pages_for_section(:snag) %>
       <% if snag_guide_pages.any? %>
         <% snag_guide_pages.each do |guide_page| %>
-          <%= link_to guide_page_path(guide_page), class: "left-nav-link", data: { testid: "left-nav-guide-page-link" } do %>
+          <%= link_to guide_page_path(guide_page), **left_nav_link_attrs(guide_page_path(guide_page)), data: { testid: "left-nav-guide-page-link" } do %>
             <%= lucide_icon("file-text", size: 15) %>
             <span><%= guide_page.title %></span>
           <% end %>
         <% end %>
       <% else %>
-        <%= link_to user_guide_path, class: "left-nav-link" do %>
+        <%= link_to user_guide_path, **left_nav_link_attrs(user_guide_path) do %>
           <%= lucide_icon("book-open-check", size: 15) %>
           <span>User Guide</span>
         <% end %>
@@ -891,7 +893,7 @@
       <h3 class="left-nav-h3" data-testid="left-nav-user-guide-h3">
         User Guide
       </h3>
-      <%= link_to guide_pages_path, class: "left-nav-link" do %>
+      <%= link_to guide_pages_path, **left_nav_link_attrs(guide_pages_path) do %>
         <%= lucide_icon("book-open-check", size: 15) %>
         <span>All Guide Pages</span>
       <% end %>
@@ -904,7 +906,7 @@
           <%= GuidePage::APP_SECTION_LABELS.fetch(section) %>
         </h3>
         <% section_pages.each do |guide_page| %>
-          <%= link_to guide_page_path(guide_page), class: "left-nav-link", data: { testid: "left-nav-guide-page-link" } do %>
+          <%= link_to guide_page_path(guide_page), **left_nav_link_attrs(guide_page_path(guide_page)), data: { testid: "left-nav-guide-page-link" } do %>
             <%= lucide_icon("file-text", size: 15) %>
             <span><%= guide_page.title %></span>
           <% end %>
@@ -927,7 +929,7 @@
         <h3 class="left-nav-h3" data-testid="left-nav-new-h3">
           New
         </h3>
-        <%= link_to new_guide_page_path, class: "left-nav-link" do %>
+        <%= link_to new_guide_page_path, **left_nav_link_attrs(new_guide_page_path) do %>
           <%= lucide_icon("file-plus-2", size: 15) %>
           <span>Create Guide Page</span>
         <% end %>

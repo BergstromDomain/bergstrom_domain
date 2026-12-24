@@ -787,6 +787,17 @@ code, pre {
   opacity: 1;
 }
 
+/* The link to the page you're on (Snag #7); aria-current="page" says the same to screen readers. */
+.left-nav-link--active {
+  background-color: var(--color-leftnav-active-bg);
+  color: var(--color-leftnav-active-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.left-nav-link--active svg {
+  opacity: 1;
+}
+
 /* Divider between sections */
 .left-nav-divider {
   border: none;
