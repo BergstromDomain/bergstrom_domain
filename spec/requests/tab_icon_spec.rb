@@ -26,6 +26,7 @@ RSpec.describe "Tab icon", type: :request do
   describe "Negative Path" do
     it "Links no icon that public/ doesn't serve" do
       get root_path
+      expect(icon_links).not_to be_empty
       missing = icon_links.map(&:last).reject { |href| Rails.root.join("public", href.delete_prefix("/")).file? }
       expect(missing).to be_empty
     end
@@ -45,6 +46,7 @@ RSpec.describe "Tab icon", type: :request do
   describe "Edge Cases" do
     it "Links the icon on a page that refuses Gary Guest, after the redirect to sign in" do
       get new_blog_post_path
+      expect(response).to redirect_to(new_session_path)
       follow_redirect!
       expect(icon_links).to contain_exactly(%w[image/svg+xml /icon.svg], %w[image/png /icon.png])
     end

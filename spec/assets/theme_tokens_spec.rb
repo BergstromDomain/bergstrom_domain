@@ -172,9 +172,10 @@ RSpec.describe "Theme tokens" do
 
     it "Gives the Professional theme its own heading font and button shape" do
       professional = declarations(professional_block.to_s)
-      expect(professional.keys).to include("--font-family-heading", "--radius-button")
-      expect(professional.values_at("--font-family-heading", "--radius-button"))
-        .not_to eq(root_tokens.values_at("--font-family-heading", "--radius-button"))
+      %w[--font-family-heading --radius-button].each do |token|
+        expect(professional).to have_key(token)
+        expect(professional[token]).not_to eq(root_tokens[token]), "#{token} is the same as Personal's"
+      end
     end
 
     it "Doesn't leave a colour token undefined in the Professional theme" do

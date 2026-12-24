@@ -25,9 +25,9 @@ module AppCatalog
       key = key&.to_sym
       category = category&.to_sym
       unless AppPermission.app_names.key?(key.to_s)
-        raise ArgumentError, "#{key} is not an AppPermission app name"
+        raise ArgumentError, "#{key.inspect} is not an AppPermission app name (#{brand})"
       end
-      raise ArgumentError, "unknown category #{category} for #{brand}" unless CATEGORIES.include?(category)
+      raise ArgumentError, "unknown category #{category.inspect} for #{brand}" unless CATEGORIES.include?(category)
       raise ArgumentError, "#{brand} needs a tag line" if tagline.blank?
 
       super
@@ -57,7 +57,7 @@ module AppCatalog
     def initialize(plan:, brand:, category:, tagline:)
       category = category&.to_sym
       raise ArgumentError, "an upcoming app needs a brand" if brand.blank?
-      raise ArgumentError, "unknown category #{category} for #{brand}" unless CATEGORIES.include?(category)
+      raise ArgumentError, "unknown category #{category.inspect} for #{brand}" unless CATEGORIES.include?(category)
       raise ArgumentError, "#{brand} needs a tag line" if tagline.blank?
 
       super

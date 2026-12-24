@@ -85,14 +85,21 @@ RSpec.describe "AppCatalog upcoming apps" do
       expect(orphans).to be_empty, "rename the image or its plan doc to match: #{orphans.join(', ')}"
     end
 
+    it "Names every landing image *_Landingpage_Wide.png (or the _Light variant), so a misspelt suffix isn't missed by the check above" do
+      pngs = Dir.glob(Rails.root.join("docs/design/landing-pages/*.png")).map { |path| File.basename(path) }
+      expect(pngs).not_to be_empty
+      misnamed = pngs.grep_v(/\A[A-Za-z_]+_Landingpage_Wide(_Light)?\.png\z/)
+      expect(misnamed).to be_empty, "rename to <Plan>_Landingpage_Wide.png: #{misnamed.join(', ')}"
+    end
+
     it "Refuses an upcoming app with no category, with the same error as other bad input (Snag #45)" do
       expect { AppCatalog::Upcoming.new(**valid_attributes, category: nil) }.to raise_error(ArgumentError, /category/)
     end
 
     it "Refuses a built app with no key or no category, with an ArgumentError (Snag #45)" do
       attributes = { key: :recipes, brand: "Cookbook", path_helper: :cookbook_path, category: :personal, tagline: "Cook." }
-      expect { AppCatalog::App.new(**attributes, key: nil) }.to raise_error(ArgumentError, /app name/)
-      expect { AppCatalog::App.new(**attributes, category: nil) }.to raise_error(ArgumentError, /category/)
+      expect { AppCatalog::App.new(**attributes, key: nil) }.to raise_error(ArgumentError, "nil is not an AppPermission app name (Cookbook)")
+      expect { AppCatalog::App.new(**attributes, category: nil) }.to raise_error(ArgumentError, "unknown category nil for Cookbook")
     end
 
     it "Refuses an upcoming app with an unknown category" do

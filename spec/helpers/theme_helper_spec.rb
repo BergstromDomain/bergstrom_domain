@@ -19,11 +19,16 @@ RSpec.describe ThemeHelper, type: :helper do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
-    it "Never gives a Personal app the Professional theme" do
-      AppCatalog.personal.each do |app|
-        assign(:left_nav_section, app.key)
-        expect(helper.app_theme).not_to eq("professional"), app.brand
+    it "Doesn't give Cookbook or Snag, Personal apps, the Professional theme" do
+      %i[recipes snag].each do |section|
+        assign(:left_nav_section, section)
+        expect(helper.app_theme).to eq("personal"), section.to_s
       end
+    end
+
+    it "Doesn't take a section given as a string for Dossier" do
+      assign(:left_nav_section, "dossier")
+      expect(helper.app_theme).to eq("personal")
     end
   end
 
