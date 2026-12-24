@@ -56,21 +56,8 @@ no "resolved" section here, git history already has that record.
       food_types, languages, ingredient sections/ingredients, recipe services) and no mapping for
       `guide_pages`/`guide_page`/`guide_images`/`guide_page_loader`, so `RspecMetrics::Formatter`
       skips those specs with an "unmapped" warning and they never reach Grafana.
-- [ ] **Recurring, for each new app or Info page:** update Gary's top-bar screenshots and
-      Chapter 1 (`docs/user-guide/story/01_gary_looks_around.md`). Re-take them with
-      `GUIDE_SCREENSHOTS=1 bundle exec rspec spec/features/guide_pages/story_guide_images_spec.rb -e "Gary Guest"`
-      (the Apps and Info menus, and each app's landing page and left nav), and add the new app
-      to the chapter's "Finding Your Way Around an App" section.
-- [ ] **Recurring, for each new app or feature:** update the User Guide.
-      * The story (`docs/user-guide/story/`): add it to the chapter of the first persona who can
-        use it, and check `spec/features/guide_pages/story_world_spec.rb` still holds.
-      * The app pages (`docs/user-guide/<app>/`), with screenshots from that app's
-        `spec/features/<app>/guide_images_spec.rb` (taken in the story world,
-        `spec/support/guide_story_world.rb`). A new app gets its own folder, a `GuidePage`
-        `app_section`, and its Documentation menu listing its pages.
-      * Load the folder with `bin/rails guide_pages:load[<folder>]`, and add it to the load step
-        in `BergstromDomain_Deployment_Readiness.md`. A page that's removed goes in
-        `docs/user-guide/retired.yml` (`bin/rails guide_pages:retire`).
+- [x] **Recurring:** Gary's top-bar screenshots, Chapter 1 and the User Guide for each new app or
+      feature. **Done:** now ship-block step 4d (Snags #11, #12).
 - [ ] **Future Enhancement: How should Users request to become Content Creators?** Today a
       user has to ask the system admin outside the site, and the guide says there's no button
       for it yet (Chapters 3 and 5, and Sam's page). Options: a "Request Content Creator" button
