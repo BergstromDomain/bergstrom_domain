@@ -51,7 +51,7 @@ no "resolved" section here, git history already has that record.
       (`ContactsController#index`, `app/controllers/contacts_controller.rb:9`). Reproduce with the
       n-plus-one-hunter subagent, fix the `includes`/`preload`, and add a two-record guard to
       `spec/requests/eager_loading_spec.rb`.
-- [ ] Test Results Dashboard misses Cookbook and User Guide specs:
+- [x] Test Results Dashboard misses Cookbook and User Guide specs: **Done:** Snag #10, feature/main-reference-loader.
       `RspecMetrics::AppMapper::TOPICS_BY_APP` has no `Recipes` entry (recipes, cuisines,
       food_types, languages, ingredient sections/ingredients, recipe services) and no mapping for
       `guide_pages`/`guide_page`/`guide_images`/`guide_page_loader`, so `RspecMetrics::Formatter`
@@ -80,10 +80,10 @@ no "resolved" section here, git history already has that record.
 
 ## Review findings not fixed: feature/production-seeds-safety (2026-12-17)
 
-- [ ] [5] spec/db/seeds_spec.rb (as of fa8a78f): every example stubs production, so nothing proves that development seeding still runs past the `return if Rails.env.production?` in db/seeds.rb:23 and creates the personas. Fix: one Alternative Paths example outside production that loads db/seeds.rb (image attachment stubbed) and expects a persona email; or note a manual `bin/rails db:seed` on a fresh development database. The dev credential password is 27 characters, so the new 12-character rule doesn't stop dev seeding. (pr-test-analyzer)
-- [ ] MEDIUM app/services/reference_data_loader.rb:139 (as of f4faa5a): `check_work_folder!` checks `<dir>/log.json`, but `log_for` merges the OUT file itself, so `OUT=…/log-2.json` isn't checked. Fix: check `Pathname(OUT)` with the log.json rules on a real run. (silent-failure-hunter)
-- [ ] MEDIUM app/services/reference_data_loader.rb:150 (as of f4faa5a): an approval without `block` or `database` (or with a typo) passes the check and is silently not used, so the block logs `"approval": null`. Fix: require both as Strings, or have the rake warn when a saved block has no approval. (silent-failure-hunter)
-- [ ] MEDIUM lib/tasks/reference.rake:17 (as of f4faa5a): on the error path `write` runs before `abort`; if writing OUT fails, the original message shows only as a backtrace cause. Fix: `warn "Stopped: …"` before writing, or rescue `SystemCallError` and add "log not written" to the message. (silent-failure-hunter)
+- [x] [5] spec/db/seeds_spec.rb (as of fa8a78f): every example stubs production, so nothing proves that development seeding still runs past the `return if Rails.env.production?` in db/seeds.rb:23 and creates the personas. Fix: one Alternative Paths example outside production that loads db/seeds.rb (image attachment stubbed) and expects a persona email; or note a manual `bin/rails db:seed` on a fresh development database. The dev credential password is 27 characters, so the new 12-character rule doesn't stop dev seeding. (pr-test-analyzer) **Done:** Snag #18, feature/main-reference-loader.
+- [x] MEDIUM app/services/reference_data_loader.rb:139 (as of f4faa5a): `check_work_folder!` checks `<dir>/log.json`, but `log_for` merges the OUT file itself, so `OUT=…/log-2.json` isn't checked. Fix: check `Pathname(OUT)` with the log.json rules on a real run. (silent-failure-hunter) **Done:** Snag #19, feature/main-reference-loader.
+- [x] MEDIUM app/services/reference_data_loader.rb:150 (as of f4faa5a): an approval without `block` or `database` (or with a typo) passes the check and is silently not used, so the block logs `"approval": null`. Fix: require both as Strings, or have the rake warn when a saved block has no approval. (silent-failure-hunter) **Done:** Snag #20, feature/main-reference-loader.
+- [x] MEDIUM lib/tasks/reference.rake:17 (as of f4faa5a): on the error path `write` runs before `abort`; if writing OUT fails, the original message shows only as a backtrace cause. Fix: `warn "Stopped: …"` before writing, or rescue `SystemCallError` and add "log not written" to the message. (silent-failure-hunter) **Done:** Snag #21, feature/main-reference-loader.
 - Still open from #164, in `docs/test-results/reference-load-2026-12-16.md`: F3 (cause not printed by the rake task), F9, T2–T6.
 
 ## Found by the database-changes evals (2026-12-17)

@@ -47,10 +47,83 @@ RSpec.describe "rake reference:load" do
       expect(BlogCategory.count).to eq(0)
       expect(out).not_to exist
     end
+
+    it "Keeps the reason it stopped when OUT can't be written either, and says the log wasn't written (Snag #21)" do
+      allow_any_instance_of(BlogCategory).to receive(:save).and_raise(RuntimeError, "disk full")
+      allow(ReferenceDataLoader).to receive(:write).and_raise(Errno::EACCES, out.to_s)
+
+      expect { run_task("chronicle") }
+        .to raise_error(SystemExit)
+        .and output(/Stopped: chronicle: nothing saved \(RuntimeError: disk full\).*log not written/m).to_stderr
+      expect(BlogCategory.count).to eq(0)
+    end
+
+    it "Names the blocks saved but not logged when a later block stops and OUT can't be written (Snag #21)" do
+      write("cookbook/cuisines.csv", "Name,Flag,Description\nGreek,x,y\n")
+      write("cookbook/food_types.csv", "Name,Icon,Description\nSoups,soup,Warm bowls\n")
+      write("cookbook/languages.csv", "Name,Code,Flag\nGreek,el,x\n")
+      allow_any_instance_of(Cuisine).to receive(:save).and_raise(RuntimeError, "disk full")
+      stub_const("ReferenceDataLoader::SOURCES", ReferenceDataLoader::SOURCES.select { %w[chronicle cookbook].include?(_1.block) })
+      stub_const("ReferenceDataLoader::APPS", %w[chronicle cookbook])
+      allow(ReferenceDataLoader).to receive(:write).and_raise(Errno::EACCES, out.to_s)
+
+      expect { run_task("all") }
+        .to raise_error(SystemExit)
+        .and output(/Stopped: cookbook: nothing saved.*log not written: .*saved and not logged: chronicle/m).to_stderr
+      expect(BlogCategory.count).to eq(1)
+    end
+
+    it "Says the log wasn't written and names the saved blocks when OUT fails after a successful run" do
+      allow(ReferenceDataLoader).to receive(:write).and_raise(Errno::ENOSPC, out.to_s)
+
+      expect { run_task("chronicle") }
+        .to raise_error(SystemExit).and output(/Loaded, but \(log not written: .*saved and not logged: chronicle\)/).to_stderr
+      expect(BlogCategory.count).to eq(1)
+    end
+
+    it "Names the saved blocks when a work file changes during the run and can't be read for the log" do
+      allow(ReferenceDataLoader).to receive(:write).and_raise(JSON::ParserError, "unexpected token")
+
+      expect { run_task("chronicle") }
+        .to raise_error(SystemExit).and output(/Loaded, but \(log not written: unexpected token; saved and not logged: chronicle\)/).to_stderr
+    end
+
+    it "Stops a real run before loading anything when OUT under another name can't be read (Snag #19)" do
+      write("work/log-2.json", "{ not json")
+
+      expect { run_task("chronicle", "OUT" => dir.join("work/log-2.json").to_s) }
+        .to raise_error(SystemExit).and output(/Stopped: log-2\.json: can't be read/).to_stderr
+      expect(BlogCategory.count).to eq(0)
+    end
+
+    it "Warns when a saved block has no approval for this database in approvals.json (Snag #20)" do
+      write("work/approvals.json", { "approvals" => [ { "block" => "chronicle", "databse" => ReferenceDataLoader.database, "quote" => "OK" } ] }.to_json)
+
+      expect { run_task("chronicle") }
+        .to output(/chronicle: no approval for #{ReferenceDataLoader.database} in approvals\.json.*Wrote/m).to_stdout
+      expect(JSON.parse(out.read)["blocks"]["chronicle"]["approval"]).to be_nil
+    end
   end
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Logs a block's approval without a warning when approvals.json has it for this database (Snag #20)" do
+      write("work/approvals.json", { "approvals" => [ { "block" => "chronicle", "database" => ReferenceDataLoader.database, "quote" => "OK" } ] }.to_json)
+
+      expect { run_task("chronicle") }.not_to output(/no approval/).to_stdout
+      expect(JSON.parse(out.read)["blocks"]["chronicle"]["approval"]).to eq("OK")
+    end
+
+    it "Plans a dry run over an unreadable plan.json, which it overwrites, with no approval warning (Snag #19, #20)" do
+      plan = dir.join("work/plan.json")
+      write("work/plan.json", "{ not json")
+
+      expect { run_task("chronicle", "DRY_RUN" => "1", "OUT" => plan.to_s) }
+        .to output(satisfy { _1.match?(/chronicle: create 1.*dry run: nothing saved/m) && !_1.include?("no approval") }).to_stdout
+      expect(JSON.parse(plan.read)["rows"].size).to eq(1)
+      expect(BlogCategory.count).to eq(0)
+    end
+
     it "Writes the saved block to OUT and says so when a step after its commit fails" do
       allow_any_instance_of(ReferenceDataLoader).to receive(:load_file).and_wrap_original do |original, *args|
         ActiveRecord::Base.current_transaction.after_commit { raise "after commit" }

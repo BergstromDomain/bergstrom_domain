@@ -59,6 +59,29 @@ RSpec.describe RspecMetrics::AppMapper do
       end
     end
 
+    context "Specs left unmapped before Snag #10" do
+      it "Maps Cookbook's specs, its reference data included, to Recipes" do
+        %w[spec/features/recipes/create_recipe_spec.rb spec/features/cuisines/list_cuisines_spec.rb
+           spec/models/ingredient_section_spec.rb spec/services/recipe_filter_spec.rb
+           spec/jobs/purge_deleted_recipes_job_spec.rb spec/db/cookbook_seeds_spec.rb].each do |path|
+          expect(described_class.app_for(path)).to eq("Recipes"), path
+        end
+      end
+
+      it "Maps every spec named for Dossier, Snag or Docket to that app" do
+        expect(described_class.app_for("spec/models/dossier/skill_spec.rb")).to eq("Dossier")
+        expect(described_class.app_for("spec/jobs/purge_deleted_dossier_assignments_job_spec.rb")).to eq("Dossier")
+        expect(described_class.app_for("spec/requests/snag_comments_spec.rb")).to eq("Snag")
+        expect(described_class.app_for("spec/lib/tasks/snag_rake_spec.rb")).to eq("Snag")
+        expect(described_class.app_for("spec/features/docket/landing_spec.rb")).to eq("Docket")
+      end
+
+      it "Maps the User Guide and Chronicle's import and export services" do
+        expect(described_class.app_for("spec/features/guide_pages/show_guide_page_spec.rb")).to eq("Main")
+        expect(described_class.app_for("spec/services/blog_post_zip_import_service_spec.rb")).to eq("Blog_Posts")
+      end
+    end
+
     context "settings/ file-level overrides" do
       it "Maps chronicle_settings_spec.rb to Blog_Posts, not the Main directory default" do
         expect(described_class.app_for("spec/features/settings/chronicle_settings_spec.rb")).to eq("Blog_Posts")
@@ -66,6 +89,16 @@ RSpec.describe RspecMetrics::AppMapper do
 
       it "Maps occasions_settings_spec.rb to Event_Tracker, not the Main directory default" do
         expect(described_class.app_for("spec/features/settings/occasions_settings_spec.rb")).to eq("Event_Tracker")
+      end
+    end
+
+    context "spec_type_for the directories added for Snag #10" do
+      it "Names each one" do
+        { "spec/mailers/user_mailer_spec.rb" => "Mailer", "spec/channels/application_cable/connection_spec.rb" => "Channel",
+          "spec/db/seeds_spec.rb" => "Database", "spec/config/dockerfile_spec.rb" => "Config",
+          "spec/assets/theme_tokens_spec.rb" => "Asset" }.each do |path, type|
+          expect(described_class.spec_type_for(path)).to eq(type), path
+        end
       end
     end
 
@@ -108,13 +141,28 @@ RSpec.describe RspecMetrics::AppMapper do
     end
 
     it "Raises a clear error for spec_type_for given an unrecognised spec-type directory" do
-      expect { described_class.spec_type_for("spec/mailers/some_mailer_spec.rb") }
-        .to raise_error(RspecMetrics::AppMapper::UnmappedSpecError, /mailers/)
+      expect { described_class.spec_type_for("spec/widgets/some_widget_spec.rb") }
+        .to raise_error(RspecMetrics::AppMapper::UnmappedSpecError, /widgets/)
     end
   end
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Gives every app's landing page spec in pages/ to that app, not Main" do
+      { "chronicle" => "Blog_Posts", "cookbook" => "Recipes", "docket" => "Docket", "dossier" => "Dossier",
+        "event_tracker" => "Event_Tracker", "snag" => "Snag" }.each do |page, app|
+        expect(described_class.app_for("spec/features/pages/#{page}_spec.rb")).to eq(app), page
+      end
+      expect(described_class.app_for("spec/features/pages/home_spec.rb")).to eq("Main")
+    end
+
+    it "Matches an app's word, not any name that merely starts with it" do
+      expect { described_class.app_for("spec/models/recipient_spec.rb") }.to raise_error(RspecMetrics::AppMapper::UnmappedSpecError)
+      expect { described_class.app_for("spec/models/snagging_spec.rb") }.to raise_error(RspecMetrics::AppMapper::UnmappedSpecError)
+      expect(described_class.app_for("spec/requests/snags_spec.rb")).to eq("Snag")
+      expect(described_class.app_for("spec/helpers/blog_posts_helper_spec.rb")).to eq("Blog_Posts")
+    end
+
     it "Accepts a path with a leading './' as RSpec's own file_path values have" do
       expect(described_class.app_for("./spec/models/person_spec.rb")).to eq("Event_Tracker")
     end
@@ -128,6 +176,17 @@ RSpec.describe RspecMetrics::AppMapper do
   describe "Edge Cases" do
     it "Falls back to the settings/ directory default (Main) for a file with no explicit override" do
       expect(described_class.app_for("spec/features/settings/preferences_spec.rb")).to eq("Main")
+    end
+
+    it "Maps every spec file in the repo to an app and a spec type, so none is left off the dashboard (Snag #10)" do
+      files = IO.popen([ "git", "-C", Rails.root.to_s, "ls-files", "spec/*_spec.rb" ], &:read).split("\n")
+      expect(files.size).to be > 100
+      unmapped = files.reject do |file|
+        described_class.app_for(file) && described_class.spec_type_for(file)
+      rescue RspecMetrics::AppMapper::UnmappedSpecError
+        false
+      end
+      expect(unmapped).to be_empty, "add to AppMapper: #{unmapped.first(10).join(', ')}"
     end
 
     it "Correctly derives the topic from an .html.erb_spec.rb view spec filename" do
