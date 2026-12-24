@@ -619,6 +619,21 @@ RSpec.describe "Eager loading", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "Loads Settings › Contacts, with every section and a search, without N+1 queries (Snag #9)" do
+      uno = create(:user, first_name: "Uno")
+      2.times { create(:contact, contact: uno, user: create(:user, :with_profile_image)) }    # incoming
+      2.times { create(:contact, user: uno, contact: create(:user, :with_profile_image)) }    # outgoing
+      2.times { create(:contact, user: uno, contact: create(:user, :with_profile_image), status: "confirmed") }
+      create(:contact, user: create(:user, :with_profile_image), contact: uno, status: "confirmed")
+      create_list(:user, 2, :with_profile_image, first_name: "Searchable")
+      sign_in_as(uno)
+
+      without_n_plus_one_queries { get contacts_path(q: "Searchable") }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body.scan("Searchable").size).to be >= 2
+    end
+
     it "Loads a snag's comments, with each author and the replies, without N+1 queries" do
       snag = create(:snag)
       first = create(:comment, commentable: snag, user: snag.user, body: "It happens on my phone too.")
