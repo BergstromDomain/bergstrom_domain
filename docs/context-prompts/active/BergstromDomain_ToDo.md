@@ -170,3 +170,6 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [ ] [3] `spec/features/layouts/top_nav_phone_spec.rb:58` (as of f77e788): Gary's refused System Admin case checks only the missing heading, not the missing User Management link that Adam's case checks. Fix: add `expect(menu).to have_no_link("User Management")`. (test-code-reviewer)
 - [ ] [3] `app/views/layouts/_top_nav_menu.html.erb:22` (as of f77e788): leaving out an empty Menu section (`next if links.empty?`) has no spec; every category has apps today. Fix: a view spec with AppCatalog stubbed. (pr-test-analyzer)
 - [ ] [3] Several new layout specs skip sections (no Negative Path in `top_nav_user_picture_spec.rb` and `left_nav_height_spec.rb`; no Alternative Paths/Edge Cases in `app_menu_spec.rb`). The sections there are correctly named. Fix: add cases where one exists. (pr-test-analyzer)
+
+## Review findings not fixed: feature/main-require-postmark-token (2026-12-24)
+- [ ] MEDIUM `lib/required_credentials.rb:18` (as of 3b55cf5): any non-empty `SECRET_KEY_BASE_DUMMY` (even "0") skips the check silently; today only the Dockerfile's asset build sets it. Fix: skip only on "1", or log a warning when skipping. (silent-failure-hunter)
