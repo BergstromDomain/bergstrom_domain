@@ -78,7 +78,7 @@ RSpec.describe "rake snag" do
       expect {
         run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => description_file.to_s, "PRIORITY" => "urgent" })
       }.to raise_error(SystemExit) { |exit| expect(exit.success?).to be(false) }
-        .and output(/Not reported: Priority/).to_stderr
+        .and output(/Not reported: Priority is not included in the list/).to_stderr
       expect(Snag.count).to eq(0)
     end
 
@@ -105,7 +105,7 @@ RSpec.describe "rake snag" do
     it "Takes the Priority from PRIORITY, for a review finding rated high" do
       expect {
         run_task("snag:report", "Missing token check", "core", env: { "DESCRIPTION_FILE" => description_file.to_s, "PRIORITY" => "high" })
-      }.to output(/reported/).to_stdout
+      }.to output(%r{\ASnag #\d+ reported: /snag/snags/\d+\n\z}).to_stdout
       expect(Snag.last.priority).to eq("high")
     end
 
@@ -143,8 +143,15 @@ RSpec.describe "rake snag" do
     it "Uses Medium when PRIORITY is set but empty" do
       expect {
         run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => description_file.to_s, "PRIORITY" => "" })
-      }.to output(/reported/).to_stdout
+      }.to output(%r{\ASnag #\d+ reported: /snag/snags/\d+\n\z}).to_stdout
       expect(Snag.last.priority).to eq("medium")
+    end
+
+    it "Takes PRIORITY in any case and with stray spaces, as typed by hand" do
+      expect {
+        run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => description_file.to_s, "PRIORITY" => " High " })
+      }.to output(%r{\ASnag #\d+ reported: /snag/snags/\d+\n\z}).to_stdout
+      expect(Snag.last.priority).to eq("high")
     end
 
     it "Says the snags were saved when OUT can't be written" do

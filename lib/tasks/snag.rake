@@ -12,7 +12,7 @@ namespace :snag do
 
     snag = SnagReportService.call(summary: args[:summary], app: args[:app], kind: args[:kind].presence || "bug",
                                   description: File.read(file), reporter_email: ENV["REPORTER_EMAIL"],
-                                  priority: ENV["PRIORITY"].presence || "medium")
+                                  priority: ENV["PRIORITY"].to_s.strip.downcase.presence || "medium")
     puts "Snag ##{snag.id} reported: #{Rails.application.routes.url_helpers.snag_snag_path(snag)}"
   rescue SnagReportService::Error => e
     abort "Not reported: #{e.message}"
