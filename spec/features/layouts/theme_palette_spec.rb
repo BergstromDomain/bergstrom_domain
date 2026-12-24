@@ -36,12 +36,15 @@ RSpec.describe "Theme palette in the browser", type: :feature, js: true do
       expect(page).to have_css("body[data-theme='professional']")
       dossier = body_background
 
-      # Through the Personal Apps menu, so Turbo swaps the body without a full page load.
+      # Through the Personal Apps menu, so Turbo swaps the body without a full page load: a marker on
+      # window survives a Turbo visit, not a full load.
+      page.execute_script("window.__noFullLoad = true")
       page.execute_script(%(document.querySelector("[data-testid='top-nav-personal-apps-menu'] a[href='#{cookbook_path}']").click()))
       expect(page).to have_current_path(cookbook_path)
       expect(page).to have_css("body[data-theme='personal']")
       expect(body_background).not_to eq(dossier)
       expect(luminance(body_background)).to be > luminance(dossier)
+      expect(page.evaluate_script("window.__noFullLoad")).to be(true)
     end
   end
 

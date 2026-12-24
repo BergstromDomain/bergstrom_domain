@@ -86,7 +86,7 @@ RSpec.describe "AppCatalog upcoming apps" do
     end
 
     it "Names every landing image *_Landingpage_Wide.png (or the _Light variant), so a misspelt suffix isn't missed by the check above" do
-      pngs = Dir.glob(Rails.root.join("docs/design/landing-pages/*.png")).map { |path| File.basename(path) }
+      pngs = Dir.glob(Rails.root.join("docs/design/landing-pages/*")).map { |path| File.basename(path) }.reject { |name| name.end_with?(".md") }
       expect(pngs).not_to be_empty
       misnamed = pngs.grep_v(/\A[A-Za-z_]+_Landingpage_Wide(_Light)?\.png\z/)
       expect(misnamed).to be_empty, "rename to <Plan>_Landingpage_Wide.png: #{misnamed.join(', ')}"

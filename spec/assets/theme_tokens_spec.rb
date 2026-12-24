@@ -174,6 +174,7 @@ RSpec.describe "Theme tokens" do
       professional = declarations(professional_block.to_s)
       %w[--font-family-heading --radius-button].each do |token|
         expect(professional).to have_key(token)
+        expect(root_tokens).to have_key(token)
         expect(professional[token]).not_to eq(root_tokens[token]), "#{token} is the same as Personal's"
       end
     end
