@@ -68,9 +68,40 @@ RSpec.describe "People Mutes", type: :request do
       it "Refuses to mute Charlie's Contacts person when Uno isn't his contact" do
         expect { post mute_person_path(private_contact) }.not_to change(PersonMute, :count)
 
+        expect(response).to redirect_to(people_path)
         expect(flash[:alert]).to eq("You do not have permission to view that person.")
         expect(flash.to_h.values.join).not_to include("Kontakt")
       end
+
+      it "Refuses to unmute Charlie's Contacts person when Uno isn't his contact, leaving the mute" do
+        create(:person_mute, user: uno, person: private_contact)
+
+        expect { delete unmute_person_path(private_contact) }.not_to change(PersonMute, :count)
+
+        expect(response).to redirect_to(people_path)
+        expect(flash.to_h.values.join).not_to include("Kontakt")
+      end
+
+      it "Refuses to mute Charlie's Contacts person while Uno's contact request is still pending" do
+        create(:contact, user: charlie, contact: uno, status: "pending")
+
+        expect { post mute_person_path(private_contact) }.not_to change(PersonMute, :count)
+
+        expect(response).to redirect_to(people_path)
+        expect(flash.to_h.values.join).not_to include("Kontakt")
+      end
+    end
+
+    it "Refuses Chris Content Creator muting Charlie's Restricted person: the role gives no extra read access" do
+      chris = create(:user, :content_creator)
+      secret = create(:person, :restricted, user: create(:user, :content_creator), first_name: "Hemlig", last_name: "Persson")
+      sign_in_as(chris)
+
+      expect { post mute_person_path(secret) }.not_to change(PersonMute, :count)
+
+      expect(response).to redirect_to(people_path)
+      expect(flash[:alert]).to eq("You do not have permission to view that person.")
+      expect(flash.to_h.values.join).not_to include("Hemlig")
     end
   end
 

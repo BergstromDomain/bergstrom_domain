@@ -68,9 +68,40 @@ RSpec.describe "Events Mutes", type: :request do
       it "Refuses to mute Charlie's Contacts event when Uno isn't his contact" do
         expect { post mute_event_path(private_event) }.not_to change(EventMute, :count)
 
+        expect(response).to redirect_to(events_path)
         expect(flash[:alert]).to eq("You do not have permission to view that event.")
         expect(flash.to_h.values.join).not_to include("Kontaktkalas")
       end
+
+      it "Refuses to unmute Charlie's Contacts event when Uno isn't his contact, leaving the mute" do
+        create(:event_mute, user: uno, event: private_event)
+
+        expect { delete unmute_event_path(private_event) }.not_to change(EventMute, :count)
+
+        expect(response).to redirect_to(events_path)
+        expect(flash.to_h.values.join).not_to include("Kontaktkalas")
+      end
+
+      it "Refuses to mute Charlie's Contacts event while Uno's contact request is still pending" do
+        create(:contact, user: charlie, contact: uno, status: "pending")
+
+        expect { post mute_event_path(private_event) }.not_to change(EventMute, :count)
+
+        expect(response).to redirect_to(events_path)
+        expect(flash.to_h.values.join).not_to include("Kontaktkalas")
+      end
+    end
+
+    it "Refuses Chris Content Creator muting Charlie's Restricted event: the role gives no extra read access" do
+      chris = create(:user, :content_creator)
+      secret = create(:event, :restricted, user: create(:user, :content_creator), title: "Hemligt Kalas")
+      sign_in_as(chris)
+
+      expect { post mute_event_path(secret) }.not_to change(EventMute, :count)
+
+      expect(response).to redirect_to(events_path)
+      expect(flash[:alert]).to eq("You do not have permission to view that event.")
+      expect(flash.to_h.values.join).not_to include("Hemligt")
     end
   end
 
@@ -95,6 +126,8 @@ RSpec.describe "Events Mutes", type: :request do
         sign_in_as(uno)
 
         expect { post mute_event_path(contact_event) }.to change { EventMute.where(user: uno, event: contact_event).count }.by(1)
+        expect(response).to redirect_to(events_path)
+        expect(flash[:notice]).to eq("Kontaktkalas muted.")
       end
 
       it "Lets Adam Admin mute and unmute Charlie's Restricted event" do
