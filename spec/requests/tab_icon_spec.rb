@@ -2,10 +2,10 @@
 require "rails_helper"
 
 # The browser tab icon: every page links public/icon.svg (the Mountain Stream
-# logo) with a 512x512 PNG fallback for browsers without SVG icons.
+# logo) with a 512x512 PNG fallback for browsers without SVG icons. The files
+# themselves are checked in spec/assets/tab_icon_files_spec.rb.
 RSpec.describe "Tab icon", type: :request do
   let(:uno)       { create(:user) }
-  let(:logo_path) { Rails.root.join("app/assets/images/logo/mountain-stream.svg") }
 
   def icon_links
     Nokogiri::HTML(response.body).css("head link[rel='icon']").map { |l| [ l["type"], l["href"] ] }
@@ -24,8 +24,11 @@ RSpec.describe "Tab icon", type: :request do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
-    it "No longer serves the placeholder red circle" do
-      expect(Rails.root.join("public/icon.svg").read).not_to include("<circle")
+    it "Links no icon that public/ doesn't serve" do
+      get root_path
+      expect(icon_links).not_to be_empty
+      missing = icon_links.map(&:last).reject { |href| Rails.root.join("public", href.delete_prefix("/")).file? }
+      expect(missing).to be_empty
     end
   end
 
@@ -41,14 +44,11 @@ RSpec.describe "Tab icon", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Serves the logo itself as the SVG tab icon" do
-      expect(Rails.root.join("public/icon.svg").read).to eq(logo_path.read)
-    end
-
-    it "Has a 512x512 PNG fallback" do
-      png = Rails.root.join("public/icon.png").binread
-      expect(png[0, 8]).to eq("\x89PNG\r\n\x1A\n".b)
-      expect(png[16, 8].unpack("N2")).to eq([ 512, 512 ])
+    it "Links the icon on a page that refuses Gary Guest, after the redirect to sign in" do
+      get new_blog_post_path
+      expect(response).to redirect_to(new_session_path)
+      follow_redirect!
+      expect(icon_links).to contain_exactly(%w[image/svg+xml /icon.svg], %w[image/png /icon.png])
     end
   end
 end

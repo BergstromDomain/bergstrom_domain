@@ -6,7 +6,23 @@ require "rails_helper"
 # Tag line, its landing image docs/design/landing-pages/<Plan>_Landingpage_Wide.png exists, and it isn't
 # built yet (not in AppCatalog::APPS). The list lives in code; the rule examples below read the docs and
 # fail when the two disagree, so adding an image or building an app prompts a one-line change.
+# Only plan docs in future/ and active/ count: a doc in archive/ (or anywhere else) is ignored, so a
+# planned app whose doc is moved there drops out of the rule (built apps' docs live in archive/).
 RSpec.describe "AppCatalog upcoming apps" do
+  # Landing images whose name matches neither a plan doc in future/ or active/ nor a built app's brand.
+  # Names must match exactly (case too): Coming Soon looks the image up by the plan doc's name.
+  def orphan_images(image_names, plan_names, built_brands)
+    image_names - plan_names - built_brands
+  end
+
+  def plan_names
+    Dir.glob(Rails.root.join("docs/context-prompts/{future,active}/*_App.md")).map { |path| File.basename(path, "_App.md") }
+  end
+
+  def image_names
+    Dir.glob(Rails.root.join("docs/design/landing-pages/*_Landingpage_Wide.png")).map { |path| File.basename(path, "_Landingpage_Wide.png") }
+  end
+
   def planned_apps_meeting_the_rule
     built = AppCatalog.all.map(&:brand)
 
@@ -63,6 +79,29 @@ RSpec.describe "AppCatalog upcoming apps" do
       expect(AppCatalog.upcoming.map(&:brand) & AppCatalog.all.map(&:brand)).to be_empty
     end
 
+    it "Has a plan doc or a built app for every landing image, so a misnamed image can't drop an app from Coming Soon (Snag #43)" do
+      expect(image_names).not_to be_empty
+      orphans = orphan_images(image_names, plan_names, AppCatalog.all.map(&:brand))
+      expect(orphans).to be_empty, "rename the image or its plan doc to match: #{orphans.join(', ')}"
+    end
+
+    it "Names every landing image *_Landingpage_Wide.png (or the _Light variant), so a misspelt suffix isn't missed by the check above" do
+      pngs = Dir.glob(Rails.root.join("docs/design/landing-pages/*")).map { |path| File.basename(path) }.reject { |name| name.end_with?(".md") }
+      expect(pngs).not_to be_empty
+      misnamed = pngs.grep_v(/\A[A-Za-z_]+_Landingpage_Wide(_Light)?\.png\z/)
+      expect(misnamed).to be_empty, "rename to <Plan>_Landingpage_Wide.png: #{misnamed.join(', ')}"
+    end
+
+    it "Refuses an upcoming app with no category, with the same error as other bad input (Snag #45)" do
+      expect { AppCatalog::Upcoming.new(**valid_attributes, category: nil) }.to raise_error(ArgumentError, /category/)
+    end
+
+    it "Refuses a built app with no key or no category, with an ArgumentError (Snag #45)" do
+      attributes = { key: :recipes, brand: "Cookbook", path_helper: :cookbook_path, category: :personal, tagline: "Cook." }
+      expect { AppCatalog::App.new(**attributes, key: nil) }.to raise_error(ArgumentError, "nil is not an AppPermission app name (Cookbook)")
+      expect { AppCatalog::App.new(**attributes, category: nil) }.to raise_error(ArgumentError, "unknown category nil for Cookbook")
+    end
+
     it "Refuses an upcoming app with an unknown category" do
       expect { AppCatalog::Upcoming.new(**valid_attributes, category: :hobby) }
         .to raise_error(ArgumentError, /hobby/)
@@ -102,6 +141,11 @@ RSpec.describe "AppCatalog upcoming apps" do
     it "Has unique plans and brands" do
       expect(AppCatalog.upcoming.map(&:plan)).to eq(AppCatalog.upcoming.map(&:plan).uniq)
       expect(AppCatalog.upcoming.map(&:brand)).to eq(AppCatalog.upcoming.map(&:brand).uniq)
+    end
+
+    it "Counts an image whose name differs from its plan doc only in case as an orphan" do
+      expect(orphan_images(%w[AI-Assisted_Testing Gallery Chronicle], %w[AI_Assisted_Testing Gallery], %w[Chronicle]))
+        .to eq(%w[AI-Assisted_Testing])
     end
 
     it "Splits the upcoming apps between the two categories with none left over" do

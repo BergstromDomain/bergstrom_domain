@@ -19,13 +19,13 @@ RSpec.describe AppCatalog do
 
     it "Gives every app a one-sentence tag line" do
       described_class.all.each do |app|
-        expect(app.tagline).to match(/\A[A-Z].*\.\z/), "#{app.brand}: #{app.tagline.inspect}"
+        expect(app.tagline).to match(/\A[A-Z][^.]*\.\z/), "#{app.brand}: #{app.tagline.inspect}"
       end
     end
 
-    it "Builds an app from valid attributes" do
-      app = AppCatalog::App.new(**valid_attributes)
-      expect(app).to have_attributes(brand: "Cookbook", category: :personal)
+    it "Builds an app from strings as well as symbols, keeping key and category as symbols" do
+      app = AppCatalog::App.new(**valid_attributes, key: "recipes", category: "personal")
+      expect(app).to have_attributes(key: :recipes, brand: "Cookbook", category: :personal)
     end
   end
 

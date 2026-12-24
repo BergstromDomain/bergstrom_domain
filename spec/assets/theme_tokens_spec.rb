@@ -35,13 +35,18 @@ module ThemeTokensSpec
     %w[--color-accent --color-bg],
     %w[--color-accent --color-surface],
     %w[--color-primary-text --color-primary],
+    %w[--color-primary-text --color-primary-dark],           # primary button on hover
+    %w[--color-accent --color-surface-raised],
     %w[--color-btn-secondary-text --color-btn-secondary-bg],
+    %w[--color-btn-secondary-text --color-btn-secondary-hover],
     %w[--color-btn-danger-text --color-btn-danger-bg],
+    %w[--color-btn-danger-text --color-btn-danger-hover],
     %w[--color-danger --color-surface],
     %w[--color-leftnav-text --color-leftnav-bg],
     %w[--color-leftnav-heading --color-leftnav-bg],
     %w[--color-leftnav-active-text --color-leftnav-active-bg],
     %w[--color-nav-text --color-nav-bg],
+    %w[--color-nav-text-muted --color-nav-bg],
     %w[--color-footer-text --color-footer-bg]
   ].freeze
 end
@@ -163,6 +168,15 @@ RSpec.describe "Theme tokens" do
       defined = css.scan(/(?:^|[{;\s])(--[\w-]+)\s*:/).flatten.uniq
       undefined_vars = used - defined - set_by_javascript
       expect(undefined_vars).to be_empty, "Used but never defined: #{undefined_vars.join(', ')}"
+    end
+
+    it "Gives the Professional theme its own heading font and button shape" do
+      professional = declarations(professional_block.to_s)
+      %w[--font-family-heading --radius-button].each do |token|
+        expect(professional).to have_key(token)
+        expect(root_tokens).to have_key(token)
+        expect(professional[token]).not_to eq(root_tokens[token]), "#{token} is the same as Personal's"
+      end
     end
 
     it "Doesn't leave a colour token undefined in the Professional theme" do
