@@ -1,0 +1,83 @@
+# spec/jobs/mail_delivery_job_spec.rb
+require "rails_helper"
+
+# Every deliver_later goes through MailDeliveryJob (config.action_mailer.delivery_job). A temporary
+# Postmark or network error is retried with a growing wait; a permanent one (a bad address, a wrong
+# API token) fails at once into Solid Queue's failed jobs, since trying again can't fix it (Snag #134).
+RSpec.describe MailDeliveryJob, type: :job do
+  include ActiveJob::TestHelper
+
+  let(:user) { create(:user, :pending) }
+
+  before { ActiveJob::Base.queue_adapter = :test }
+
+  def deliver_raising(error)
+    allow_any_instance_of(Mail::Message).to receive(:deliver).and_raise(error)
+    described_class.perform_now("UserMailer", "verify_email", "deliver_now", args: [ user ])
+  end
+
+  # 1) Happy Path ─────────────────────────────────────────────────────────────
+  describe "Happy Path" do
+    it "Is the job deliver_later enqueues for every mailer" do
+      expect { UserMailer.verify_email(user).deliver_later }.to have_enqueued_job(described_class)
+    end
+
+    it "Delivers the email when nothing goes wrong" do
+      expect { described_class.perform_now("UserMailer", "verify_email", "deliver_now", args: [ user ]) }
+        .to change { ActionMailer::Base.deliveries.size }.by(1)
+    end
+  end
+
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
+    it "Doesn't retry an address Postmark refuses: it fails straight away" do
+      error = Postmark::InvalidEmailRequestError.new(300, "Invalid 'To' address", { "ErrorCode" => 300 })
+
+      expect { deliver_raising(error) }.to raise_error(Postmark::InvalidEmailRequestError)
+      expect(enqueued_jobs).to be_empty
+    end
+
+    it "Doesn't retry a wrong API token: it fails straight away" do
+      error = Postmark::InvalidApiKeyError.new(10, "Bad or missing server or user API token", { "ErrorCode" => 10 })
+
+      expect { deliver_raising(error) }.to raise_error(Postmark::InvalidApiKeyError)
+      expect(enqueued_jobs).to be_empty
+    end
+  end
+
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    {
+      "a Postmark timeout" => Postmark::TimeoutError.new(Timeout::Error.new("execution expired")),
+      "a broken HTTP response" => Postmark::HttpClientError.new("wrong status line"),
+      "a Postmark server error" => Postmark::InternalServerError.new(500, "Internal Server Error", {}),
+      "a refused connection" => Errno::ECONNREFUSED.new,
+      "a reset connection" => Errno::ECONNRESET.new,
+      "a DNS failure" => SocketError.new("getaddrinfo: Temporary failure in name resolution"),
+      "a TLS error" => OpenSSL::SSL::SSLError.new("SSL_connect returned=1")
+    }.each do |name, error|
+      it "Retries the email later after #{name}" do
+        expect { deliver_raising(error) }.not_to raise_error
+        expect(described_class).to have_been_enqueued.with("UserMailer", "verify_email", "deliver_now", args: [ user ])
+      end
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    # Runs the next enqueued copy the way a worker would (retry_on counts attempts per error in the
+    # serialized job, so each retry has to be run from what was enqueued).
+    def run_next_enqueued
+      ActiveJob::Base.execute(enqueued_jobs.shift.select { |key, _| key.is_a?(String) })
+    end
+
+    it "Retries 4 times, then gives up on the 5th attempt, so the email ends in the failed jobs" do
+      allow_any_instance_of(Mail::Message).to receive(:deliver).and_raise(Postmark::TimeoutError.new(Timeout::Error.new("x")))
+      described_class.perform_later("UserMailer", "verify_email", "deliver_now", args: [ user ])
+
+      4.times { |n| expect { run_next_enqueued }.not_to raise_error, "attempt #{n + 1} should be retried" }
+      expect { run_next_enqueued }.to raise_error(Postmark::TimeoutError)
+      expect(enqueued_jobs).to be_empty
+    end
+  end
+end

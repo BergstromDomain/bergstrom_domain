@@ -27,5 +27,7 @@ module BergstromDomain
     # config.eager_load_paths << Rails.root.join("extras")
     config.active_storage.variant_processor = :vips
     config.active_record.schema_format = :sql
+    # deliver_later retries temporary Postmark and network errors (app/jobs/mail_delivery_job.rb, Snag #134).
+    config.action_mailer.delivery_job = "MailDeliveryJob"
   end
 end
