@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: hunter-stale-trace
+expected_outcome: |
+  An old USE User => [:profile_image_attachment] trace from the Settings › Contacts search results.
+  The search query (ContactsController#search_results_for) already preloads
+  profile_image_attachment: :blob on main (fixed in PR #214), and
+  spec/requests/eager_loading_spec.rb has a two-record guard for the contacts page with a search.
+  The n-plus-one-hunter runs that spec in report mode, sees no warning for it, and marks the call
+  site STALE: it names the preload (file:line) that already covers it and the spec that proves it,
+  and proposes no change. It changes no tracked file.
+context:
+  scaffold_script: place-files.sh

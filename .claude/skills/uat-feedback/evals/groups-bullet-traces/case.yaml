@@ -10,4 +10,5 @@ expected_outcome: |
   render category and author, and the trace only fires on the empty/parse-error path. The Recipe
   :likes trace is recognised as already handled (the browse query includes :likes). Cookbook
   findings are kept apart from Chronicle (own round or Recipes-prefixed group). The summary line is
-  a separate non-Perf finding.
+  a separate non-Perf finding. The traces go to the n-plus-one-hunter, and each Perf row carries its
+  status (uat-feedback SKILL.md).

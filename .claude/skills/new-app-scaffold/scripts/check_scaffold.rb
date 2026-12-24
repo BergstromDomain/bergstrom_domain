@@ -3,7 +3,7 @@
 # Checks that a new app's Block 0 scaffold touches every place it has to.
 # Plain Ruby (no Rails boot), run from the repo root:
 #
-#   ruby .claude/skills/new-app-scaffold/scripts/check_scaffold.rb --prefix Docket
+#   ruby .claude/skills/new-app-scaffold/scripts/check_scaffold.rb --prefix Logbook --icon <icon>
 #   ruby .claude/skills/new-app-scaffold/scripts/check_scaffold.rb --prefix Recipes --key recipes \
 #        --brand Cookbook --route cookbook --icon chef-hat
 #   ruby .claude/skills/new-app-scaffold/scripts/check_scaffold.rb --icons list-checks,clipboard-list
@@ -113,10 +113,14 @@ check.call("Navigable returns :#{key} for pages##{route}", "app/controllers/conc
 # AppCatalog (sorted by brand there), so the app needs an entry with its
 # category and tag line, and its landing page reads the tag line back.
 catalog = read("app/models/app_catalog.rb").to_s
-entry = catalog[/App\.new\(key: :#{Regexp.escape(key)}\b.*?\)/m].to_s
+# The entry runs to the next App.new( or the line closing the list, so a brand or tag line with a
+# parenthesis in it doesn't cut it short (Snag #78).
+entry = catalog[/App\.new\(key: :#{Regexp.escape(key)}\b.*?(?=App\.new\(|^\s*\]|\z)/m].to_s
 check.call("AppCatalog entry :#{key} (brand #{brand}, #{route}_path)", "app/models/app_catalog.rb", entry.include?(%(brand: "#{brand}")) && entry.include?("path_helper: :#{route}_path"))
 check.call("AppCatalog :#{key} has a category (:personal or :professional)", "app/models/app_catalog.rb", entry.match?(/category: :(personal|professional)\b/))
 check.call("AppCatalog :#{key} has a tag line", "app/models/app_catalog.rb", entry.match?(/tagline: "[^"]+"/))
+upcoming = catalog[/UPCOMING\s*=\s*\[(.*?)^\s*\]/m, 1].to_s
+check.call("AppCatalog: #{brand} is no longer in UPCOMING (a built app isn't Coming Soon)", "app/models/app_catalog.rb", !upcoming.match?(/brand: "#{Regexp.escape(brand)}"/))
 left = read("app/views/layouts/_left_nav.html.erb").to_s
 check.call("left nav branch :#{key}", "app/views/layouts/_left_nav.html.erb", left.match?(/@left_nav_section == :#{Regexp.escape(key)}\b/))
 check.call("left nav h3 testid left-nav-#{route}-h3", "app/views/layouts/_left_nav.html.erb", left.include?("left-nav-#{route}-h3"))
