@@ -105,12 +105,17 @@ class PeopleController < ApplicationController
     end
   end
 
+  # Mute and unmute name the person, so they need the same read check as show (Snag #154).
   def mute
+    return refuse_unreadable_person unless Policy.new(current_user, @person).can_read?
+
     current_user.person_mutes.find_or_create_by!(person: @person)
     redirect_to people_path, notice: "#{@person.full_name} muted."
   end
 
   def unmute
+    return refuse_unreadable_person unless Policy.new(current_user, @person).can_read?
+
     current_user.person_mutes.find_by(person: @person)&.destroy
     redirect_to people_path, notice: "#{@person.full_name} unmuted."
   end
@@ -139,6 +144,10 @@ class PeopleController < ApplicationController
   def preload_social_media_platforms
     ActiveRecord::Associations::Preloader.new(records: [ @person ],
                                               associations: { person_social_media_accounts: :social_media_platform }).call
+  end
+
+  def refuse_unreadable_person
+    redirect_to people_path, alert: "You do not have permission to view that person."
   end
 
   def set_person

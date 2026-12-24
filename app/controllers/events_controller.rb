@@ -123,17 +123,26 @@ class EventsController < ApplicationController
     redirect_to events_path
   end
 
+  # Mute and unmute name the event, so they need the same read check as show (as Snag #154 for people).
   def mute
+    return refuse_unreadable_event unless Policy.new(current_user, @event).can_read?
+
     current_user.event_mutes.find_or_create_by!(event: @event)
     redirect_to events_path, notice: "#{@event.title} muted."
   end
 
   def unmute
+    return refuse_unreadable_event unless Policy.new(current_user, @event).can_read?
+
     current_user.event_mutes.find_by(event: @event)&.destroy
     redirect_to events_path, notice: "#{@event.title} unmuted."
   end
 
   private
+
+  def refuse_unreadable_event
+    redirect_to events_path, alert: "You do not have permission to view that event."
+  end
 
   def visible_events_base
     if !authenticated?

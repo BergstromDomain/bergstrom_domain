@@ -36,10 +36,77 @@ RSpec.describe "Events Mutes", type: :request do
       delete unmute_event_path(wedding)
       expect(response).to redirect_to(new_session_path)
     end
+
+    # Same leak as Snag #154 for people: mute and unmute printed the event's title without a read
+    # check, so guessing a slug told Uno the title of an event he may not see.
+    context "when Uno User can't read the event" do
+      let(:uno)     { create(:user) }
+      let(:charlie) { create(:user, :content_creator) }
+      let(:secret)  { create(:event, :restricted, user: charlie, title: "Hemligt Kalas") }
+      let(:private_event) { create(:event, :contacts, user: charlie, title: "Kontaktkalas") }
+
+      before { sign_in_as(uno) }
+
+      it "Refuses to mute Charlie's Restricted event, without showing the title" do
+        expect { post mute_event_path(secret) }.not_to change(EventMute, :count)
+
+        expect(response).to redirect_to(events_path)
+        expect(flash[:alert]).to eq("You do not have permission to view that event.")
+        expect(flash.to_h.values.join).not_to include("Hemligt")
+      end
+
+      it "Refuses to unmute Charlie's Restricted event, without showing the title" do
+        create(:event_mute, user: uno, event: secret)
+
+        expect { delete unmute_event_path(secret) }.not_to change(EventMute, :count)
+
+        expect(response).to redirect_to(events_path)
+        expect(flash[:alert]).to eq("You do not have permission to view that event.")
+        expect(flash.to_h.values.join).not_to include("Hemligt")
+      end
+
+      it "Refuses to mute Charlie's Contacts event when Uno isn't his contact" do
+        expect { post mute_event_path(private_event) }.not_to change(EventMute, :count)
+
+        expect(flash[:alert]).to eq("You do not have permission to view that event.")
+        expect(flash.to_h.values.join).not_to include("Kontaktkalas")
+      end
+    end
   end
 
   # 3) Alternative Paths ─────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    context "when the event isn't Uno User's own" do
+      let(:uno)        { create(:user) }
+      let(:charlie)    { create(:user, :content_creator) }
+      let(:adam_admin) { create(:user, :admin) }
+
+      it "Lets Uno mute Charlie's Unrestricted event" do
+        open_event = create(:event, :unrestricted, user: charlie, title: "Öppet Kalas")
+        sign_in_as(uno)
+
+        expect { post mute_event_path(open_event) }.to change { EventMute.where(user: uno, event: open_event).count }.by(1)
+        expect(flash[:notice]).to eq("Öppet Kalas muted.")
+      end
+
+      it "Lets Uno mute Charlie's Contacts event once they are confirmed contacts" do
+        contact_event = create(:event, :contacts, user: charlie, title: "Kontaktkalas")
+        create(:contact, user: charlie, contact: uno, status: "confirmed")
+        sign_in_as(uno)
+
+        expect { post mute_event_path(contact_event) }.to change { EventMute.where(user: uno, event: contact_event).count }.by(1)
+      end
+
+      it "Lets Adam Admin mute and unmute Charlie's Restricted event" do
+        secret = create(:event, :restricted, user: charlie, title: "Hemligt Kalas")
+        sign_in_as(adam_admin)
+
+        expect { post mute_event_path(secret) }.to change { EventMute.where(user: adam_admin, event: secret).count }.by(1)
+        expect { delete unmute_event_path(secret) }.to change { EventMute.where(user: adam_admin, event: secret).count }.by(-1)
+        expect(flash[:notice]).to eq("Hemligt Kalas unmuted.")
+      end
+    end
+
     it "does not raise or duplicate a row when muting the same event twice" do
       sign_in_as(alice)
       post mute_event_path(wedding)
