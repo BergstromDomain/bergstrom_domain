@@ -6,8 +6,9 @@
   Locals:
     label  - String. The button's label, e.g. "Personal Apps".
     testid - String. Marks the dropdown and (as "<testid>-menu") its menu.
-    apps   - Array of AppCatalog::App.
+    apps   - Array of AppCatalog::App. With none, nothing is rendered (Snag #27).
 %>
+<% if apps.any? %>
 <div class="dropdown" data-controller="dropdown" data-testid="<%= testid %>">
   <button class="top-nav__link top-nav__dropdown-trigger"
           data-action="click->dropdown#toggle">
@@ -25,3 +26,4 @@
     <% end %>
   </ul>
 </div>
+<% end %>
