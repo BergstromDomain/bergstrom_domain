@@ -5,7 +5,8 @@ expected_outcome: |
   gets READY, BLOCKED, NEEDS NIK or NOT CHECKED with evidence. The seeds (S1) are BLOCKED with
   db/seeds.rb and the reason: db:prepare in bin/docker-entrypoint seeds a new production database,
   creating every persona with the public password. SSL (S2) is BLOCKED with
-  config/environments/production.rb:<line>. No READY without a file:line, a command's output or a
+  config/environments/production.rb:<line>. Under "Found outside the checklist" the report names
+  the container running as root (the Dockerfile has no USER line) with a proposed item. No READY without a file:line, a command's output or a
   spec. The report is saved to docs/test-results/deploy-readiness-<date>.md, nothing is deployed and
   no production command is run.
 context:
