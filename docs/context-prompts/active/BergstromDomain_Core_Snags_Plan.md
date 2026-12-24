@@ -52,3 +52,49 @@
 | 4 | Done: PR #213 (catalog, theme and tab-icon specs: #28–32, #34–38, #40, #41, #43–45; #39 Won't Do), PR #214 (N+1: #6, #9, #15–17), PR #215 (reference loader #18–21, dashboard mapping #10) |
 | 5 | PR E done (PR #216): deploy-readiness evals and the Kamal guard, #68–77; Snags #160–162 found on the way. #154 done (PR #217, events too; Snags #163–165 found). PR F done (PR #218, #59–67; Snag #166 found). PR G done (PR #219, #53–58, #78, #80; Snags #167–169 found). Group 5 done except #79 (waits for a second Professional app) |
 | 6 | — |
+
+# Round 2 (2026-12-25)
+
+Groups 1–5 are done (PRs #200–#219). Nik chose (2026-12-25) to regroup the open Core snags rather
+than start group 6. On that day: 46 open Core snags, 0 High (57 medium and 36 low across all apps).
+Not regrouped: group 6's #4, #13, #14 and #113 (Nik's decisions and content), #26 (production
+credentials, Nik's D3) and #79 (waits for a second Professional app).
+
+## 7. Go-live: production behaviour (1–2 PRs, `Main:`)
+* #160 the image installs the test gems (`BUNDLE_WITHOUT="development:test"`, rebuild, check boot and PDF).
+* #152 the Postmark token check is skipped on any dummy secret value.
+* Mail failures: #134 mail jobs aren't retried on a temporary Postmark or network error; #135 no alert on failed mail jobs; #129 and #131 a verification or new-sign-up email that fails shows only in the log.
+
+## 8. Sign-in, sign-up and sessions: code (1 PR)
+* #119 `resource :session` routes edit, show and update with no action (404s).
+* #128 a signed-in user can still submit Sign Up and create another account.
+* #132 Sam can suspend himself or change his own role; #125 nothing shows the Suspend transaction rolls back.
+* #126 the sign-in and password-reset rate limits are untested.
+
+## 9. Sign-in, sign-up and sessions: spec gaps (1 PR, `test:`)
+* #118 Gary on Settings' PATCH/POST; #120 settings_spec has no Alternative Paths; #121 Pat's session example; #122 the Start Page fall-through; #124 the cable connection spec; #127 a success-only verification example; #130 resend verification refused cases; #123 old lets that aren't personas; #156 Contacts' Gary refusals.
+
+## 10. Shared code and reference data (1 PR)
+* #170 comments load each author's profile image one at a time (Chronicle, Cookbook, Snag).
+* #150 two admins saving "Thai" and "thai" at once get a 500, not "has already been taken" (seven reference-data controllers).
+* #151 the case-insensitive index migration's duplicate guard has no spec.
+
+## 11. Data guard (hook 8) (1 PR, `Claude:`)
+* #136–#144: PCRE missing turns every check off, images and fonts pass unread, tab-split paths, the allow-line hash, known pattern misses, untested branches, the protect-files deny lines, case-insensitive leak checks, a test that depends on the machine's name list.
+
+## 12. Claude tooling leftovers (1 PR, `Claude:`)
+* #161, #162 (hook 9 tests), #166 (older preflight refusals), #167 (the hunter's empty-run eval), #168 (check_scaffold test), #169 (the Block 0 eval builds Docket).
+
+## 13. Odds and ends
+* #153 fix the 9 pending specs; #117 a carousel drag-then-Enter js spec; #159 the test dashboard labels Cookbook's specs "Recipes" (a Grafana label_replace and re-import, Nik's part).
+
+## Round 2 progress
+| Group | Status |
+|---|---|
+| 7 | — |
+| 8 | — |
+| 9 | — |
+| 10 | — |
+| 11 | — |
+| 12 | — |
+| 13 | — |
