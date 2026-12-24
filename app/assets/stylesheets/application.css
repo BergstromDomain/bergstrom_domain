@@ -4430,3 +4430,44 @@ textarea.form-control {
   object-fit: cover;
   display: block;
 }
+
+/* The top bar on a phone (Snag #114): one Menu button instead of the separate menus, so the bar fits a
+   390px screen. .top-nav__menus keeps the separate menus spaced as before on wider screens. */
+.top-nav__menus {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.top-nav-menu {
+  display: none;
+}
+
+.top-nav-menu__list {
+  max-width: calc(100vw - 2 * var(--space-md));
+  max-height: calc(100dvh - var(--top-nav-height) - var(--space-md));
+  overflow-y: auto;
+}
+
+.top-nav-menu__heading {
+  padding: var(--space-sm) var(--space-md) var(--space-2xs);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 40rem) {
+  .top-nav {
+    padding: 0 var(--space-md);
+  }
+
+  .top-nav__menus {
+    display: none;
+  }
+
+  .top-nav-menu {
+    display: block;
+  }
+}
