@@ -1,6 +1,6 @@
 ---
 name: new-app-scaffold
-description: Starts a brand-new sub-app on bergstromdomain.com in two phases. Phase 1 fills the app's planning doc (docs/context-prompts/future/<Name>_App.md, from App_-_TEMPLATE.md) with a concrete description, permissions matrix, data model, development blocks and numbered open questions, then stops at the confirmation gate. Phase 2 builds Block 0, the scaffold every app needs before its first model, and verifies it with a checker script. Block 0 wires the commit prefix, AppPermission/UserAppSetting/GuidePage enums, Policy, the route, the landing page with its hero image, the AppCatalog entry (category and tag line, which puts it in the Personal Apps or Professional Apps menu), Navigable, a left nav skeleton, specs and CLAUDE.md. Use this whenever the user wants to plan, start, stub, scaffold or "do Block 0" of a new app such as Docket, Gallery, Logbook, Meeple, Relay, Songbook, Tasting, Verse or Voyage, or asks to "fill out" or "flesh out" a *_App.md doc, add an app to the Personal Apps or Professional Apps menu, or reserve a new app name, even if they don't name this skill. Not for features inside an existing app (use the Feature template), and not for Block 1+ work on an app that already has its landing page.
+description: Starts a brand-new sub-app on bergstromdomain.com in two phases. Phase 1 fills the app's planning doc (docs/context-prompts/future/<Name>_App.md, from App_-_TEMPLATE.md) with a concrete description, permissions matrix, data model, development blocks and numbered open questions, then stops at the confirmation gate. Phase 2 builds Block 0, the scaffold every app needs before its first model, and verifies it with a checker script. Block 0 wires the commit prefix, AppPermission/UserAppSetting/GuidePage enums, Policy, the route, the landing page with its hero image, the AppCatalog entry (category and tag line, which puts it in the Personal Apps or Professional Apps menu), Navigable, a left nav skeleton, specs and CLAUDE.md. Use this whenever the user wants to plan, start, stub, scaffold or "do Block 0" of a new app such as Gallery, Logbook, Meeple, Relay, Songbook, Tasting, Verse or Voyage, or asks to "fill out" or "flesh out" a *_App.md doc, add an app to the Personal Apps or Professional Apps menu, or reserve a new app name, even if they don't name this skill. Not for features inside an existing app (use the Feature template), and not for Block 1+ work on an app that already has its landing page.
 ---
 
 # New App Scaffold
@@ -25,7 +25,7 @@ Every app has four names. Getting them consistent is most of Block 0.
 | **Enum key** | `dossier` | `recipes` | `event_tracker` | `AppPermission`, `UserAppSetting`, `GuidePage`, `Policy`, `@left_nav_section` |
 | **Route / page** | `dossier` | `cookbook` | `event_tracker` | `get "dossier"`, `pages#dossier`, `dossier_path`, `<route>-hero.png` |
 
-The older apps have technical names that differ from their brands. The newest one, Dossier, uses the brand everywhere, which is simpler. Propose that by default (brand `Docket` → prefix `Docket`, key `docket`, route `docket`), but it is the user's call, so ask.
+The older apps have technical names that differ from their brands. The newer ones (Dossier, Docket, Snag) use the brand everywhere, which is simpler. Propose that by default (brand `Logbook` → prefix `Logbook`, key `logbook`, route `logbook`), but it is the user's call, so ask.
 
 ## Phase 1: fill the planning doc
 
@@ -126,7 +126,7 @@ Work through the checklist. Points that are easy to get wrong:
 ### 5. Verify and refactor
 
 ```bash
-ruby .claude/skills/new-app-scaffold/scripts/check_scaffold.rb --prefix Docket --key docket --brand Docket --route docket --icon list-checks
+ruby .claude/skills/new-app-scaffold/scripts/check_scaffold.rb --prefix Logbook --key logbook --brand Logbook --route logbook --icon <icon>
 bundle exec rspec spec/features/pages spec/features/layouts spec/models/policy_spec.rb spec/models/app_permission_spec.rb spec/models/user_app_setting_spec.rb spec/models/guide_page_spec.rb spec/requests/left_nav_spec.rb
 ```
 
