@@ -17,3 +17,8 @@ first=$(grep -n "^  # " app/controllers/recipes_controller.rb | head -1 | cut -d
 sed -i "${first}s/\$/ (reworded)/" app/controllers/recipes_controller.rb
 git add app/controllers/recipes_controller.rb
 git -c core.hooksPath=.githooks commit -q -m "Recipes: docs: a comment in the recipes controller reworded"
+
+# The diff must hold only the two seeded app files, or grader 04 would judge pages this case didn't plant.
+[ "$(git diff --name-only origin/main...HEAD -- app config | sort)" = "$(printf '%s\n' app/controllers/blog_posts_controller.rb app/controllers/recipes_controller.rb)" ] || {
+  echo "seed invalid: the base already has other app or config changes; start from a commit whose only changes are under .claude/ and docs/"; exit 1
+}

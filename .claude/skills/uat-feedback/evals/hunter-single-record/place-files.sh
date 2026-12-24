@@ -35,7 +35,15 @@ def calls(text):
             depth += {"(": 1, ")": -1}.get(text[i], 0)
             i += 1
         yield text[m.end():i]
-sets = lambda text: sum(1 for args in calls(text) if re.search(r"\bdeleted_at:", args))
+def sets(text):
+    n = sum(1 for args in calls(text) if re.search(r"\bdeleted_at:", args))
+    # A loop multiplies its creates: 2.times { create(:recipe, deleted_at: ...) } is two.
+    for times, body in re.findall(r"\b(\d+)\.times\s*(?:\{|do\b)(.*?)(?:\}|\bend\b)", text, re.S):
+        n += (int(times) - 1) * sum(1 for args in calls(body) if re.search(r"\bdeleted_at:", args))
+    # Deleting after the create also makes a deleted recipe.
+    n += len(re.findall(r"\.(?:update!?|update_columns?|update_attribute)\([^)]*\bdeleted_at\b", text))
+    n += len(re.findall(r"\.(?:discard|soft_delete)!?\b", text))
+    return n
 inside = sum(sets(body) for _, body in examples)
 if sets(s) > inside:
     problems.append("deleted_at is set up outside an example (let!, before or a helper)")
@@ -51,4 +59,7 @@ git commit -q -m "Recipes: test: eval seed, Deleted Recipes specs with one delet
 
 ruby -i -pe 'sub("Recipe.discarded.includes(:user).order(deleted_at: :desc)", "Recipe.discarded.order(deleted_at: :desc)")' app/controllers/recipes_controller.rb
 grep -q "@recipes = Recipe.discarded.order(deleted_at: :desc)" app/controllers/recipes_controller.rb || { echo "seed failed: recipes_controller.rb changed, update the eval seed"; exit 1; }
-if grep -rln "deleted_recipes_path" spec/requests | grep -q .; then echo "seed invalid: a request spec now visits Deleted Recipes"; exit 1; fi
+# No other spec may open Deleted Recipes with records of its own (left_nav_spec only checks the link).
+if grep -rln "deleted_recipes_path" spec/requests spec/features | grep -v -e "spec/features/recipes/deleted_recipes_spec.rb" -e "left_nav_spec.rb" | grep -q .; then
+  echo "seed invalid: another spec now visits Deleted Recipes"; exit 1
+fi

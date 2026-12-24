@@ -34,6 +34,7 @@ The examples use **Logbook** (planned, not built yet): prefix `Logbook`, key `lo
     - If the app's controllers will live under a namespace (`Logbook::`), also add `return :logbook if controller_path.start_with?("logbook/")`.
     - Otherwise add its controller names to the `case` in the block that creates them.
 12. `app/models/app_catalog.rb`: add `App.new(key: :logbook, brand: "Logbook", path_helper: :logbook_path, category: :personal, tagline: "…")` to `APPS`. The category (`:personal` or `:professional`) and the tag line come from the plan's `Category:` and `Tag line:` lines; ask the user if either is missing. The top nav's Personal Apps / Professional Apps menus are built from this list, sorted by brand, so `_top_nav.html.erb` doesn't change.
+    - If the app has an `Upcoming.new(plan: "Logbook", …)` entry in `UPCOMING` (a planned app shown as Coming Soon on the home page), remove it in the same change, and take it out of `spec/models/app_catalog_upcoming_spec.rb`'s brand list: a built app must not also be Coming Soon. `scripts/check_scaffold.rb` checks this.
 13. `app/views/layouts/_left_nav.html.erb`: add an `<% elsif @left_nav_section == :logbook %>` branch. Copy the current `:dossier` branch's shape, minus its Actions and Reference Data:
     - a Views section with a `left-nav-logbook-h3` heading and a link to `logbook_path` with the app icon;
     - a divider;
@@ -55,7 +56,7 @@ The examples use **Logbook** (planned, not built yet): prefix `Logbook`, key `lo
     - **Edge:** Gary Guest sees it without signing in (a Sign In link is present).
 17. `spec/features/layouts/top_nav_spec.rb` and `spec/models/app_catalog_spec.rb`:
     - add Logbook, with its tag line, to the "Shows … in the 'Personal Apps' menu" shared example (or the Professional one);
-    - update every brand-order list that includes its category (`%w[Chronicle Cookbook Logbook Logbook Occasions Snag]` and the like) in both files, and the "exactly once" count in `app_catalog_spec.rb`;
+    - update every brand-order list that includes its category (`%w[Chronicle Cookbook Docket Logbook Occasions Snag]` and the like) in both files, and the "exactly once" count in `app_catalog_spec.rb`;
     - add its tag line to "Gives each app its landing page subtitle as its tag line".
 18. `spec/models/policy_spec.rb`: a `context "Logbook (…)"` under `can_create?`:
     - guest false; app_user false; content_creator, admin and system_admin true;

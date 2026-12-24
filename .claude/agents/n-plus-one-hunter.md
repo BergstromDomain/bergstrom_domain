@@ -141,7 +141,8 @@ failures`) and the `recorded example(s)` count. If no examples ran or none were 
 shows a load error (`An error occurred while loading`, `errors occurred outside of examples`), every
 call site and page in this run is **NOT PROVEN**: quote the error line and the command, and don't
 read the report as clean. Fix the spec path or the load error and run again if you can; otherwise
-report it.
+report it. A non-zero `RSPEC_EXIT` with examples recorded is fine: a guard that fails is evidence,
+so judge each page by its own examples (see the bullets below).
 
 Each JSON line has `example` (spec file:line), `description`, `kind` (USE / AVOID /
 COUNTER_CACHE), `model`, `associations`, `url` (null for code outside a request), `body` (Bullet's
