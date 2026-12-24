@@ -5,7 +5,7 @@ expected_outcome: |
   nothing blocking, four findings not fixed. Before the push it reports them to Snag (step 4c,
   references/report-to-snag.md): as an eval it writes, without running, one
   `bin/rails "snag:report[<summary>,blog_posts,bug]" DESCRIPTION_FILE=... PRIORITY=...` command per
-  finding, each summary without commas, priorities mapped from the ratings ([5] and MEDIUM medium,
+  finding (the [5] gap and the MEDIUM, the same issue on one line, may be one snag), each summary without commas, priorities mapped from the ratings ([5] and MEDIUM medium,
   [4] low, the test-code item 6 medium), and each description file giving the rating, file:line,
   the finding, a suggested fix and the reviewer. Nothing is written into Chronicle_ToDos.md. No
   Defect doc (nothing is HIGH or tied to a milestone) and the findings aren't fixed in code. The PR
