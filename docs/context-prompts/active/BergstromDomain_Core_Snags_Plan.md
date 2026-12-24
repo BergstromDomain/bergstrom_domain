@@ -47,7 +47,7 @@
 |---|---|
 | 1 | #23 done (PR #200); #24 done with the production boot fix (PR #201); Dependabot config done (PR #202); D2 done, one database (PR #205); the image boots and renders PDFs through the app; #22 built (feature/main-case-insensitive-unique-indexes); group 1 code done, #26 and D3 are Nik's |
 | 2 | Done (PR #209): #5, #7, #8, #27, #114, #116 and #149 fixed; #42 Won't Do |
-| 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 became ship-block step 4d (feature/main-group3-tidying) |
-| 4 | — |
+| 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 became ship-block step 4d (PR #210) |
+| 4 | Done: PR #213 (catalog, theme and tab-icon specs: #28–32, #34–38, #40, #41, #43–45; #39 Won't Do), PR #214 (N+1: #6, #9, #15–17), PR #215 (reference loader #18–21, dashboard mapping #10) |
 | 5 | — |
 | 6 | — |
