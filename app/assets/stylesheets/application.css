@@ -4420,3 +4420,13 @@ textarea.form-control {
   align-items: center;
   gap: var(--space-sm);
 }
+
+/* The signed-in user's picture on the top bar's user menu button (Snag #149), the size of the icon it
+   replaces. */
+.top-nav__avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
