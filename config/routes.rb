@@ -243,4 +243,7 @@ Rails.application.routes.draw do
       end
     end
   end
+  # Failed and pending jobs for System Admins; the System Admin check is in its base controller
+  # (config.mission_control.jobs.base_controller_class).
+  mount MissionControl::Jobs::Engine, at: "/system_admin/jobs"
 end

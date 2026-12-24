@@ -8,7 +8,7 @@
      [ "Professional Apps", AppCatalog.professional.map { |app| [ app.brand, public_send(app.path_helper) ] } ],
      [ "Info", [ [ "About", about_path ], [ "Contact", contact_path ], [ "User Guide", guide_pages_path ] ] ]
    ]
-   sections << [ "System Admin", [ [ "User Management", system_admin_users_path ] ] ] if authenticated? && current_user.system_admin? %>
+   sections << [ "System Admin", [ [ "User Management", system_admin_users_path ], [ "Background Jobs", mission_control_jobs_path ] ] ] if authenticated? && current_user.system_admin? %>
 <div class="dropdown top-nav-menu" data-controller="dropdown" data-testid="top-nav-menu">
   <button class="top-nav__link top-nav__dropdown-trigger"
           data-action="click->dropdown#toggle"

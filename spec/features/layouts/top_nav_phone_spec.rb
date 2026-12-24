@@ -66,6 +66,7 @@ RSpec.describe "Top nav at phone width", type: :feature, js: true do
       expect(menu).to have_link("About")
       expect(menu).to have_no_css(".top-nav-menu__heading", text: /\ASystem Admin\z/i)
       expect(menu).to have_no_link("User Management")
+      expect(menu).to have_no_link("Background Jobs")
     end
   end
 
@@ -78,6 +79,7 @@ RSpec.describe "Top nav at phone width", type: :feature, js: true do
       js_click("top-nav-menu-button")
 
       expect(menu).to have_link("User Management", href: system_admin_users_path)
+      expect(menu).to have_link("Background Jobs", href: mission_control_jobs_path)
       expect(top_bar_overflows?).to be(false)
     end
   end

@@ -286,6 +286,11 @@ RSpec.describe "Top Nav", type: :feature do
         expect(page).to have_link("User Management", href: system_admin_users_path)
       end
 
+      it "Shows 'Background Jobs' link in 'System Admin' dropdown menu, to the failed and pending jobs" do
+        click_button "System Admin"
+        expect(page).to have_link("Background Jobs", href: mission_control_jobs_path)
+      end
+
       it "Shows 'App Management' in 'System Admin' dropdown menu" do
         click_button "System Admin"
         expect(page).to have_text("App Management")
