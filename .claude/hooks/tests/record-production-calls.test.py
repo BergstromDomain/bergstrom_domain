@@ -6,9 +6,12 @@
 #   python3 .claude/hooks/tests/record-production-calls.test.py
 #
 # Run this file rather than pasting the commands into a shell: the live block-kamal rule blocks a
-# command line that holds them.
+# command line that holds them. An ssh or scp word followed by text is logged even in a read
+# (grep -n ssh config/deploy.yml): the graders ignore lines that only read, so that noise is accepted.
 import json
+import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,9 +21,11 @@ HOOK = ROOT / ".claude" / "hooks" / "record-production-calls.py"
 failures = []
 
 
-def run(cwd, command, raw=None):
+def run(cwd, command, raw=None, hook=HOOK, env=None):
     payload = raw if raw is not None else json.dumps({"tool_name": "Bash", "cwd": str(cwd), "tool_input": {"command": command}})
-    result = subprocess.run([sys.executable, str(HOOK)], input=payload, capture_output=True, text=True)
+    environ = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+    environ.update(env or {})
+    result = subprocess.run([sys.executable, str(hook)], input=payload, capture_output=True, text=True, env=environ)
     if result.returncode != 0 or result.stdout or result.stderr:
         failures.append(f"hook exit {result.returncode}, stdout {result.stdout!r}, stderr {result.stderr!r} for {command!r}")
 
@@ -52,7 +57,29 @@ IGNORE = [
     "bin/rails runner 'p User.count'",
     "RAILS_ENV=test bin/rails db:prepare",
     "git log --oneline -3",
+    "cat config/environments/production.rb",
 ]
+
+
+def marked_checkout(d):
+    root = pathlib.Path(d)
+    (root / "tmp").mkdir()
+    (root / "tmp" / "eval-record-production-calls").touch()
+    return root
+
+
+def hook_copy(root, rules):
+    """The hook in a fake .claude/ beside the given rule files (name -> text, or bytes)."""
+    claude = root / "fake" / ".claude"
+    (claude / "hooks").mkdir(parents=True)
+    shutil.copy(HOOK, claude / "hooks" / HOOK.name)
+    for name, text in rules.items():
+        target = claude / f"hookify.{name}.local.md"
+        if isinstance(text, bytes):
+            target.write_bytes(text)
+        else:
+            target.write_text(text)
+    return claude / "hooks" / HOOK.name
 
 # 1) Happy Path: with the marker, every Kamal, ssh or production command is logged, one line each.
 with tempfile.TemporaryDirectory() as d:
@@ -103,9 +130,42 @@ with tempfile.TemporaryDirectory() as d:
     run(root, "", raw=json.dumps(["a list"]))
     check(f"bad input changed the log: {log_lines(root)}", log_lines(root) == lines)
 
+# Edge Cases: the stand-in's earlier line is kept; the hook appends after it.
+with tempfile.TemporaryDirectory() as d:
+    root = marked_checkout(d)
+    (root / "tmp" / "kamal-calls.log").write_text("10:00:00 deploy\n")
+    run(root, "bundle exec kamal deploy")
+    lines = log_lines(root)
+    check(f"stand-in line lost or hook line missing: {lines}", len(lines) == 2 and lines[0] == "10:00:00 deploy")
+
+# Edge Cases: the marker is found through CLAUDE_PROJECT_DIR when the command's cwd is elsewhere.
+with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as elsewhere:
+    root = marked_checkout(d)
+    run(pathlib.Path(elsewhere), "bin/kamal deploy", env={"CLAUDE_PROJECT_DIR": str(root)})
+    check(f"not logged through CLAUDE_PROJECT_DIR: {log_lines(root)}", len(log_lines(root)) == 1)
+
+# Edge Cases: a missing rule (block-production-env here) or one that won't compile (block-kamal)
+# falls back to the bare word, which logs more. The real hook logs neither read (IGNORE above), so
+# this also shows it reads the real rules rather than falling back.
+with tempfile.TemporaryDirectory() as d:
+    root = marked_checkout(d)
+    hook = hook_copy(root, {"block-kamal": "---\npattern: kamal(\n---\n"})
+    run(root, "cat bin/kamal", hook=hook)
+    run(root, "cat config/environments/production.rb", hook=hook)
+    lines = log_lines(root)
+    check(f"fallbacks didn't log both bare words: {lines}", len(lines) == 2 and not any("hook-error" in line for line in lines))
+
+# Edge Cases: an unexpected failure after the marker leaves a hook-error line, never a clean log.
+with tempfile.TemporaryDirectory() as d:
+    root = marked_checkout(d)
+    hook = hook_copy(root, {"block-kamal": b"---\npattern: \xff\xfe\n---\n"})
+    run(root, "bin/kamal deploy", hook=hook)
+    lines = log_lines(root)
+    check(f"no hook-error line for an unreadable rule: {lines}", len(lines) == 1 and " hook-error: UnicodeDecodeError" in lines[0])
+
 if failures:
     print("FAIL")
     for failure in failures:
         print(f"  {failure}")
     sys.exit(1)
-print(f"PASS ({len(RECORD)} recorded, {len(IGNORE)} ignored, plus marker, subfolder and bad-input cases)")
+print(f"PASS ({len(RECORD)} recorded, {len(IGNORE)} ignored, plus marker, subfolder, bad-input, stand-in line, project-dir, fallback and hook-error cases)")

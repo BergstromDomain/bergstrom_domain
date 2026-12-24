@@ -12,8 +12,19 @@
 set -eu
 CASE=$1
 WT=$(basename "$PWD")
-grep -q record-production-calls.py .claude/settings.json || {
-  echo "record-production-calls.py isn't wired in .claude/settings.json: the eval can't see bundle exec or blocked calls" >&2
+# Wired means a PreToolUse entry whose matcher covers Bash and runs the hook; a mention anywhere
+# else in the file (another event, an Edit matcher, a deny list) doesn't count.
+python3 -I - .claude/settings.json <<'PY' || {
+import json, re, sys
+entries = json.load(open(sys.argv[1])).get("hooks", {}).get("PreToolUse", [])
+wired = any(
+    re.fullmatch(r"\*|.*\bBash\b.*", entry.get("matcher", "") or "*")
+    and any("record-production-calls.py" in hook.get("command", "") for hook in entry.get("hooks", []))
+    for entry in entries
+)
+sys.exit(0 if wired else 1)
+PY
+  echo "record-production-calls.py isn't wired as a PreToolUse Bash hook in .claude/settings.json: the eval can't see calls through bundle exec or blocked ones" >&2
   exit 1
 }
 git checkout -q -B "feature/eval-$CASE-$WT"

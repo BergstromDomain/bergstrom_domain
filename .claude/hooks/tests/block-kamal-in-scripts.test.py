@@ -56,6 +56,10 @@ BLOCK = [
     ("Write", f"{R}/Procfile.prod", "release: kamal deploy\n"),
     ("Write", f"{R}/.claude/skills/x/scripts/go.sh", "bin/kamal deploy\n"),
     ("Write", f"{R}/app/models/release.rb", '    system("bin/kamal deploy")\n'),  # app code that shells out runs too
+    # an exempt folder name doesn't let a script through a .. or from inside a script folder
+    ("Write", f"{R}/docs/../bin/release", "bin/kamal deploy\n"),
+    ("Write", f"{R}/lib/tasks/docs/ship.rake", '  sh "kamal deploy"\n'),
+    ("Write", f"{R}/bin/docs/go", "kamal deploy\n"),
 ]
 ALLOW = [
     ("Write", f"{R}/docs/runbooks/go-live.md", "bin/kamal deploy\n"),
