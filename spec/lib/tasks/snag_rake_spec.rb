@@ -11,7 +11,7 @@ RSpec.describe "rake snag" do
   before(:all) { Rails.application.load_tasks unless Rake::Task.task_defined?("snag:report") }
   after { FileUtils.rm_rf(dir) }
 
-  let(:task_env_keys) { %w[DESCRIPTION_FILE REPORTER_EMAIL FILES DRY_RUN OUT] }
+  let(:task_env_keys) { %w[DESCRIPTION_FILE REPORTER_EMAIL PRIORITY FILES DRY_RUN OUT] }
 
   # Every key the tasks read is stubbed (nil unless given), so a developer's shell can't change the result.
   def with_env(env)
@@ -34,7 +34,7 @@ RSpec.describe "rake snag" do
       expect { run_task("snag:report", "The Save button does nothing", "recipes", env: { "DESCRIPTION_FILE" => description_file.to_s }) }
         .to output(%r{\ASnag #\d+ reported: /snag/snags/\d+\n\z}).to_stdout
 
-      expect(Snag.last).to have_attributes(user: sam, source: "claude_code", app: "recipes", kind: "bug")
+      expect(Snag.last).to have_attributes(user: sam, source: "claude_code", app: "recipes", kind: "bug", priority: "medium")
     end
 
     it "Plans the ToDo import without saving, then applies it, writing plan.json and log.json" do
@@ -74,6 +74,14 @@ RSpec.describe "rake snag" do
       expect(Snag.count).to eq(0)
     end
 
+    it "Says why and saves nothing when PRIORITY isn't one of Snag's priorities" do
+      expect {
+        run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => description_file.to_s, "PRIORITY" => "urgent" })
+      }.to raise_error(SystemExit) { |exit| expect(exit.success?).to be(false) }
+        .and output(/Not reported: Priority is not included in the list/).to_stderr
+      expect(Snag.count).to eq(0)
+    end
+
     it "Exits with a failure when the description file is missing" do
       expect { run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => dir.join("none.txt").to_s }) }
         .to raise_error(SystemExit) { |exit| expect(exit.success?).to be(false) }
@@ -92,6 +100,13 @@ RSpec.describe "rake snag" do
       snag = Snag.last
       expect(snag.kind).to eq("new_feature")
       expect(snag.description.to_plain_text).to include("First paragraph.", "Second paragraph.")
+    end
+
+    it "Takes the Priority from PRIORITY, for a review finding rated high" do
+      expect {
+        run_task("snag:report", "Missing token check", "core", env: { "DESCRIPTION_FILE" => description_file.to_s, "PRIORITY" => "high" })
+      }.to output(%r{\ASnag #\d+ reported: /snag/snags/\d+\n\z}).to_stdout
+      expect(Snag.last.priority).to eq("high")
     end
 
     it "Reports the keys it stored on snags imported before keys existed (Snag #109)" do
@@ -123,6 +138,20 @@ RSpec.describe "rake snag" do
 
       expect { run_task("snag:import_todos", env: { "FILES" => todos.to_s, "DRY_RUN" => "1" }) }
         .to output(/note Docket_ToDos.md line 1: Snag #\d+ has the same Summary/).to_stdout
+    end
+
+    it "Uses Medium when PRIORITY is set but empty" do
+      expect {
+        run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => description_file.to_s, "PRIORITY" => "" })
+      }.to output(%r{\ASnag #\d+ reported: /snag/snags/\d+\n\z}).to_stdout
+      expect(Snag.last.priority).to eq("medium")
+    end
+
+    it "Takes PRIORITY in any case and with stray spaces, as typed by hand" do
+      expect {
+        run_task("snag:report", "Broken", "recipes", env: { "DESCRIPTION_FILE" => description_file.to_s, "PRIORITY" => " High " })
+      }.to output(%r{\ASnag #\d+ reported: /snag/snags/\d+\n\z}).to_stdout
+      expect(Snag.last.priority).to eq("high")
     end
 
     it "Says the snags were saved when OUT can't be written" do
