@@ -50,5 +50,5 @@
 | 2 | Done (PR #209): #5, #7, #8, #27, #114, #116 and #149 fixed; #42 Won't Do |
 | 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 became ship-block step 4d (PR #210) |
 | 4 | Done: PR #213 (catalog, theme and tab-icon specs: #28–32, #34–38, #40, #41, #43–45; #39 Won't Do), PR #214 (N+1: #6, #9, #15–17), PR #215 (reference loader #18–21, dashboard mapping #10) |
-| 5 | PR E done (PR #216): deploy-readiness evals and the Kamal guard, #68–77; Snags #160–162 found on the way. #154 done (PR #217, events too; Snags #163–165 found). PR F done (PR #218, #59–67; Snag #166 found). Next: PR G (#53–58, #78–80) |
+| 5 | PR E done (PR #216): deploy-readiness evals and the Kamal guard, #68–77; Snags #160–162 found on the way. #154 done (PR #217, events too; Snags #163–165 found). PR F done (PR #218, #59–67; Snag #166 found). PR G done (PR #219, #53–58, #78, #80; Snags #167–169 found). Group 5 done except #79 (waits for a second Professional app) |
 | 6 | — |
