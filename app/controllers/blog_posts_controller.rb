@@ -106,7 +106,7 @@ class BlogPostsController < ApplicationController
   end
 
   def deleted
-    @blog_posts = BlogPost.discarded.order(deleted_at: :desc)
+    @blog_posts = BlogPost.discarded.includes(:authors).order(deleted_at: :desc)
   end
 
   def restore
