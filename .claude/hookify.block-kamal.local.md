@@ -13,8 +13,9 @@ Claude never deploys and never runs anything on a server: no `kamal deploy`, `se
 CI, behind the user's approval). Reading `bin/kamal` or `config/deploy.yml` is fine. Write the
 command into a runbook for the user instead (see the deploy-readiness skill).
 
-It sees the command line only: a Kamal call inside a script file that is then run, or a plain
-`ssh` to the server, isn't caught, so don't write one. The aliases in `config/deploy.yml`
+It sees the command line only. Writing a Kamal command into a script, binstub, rake task or Kamal
+hook is blocked by block-kamal-in-scripts; a plain `ssh` to the server isn't caught (until
+`config/deploy.yml` names a real server), so don't write one. The aliases in `config/deploy.yml`
 (console, shell, logs, dbc) are listed; a new alias must be added here (the test checks).
 
 This rule also fires on text that merely contains a Kamal command, such as a runbook in a heredoc
