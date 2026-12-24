@@ -1091,7 +1091,7 @@ code, pre {
 
 .data-table td {
   padding: var(--space-sm) var(--space-md);
-  vertical-align: top;
+  vertical-align: middle;
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text-primary);
   line-height: var(--line-height-relaxed);
@@ -2362,29 +2362,6 @@ textarea.form-control {
 .badge--suspended {
   color: var(--color-suspended);
   background-color: var(--color-suspended-bg);
-}
-/* ── Data table ────────────────────────────────────────────── */
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-.data-table th {
-  text-align: left;
-  padding: var(--space-xs) var(--space-sm);
-  border-bottom: 2px solid var(--color-border);
-  color: var(--color-secondary);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.data-table td {
-  padding: var(--space-xs) var(--space-sm);
-  border-bottom: 1px solid var(--color-border);
-  vertical-align: middle;
-}
-.data-table tr:last-child td {
-  border-bottom: none;
 }
 .btn--small {
   padding: var(--space-2xs) var(--space-xs);
