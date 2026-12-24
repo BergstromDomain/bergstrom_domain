@@ -5,7 +5,7 @@
 # config/environments/production.rb after initialisation.
 #
 # The asset build in the Dockerfile boots the app with SECRET_KEY_BASE_DUMMY=1 and no credentials,
-# so the check is skipped there. A deploy before the credential exists fails on purpose: add it
+# so the check is skipped there, and only for exactly that value. A deploy before the credential exists fails on purpose: add it
 # first (runbook in BergstromDomain_Feature_Sign_Up_Verification.md, Block 5).
 module RequiredCredentials
   class Missing < StandardError; end
@@ -15,7 +15,7 @@ module RequiredCredentials
   RUNBOOK = "#{RUNBOOK_PATH} (Block 5)"
 
   def self.check!(credentials, env: ENV)
-    return if env["SECRET_KEY_BASE_DUMMY"].present?
+    return if env["SECRET_KEY_BASE_DUMMY"] == "1" # the asset build only (Snag #152)
 
     missing = KEYS.reject { |path| credentials.dig(*path).present? }
     return if missing.empty?
