@@ -157,7 +157,6 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [x] [2] spec/support/authentication_helpers.rb (as of 6925fb5): Dan Daemon is listed as active, but his only use so far makes him suspended for one case (the example says so). Accepted. (pr-test-analyzer) (Not a snag, 2026-12-23: accepted: the example says so.)
 
 ## Review findings not fixed: feature/sign-up-production-mail (2026-12-23)
-- [ ] HIGH config/environments/production.rb (as of 602d82d): a missing `postmark.api_token` doesn't stop production from starting; every email then fails in the background while users see "check your inbox". Covered for now by runbook step 5 (check the token before go-live). Nik's decision: make production refuse to boot without it (keeping the asset build, which runs with SECRET_KEY_BASE_DUMMY, working); a deploy before the credential exists would then fail. (silent-failure-hunter)
 - [ ] MEDIUM app/jobs/application_job.rb (as of 602d82d): mail jobs aren't retried on a temporary Postmark or network error. Fix: `retry_on` for network errors on ActionMailer::MailDeliveryJob. (silent-failure-hunter)
 - [ ] MEDIUM (as of 602d82d): no job dashboard or alert on failed mail jobs; failures are only in solid_queue_failed_executions and the log. Fix: Mission Control or an alert, with the go-live monitoring work. (silent-failure-hunter)
 
@@ -171,3 +170,6 @@ Add to `BergstromDomain_Deployment_Readiness.md` when the January go-live work s
 - [ ] [3] `spec/features/layouts/top_nav_phone_spec.rb:58` (as of f77e788): Gary's refused System Admin case checks only the missing heading, not the missing User Management link that Adam's case checks. Fix: add `expect(menu).to have_no_link("User Management")`. (test-code-reviewer)
 - [ ] [3] `app/views/layouts/_top_nav_menu.html.erb:22` (as of f77e788): leaving out an empty Menu section (`next if links.empty?`) has no spec; every category has apps today. Fix: a view spec with AppCatalog stubbed. (pr-test-analyzer)
 - [ ] [3] Several new layout specs skip sections (no Negative Path in `top_nav_user_picture_spec.rb` and `left_nav_height_spec.rb`; no Alternative Paths/Edge Cases in `app_menu_spec.rb`). The sections there are correctly named. Fix: add cases where one exists. (pr-test-analyzer)
+
+## Review findings not fixed: feature/main-require-postmark-token (2026-12-24)
+- [ ] MEDIUM `lib/required_credentials.rb:18` (as of 3b55cf5): any non-empty `SECRET_KEY_BASE_DUMMY` (even "0") skips the check silently; today only the Dockerfile's asset build sets it. Fix: skip only on "1", or log a warning when skipping. (silent-failure-hunter)
