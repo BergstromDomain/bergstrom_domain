@@ -10,7 +10,7 @@ RSpec.describe "Bullet suite guard in feature specs", type: :feature do
       skip "BULLET_REPORT mode records instead of guarding" if BulletReport.recording?
 
       visit root_path
-      expect(page).to have_css("body")
+      expect(page).to have_css("[data-testid='home']")
       expect(Bullet.enable?).to be(true)
       expect(UniformNotifier::Raise.active?).to be_present
       expect(Bullet.unused_eager_loading_enable?).to be(false)
@@ -32,16 +32,16 @@ RSpec.describe "Bullet suite guard in feature specs", type: :feature do
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
     it "Leaves out a group tagged bullet_guard: false", bullet_guard: false do
+      skip "BULLET_REPORT mode records instead of guarding" if BulletReport.recording?
+
       expect(Bullet.enable?).to be(false)
     end
   end
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Leaves out JS feature specs, whose requests run in another thread", js: true do
-      visit root_path
-      expect(page).to have_css("body")
-      expect(Bullet.enable?).to be(false)
+    it "Doesn't guard JS feature specs, whose requests run in another thread" do
+      expect(BulletSuiteGuard.guard?(type: :feature, js: true)).to be(false)
     end
   end
 end

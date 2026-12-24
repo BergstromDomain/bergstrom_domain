@@ -620,14 +620,15 @@ RSpec.describe "Eager loading", type: :request do
     end
 
     it "Loads Deleted Blog Posts, with each post's authors, without N+1 queries" do
-      authors = [ create(:user, first_name: "Ada", last_name: "Lovelace"), create(:user, first_name: "Alan", last_name: "Turing") ]
+      authors = [ create(:user, :content_creator, first_name: "Charlie", last_name: "Content Creator"),
+                  create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator") ]
       authors.each { |author| create(:blog_post, deleted_at: 1.day.ago, authors: [ author ]) }
 
       without_n_plus_one_queries { get deleted_blog_posts_path }
 
       expect(response).to have_http_status(:ok)
       expect(response.body.scan('data-testid="deleted-blog-post-authors"').size).to eq(2)
-      expect(response.body).to include("Ada Lovelace", "Alan Turing")
+      expect(response.body).to include("Charlie Content Creator", "Chris Content Creator")
     end
 
     def two_exportable_posts(category)
