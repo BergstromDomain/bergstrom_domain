@@ -619,6 +619,53 @@ RSpec.describe "Eager loading", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "Loads Deleted Blog Posts, with each post's authors, without N+1 queries" do
+      2.times { create(:blog_post, deleted_at: 1.day.ago, authors: [ create(:user) ]) }
+
+      without_n_plus_one_queries { get deleted_blog_posts_path }
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "Downloads Blog Post PDFs and the full export, with authors, reactions and images, without N+1 queries" do
+      category = create(:blog_category)
+      2.times do
+        post = create(:blog_post, :published, :unrestricted, blog_category: category, authors: [ create(:user) ])
+        create(:like, likeable: post, user: create(:user))
+        post.blog_image.attach(io: File.open(Rails.root.join("spec/fixtures/files/test_image.jpg")),
+                               filename: "test_image.jpg", content_type: "image/jpeg")
+      end
+
+      without_n_plus_one_queries { get pdfs_blog_exports_path }
+      expect(response).to have_http_status(:ok)
+
+      without_n_plus_one_queries { get full_blog_exports_path(category_id: category.slug) }
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "Updates a person's name, leaving two social media accounts alone, without unused eager loading" do
+      person = create(:person, user: adam)
+      create_list(:person_social_media_account, 2, person: person)
+
+      without_n_plus_one_queries { patch person_path(person), params: { person: { description: "Renamed" } } }
+
+      expect(response).to redirect_to(person_path(person))
+    end
+
+    it "Shows a person's edit form again, after two accounts were given one platform, without N+1 queries" do
+      person = create(:person, user: adam)
+      accounts = create_list(:person_social_media_account, 2, person: person)
+      platform_id = accounts.first.social_media_platform_id
+
+      without_n_plus_one_queries do
+        patch person_path(person), params: { person: { person_social_media_accounts_attributes:
+          accounts.each_with_index.to_h { |account, i| [ i.to_s, { id: account.id, social_media_platform_id: platform_id } ] } } }
+      end
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include("can only include one account per platform")
+    end
+
     it "Loads Settings › Contacts, with every section and a search, without N+1 queries (Snag #9)" do
       uno = create(:user, first_name: "Uno")
       2.times { create(:contact, contact: uno, user: create(:user, :with_profile_image)) }    # incoming

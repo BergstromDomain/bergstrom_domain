@@ -79,10 +79,14 @@ class PeopleController < ApplicationController
 
     previous_label = @person.to_toast_label
     @person.updater = current_user
+    # Validating changed social media accounts reads each one's platform: load them with the accounts in
+    # one query, not one per account (only when the accounts change: otherwise nothing reads them).
+    preload_social_media_platforms if person_params[:person_social_media_accounts_attributes].present?
     if @person.update(person_params)
       toast_updated(@person, previous_label: previous_label)
       redirect_to @person
     else
+      preload_social_media_platforms # the form shows every account's platform again
       render :edit, status: :unprocessable_entity
     end
   end
@@ -119,6 +123,11 @@ class PeopleController < ApplicationController
     else
       current_user.default_classifications
     end
+  end
+
+  def preload_social_media_platforms
+    ActiveRecord::Associations::Preloader.new(records: [ @person ],
+                                              associations: { person_social_media_accounts: :social_media_platform }).call
   end
 
   def set_person
