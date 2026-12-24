@@ -17,7 +17,7 @@ namespace :reference do
       ReferenceDataLoader.unapproved_blocks(result, ENV["OUT"]).each do |block|
         puts "  warning #{block}: no approval for #{ReferenceDataLoader.database} in approvals.json (logged as null)"
       end
-    rescue SystemCallError => write_error
+    rescue SystemCallError, JSON::ParserError => write_error # JSON: a work file changed during the run
       saved = result.dry_run? ? [] : result.log_blocks.map(&:first)
       note = "#{result.dry_run? ? 'plan' : 'log'} not written: #{write_error.message}"
       note += "; saved and not logged: #{saved.join(', ')}" if saved.any?
@@ -42,7 +42,7 @@ namespace :reference do
     end
     result.warnings.each { puts "  warning #{_1}" }
     if ENV["OUT"].present?
-      write_out.call(result)
+      write_out.call(result, dry_run ? "Planned, but" : "Loaded, but")
       puts "Wrote #{ENV['OUT']}"
     end
     puts "(dry run: nothing saved)" if dry_run

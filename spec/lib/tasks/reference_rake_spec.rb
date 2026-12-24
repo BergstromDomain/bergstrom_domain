@@ -77,8 +77,15 @@ RSpec.describe "rake reference:load" do
       allow(ReferenceDataLoader).to receive(:write).and_raise(Errno::ENOSPC, out.to_s)
 
       expect { run_task("chronicle") }
-        .to raise_error(SystemExit).and output(/\(log not written: .*saved and not logged: chronicle\)/).to_stderr
+        .to raise_error(SystemExit).and output(/Loaded, but \(log not written: .*saved and not logged: chronicle\)/).to_stderr
       expect(BlogCategory.count).to eq(1)
+    end
+
+    it "Names the saved blocks when a work file changes during the run and can't be read for the log" do
+      allow(ReferenceDataLoader).to receive(:write).and_raise(JSON::ParserError, "unexpected token")
+
+      expect { run_task("chronicle") }
+        .to raise_error(SystemExit).and output(/Loaded, but \(log not written: unexpected token; saved and not logged: chronicle\)/).to_stderr
     end
 
     it "Stops a real run before loading anything when OUT under another name can't be read (Snag #19)" do
