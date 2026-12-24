@@ -20,6 +20,9 @@ RSpec.describe "Chronicle", type: :feature do
     it "Shows no other app's left nav links" do
       visit chronicle_path
       within("[data-testid='left-nav']") do
+        expect(page).to have_css("[data-testid='left-nav-chronicle-h3']")
+        expect(page).not_to have_css("[data-testid='left-nav-event-tracker-h3']")
+        expect(page).not_to have_link(href: event_tracker_path)
         expect(page).not_to have_link(href: cookbook_path)
         expect(page).not_to have_link(href: dossier_path)
       end
@@ -38,10 +41,14 @@ RSpec.describe "Chronicle", type: :feature do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Shows 'Gary Guest' the page without signing in" do
+    it "Shows 'Uno User', signed in, the same title and tag line as 'Gary Guest'" do
+      uno = create(:user)
+      sign_in_as(uno)
       visit chronicle_path
       expect(page).to have_current_path(chronicle_path)
-      expect(page).to have_link("Sign In", href: new_session_path)
+      expect(page).to have_selector("h1.page-title", text: "Chronicle")
+      expect(page).to have_selector(".page-header__subtitle", text: "Write, publish, and share blog posts.")
+      expect(page).not_to have_link("Sign In", href: new_session_path)
     end
   end
 end

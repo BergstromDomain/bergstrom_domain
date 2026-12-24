@@ -62,12 +62,15 @@ RSpec.describe "Top Nav", type: :feature do
 
       include_examples "Common nav links"
 
-      it "Shows each app's name in bold and its tag line in italics" do
-        click_button "Personal Apps"
-        within("[data-testid='top-nav-personal-apps-menu']") do
-          expect(page).to have_css("a[href='#{cookbook_path}'] strong.app-menu__name", text: "Cookbook")
-          expect(page).to have_css("a[href='#{cookbook_path}'] em.app-menu__tagline",
-                                   text: "Collect, cook, and share your favourite recipes.")
+      it "Shows each app's name in bold and its tag line in italics, in both app menus" do
+        { "personal" => AppCatalog.personal, "professional" => AppCatalog.professional }.each do |category, apps|
+          within("[data-testid='top-nav-#{category}-apps-menu']") do
+            apps.each do |app|
+              path = public_send(app.path_helper)
+              expect(page).to have_css("a[href='#{path}'] strong.app-menu__name", text: app.brand, visible: :all)
+              expect(page).to have_css("a[href='#{path}'] em.app-menu__tagline", text: app.tagline, visible: :all)
+            end
+          end
         end
       end
 
