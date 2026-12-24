@@ -24,7 +24,7 @@ no "resolved" section here, git history already has that record.
       `color: var(--color-secondary)` (#d9d3c9), which beats the first block's
       `--color-text-secondary`. Delete or merge the duplicate block so headers use a dark text
       colour in every app. Dossier's Skills tables override it locally (`.dossier-skill-table th`).
-- [ ] Consider enabling Bullet suite-wide in the test env (`Bullet.raise = true`) so any new N+1
+- [x] Consider enabling Bullet suite-wide in the test env (`Bullet.raise = true`) so any new N+1 **Done:** Snag #6: every request and non-JS feature spec raises on N+1 (USE) since feature/main-n-plus-one; AVOID stays with guards and BULLET_REPORT (feature/main-n-plus-one).
       fails specs instead of only showing up in the dev log. For now only the pages in
       `spec/requests/eager_loading_spec.rb` are guarded, via `without_n_plus_one_queries`
       (`spec/support/bullet_helpers.rb`). Add new list pages there, especially as Cookbook
@@ -47,7 +47,7 @@ no "resolved" section here, git history already has that record.
       while capturing guide images; the left-nav screenshots in
       `spec/features/guide_pages/story_guide_images_spec.rb` work around it by setting the nav's
       height to auto — remove that once fixed.
-- [ ] Settings › Contacts: resolve the eager loading (Bullet) warning on the Contacts page
+- [x] Settings › Contacts: resolve the eager loading (Bullet) warning on the Contacts page **Done:** Snag #9 (feature/main-n-plus-one).
       (`ContactsController#index`, `app/controllers/contacts_controller.rb:9`). Reproduce with the
       n-plus-one-hunter subagent, fix the `includes`/`preload`, and add a two-record guard to
       `spec/requests/eager_loading_spec.rb`.
@@ -74,9 +74,9 @@ no "resolved" section here, git history already has that record.
 
 ## Review findings not fixed: feature/bullet-report-mode (2026-12-16)
 
-- [ ] [5] spec/support/bullet_helpers.rb:164 (as of 483d673): the BULLET_REPORT before(:suite) truncation and after(:suite) summary only run with the variable set, so no spec covers them. Fix: move them into `BulletReport.start!/finish!` methods and spec those. (pr-test-analyzer)
-- [ ] [3] spec/support/bullet_helpers.rb:28 (as of 483d673): the COUNTER_CACHE kind mapping is untested. Fix: a spec that calls `.size` on an unloaded has_many for two records while recording. (pr-test-analyzer)
-- [ ] NOT BLOCKING spec/requests/bullet_report_spec.rb:60 (as of 483d673): "Leaves Bullet off and writes nothing when not recording" never reaches `capture!` (Bullet's middleware is skipped when Bullet is off). Fix: also run `without_n_plus_one_queries { BlogPost.includes(:user).first }` outside recording and expect no report file. (test-code-reviewer)
+- [x] [5] spec/support/bullet_helpers.rb:164 (as of 483d673): the BULLET_REPORT before(:suite) truncation and after(:suite) summary only run with the variable set, so no spec covers them. Fix: move them into `BulletReport.start!/finish!` methods and spec those. (pr-test-analyzer) **Done:** Snag #15 (feature/main-n-plus-one).
+- [x] [3] spec/support/bullet_helpers.rb:28 (as of 483d673): the COUNTER_CACHE kind mapping is untested. Fix: a spec that calls `.size` on an unloaded has_many for two records while recording. (pr-test-analyzer) **Done:** Snag #16 (feature/main-n-plus-one).
+- [x] NOT BLOCKING spec/requests/bullet_report_spec.rb:60 (as of 483d673): "Leaves Bullet off and writes nothing when not recording" never reaches `capture!` (Bullet's middleware is skipped when Bullet is off). Fix: also run `without_n_plus_one_queries { BlogPost.includes(:user).first }` outside recording and expect no report file. (test-code-reviewer) **Done:** Snag #17 (feature/main-n-plus-one).
 
 ## Review findings not fixed: feature/production-seeds-safety (2026-12-17)
 

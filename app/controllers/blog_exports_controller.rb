@@ -23,7 +23,7 @@ class BlogExportsController < ApplicationController
   end
 
   def pdfs
-    compute_filtered_blog_posts
+    compute_filtered_blog_posts(includes: [ :authors, :likes, { blog_image_attachment: :blob } ])
     zip_data = ZipBundlingService.new(zip_entries_for(@posts)).generate
     filename = "BergstromDomain_Chronicle_#{Date.current.iso8601}.zip"
 
@@ -38,7 +38,7 @@ class BlogExportsController < ApplicationController
   # downloads above. Export-only for now; the matching admin import is a
   # separate, still-open decision.
   def full
-    compute_filtered_blog_posts
+    compute_filtered_blog_posts(includes: [ { blog_image_attachment: :blob } ])
     zip_data = BlogPostFullExportService.new(@posts).generate_zip
     filename = "BergstromDomain_Chronicle_FullExport_#{Date.current.iso8601}.zip"
 

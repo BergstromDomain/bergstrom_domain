@@ -1,6 +1,16 @@
 # spec/support/bullet_helpers.rb
 
-# Two ways to use Bullet in specs. Bullet is off in the test env otherwise.
+# Three ways to use Bullet in specs. Bullet is off in the test env otherwise.
+#
+# 0. Suite guard (Snag #6): every request spec and non-JS feature spec runs
+#    with Bullet raising on N+1 queries (USE) only, so a new N+1 in a page
+#    fails the spec that loads it. Unused eager loading (AVOID) and counter
+#    caches aren't raised here: most AVOIDs in the suite are redirects and
+#    empty pages. Bullet only sees an N+1 across two or more records, so a
+#    page loaded with one record passes however it queries: guard examples in
+#    spec/requests/eager_loading_spec.rb seed two. Tag a group
+#    `bullet_guard: false` to leave it out (`bullet_report: false` only leaves
+#    it out of the report). In BULLET_REPORT mode the report replaces the guard.
 #
 # 1. Guard: `without_n_plus_one_queries { ... }` turns Bullet on (raising) for
 #    just the block, so a spec can assert code has no N+1 queries. A request
@@ -61,17 +71,35 @@ module BulletReport
     # Bullet on, not raising, every warning appended to `file`, for the block.
     # Restores Bullet's previous on/off state afterwards.
     def recording_to(file)
-      was_enabled = Bullet.enable?
-      was_raising = UniformNotifier::Raise.active?.present?
+      saved = BulletHelpers.settings
       @path = Pathname.new(file)
       Bullet.enable = true
       Bullet.raise  = false
+      Bullet.n_plus_one_query_enable     = true
+      Bullet.unused_eager_loading_enable = true
+      Bullet.counter_cache_enable        = true
       BulletHelpers.apply_safelist
       yield
     ensure
       @path = nil
-      Bullet.raise  = was_raising
-      Bullet.enable = was_enabled
+      BulletHelpers.restore(saved)
+    end
+
+    # Before the suite: an empty report, and no examples counted yet.
+    def start!(report)
+      FileUtils.mkdir_p(report.dirname)
+      File.write(report, "")
+      self.recorded_examples = 0
+    end
+
+    # After the suite: the summary lines to print.
+    def finish!(report)
+      count = File.foreach(report).count
+      recorded = recorded_examples.to_i
+      lines = [ "Bullet report: #{count} warning(s) from #{recorded} recorded example(s) " \
+                "written to #{report.relative_path_from(Rails.root)}" ]
+      lines << "Bullet report: no example was recorded (only request and non-JS feature specs are)" if recorded.zero?
+      lines
     end
 
     # Called just before Bullet.end_request throws the request's warnings away
@@ -126,6 +154,29 @@ module BulletReport
   end
 end
 
+module BulletSuiteGuard
+  # The same examples as report mode: request specs and non-JS feature specs.
+  def self.guard?(metadata)
+    return false if metadata[:bullet_guard] == false
+
+    metadata[:type] == :request || (metadata[:type] == :feature && !metadata[:js])
+  end
+
+  # Bullet on and raising on N+1 queries only, for the block; every setting is put back afterwards.
+  def self.guarding
+    saved = BulletHelpers.settings
+    Bullet.enable = true
+    Bullet.raise  = true
+    Bullet.n_plus_one_query_enable     = true
+    Bullet.unused_eager_loading_enable = false
+    Bullet.counter_cache_enable        = false
+    BulletHelpers.apply_safelist
+    yield
+  ensure
+    BulletHelpers.restore(saved)
+  end
+end
+
 Bullet.singleton_class.prepend(BulletReport::EndRequestHook)
 Bullet::Rack.prepend(BulletReport::RackHook)
 
@@ -137,10 +188,31 @@ module BulletHelpers
     end
   end
 
+  # Bullet's per-check switches as set, not Bullet's readers: those answer false for every check
+  # while Bullet is off, and writing that back would leave the checks off for the next
+  # `Bullet.enable = true`. nil means "on" to Bullet.
+  CHECK_SWITCHES = %i[@n_plus_one_query_enable @unused_eager_loading_enable @counter_cache_enable].freeze
+
+  # Bullet's on/off, raising and per-check switches, to put back after a block.
+  def self.settings
+    { enable: Bullet.enable?, raise: UniformNotifier::Raise.active?.present?,
+      checks: CHECK_SWITCHES.to_h { |name| [ name, Bullet.instance_variable_get(name) ] } }
+  end
+
+  def self.restore(saved)
+    Bullet.enable = saved[:enable]
+    Bullet.raise  = saved[:raise]
+    saved[:checks].each { |name, value| Bullet.instance_variable_set(name, value) }
+  end
+
+  # Every check, raising, for the block (inside the suite guard too, which raises on N+1 only).
   def without_n_plus_one_queries
-    was_enabled = Bullet.enable?
+    saved = BulletHelpers.settings
     Bullet.enable = true
     Bullet.raise  = true
+    Bullet.n_plus_one_query_enable     = true
+    Bullet.unused_eager_loading_enable = true
+    Bullet.counter_cache_enable        = true
     BulletHelpers.apply_safelist
     Bullet.start_request
     yield
@@ -149,8 +221,7 @@ module BulletHelpers
     begin
       Bullet.end_request
     ensure
-      Bullet.raise  = false
-      Bullet.enable = was_enabled
+      BulletHelpers.restore(saved)
     end
   end
 end
@@ -161,10 +232,7 @@ RSpec.configure do |config|
   if ENV["BULLET_REPORT"].present?
     report = BulletReport.resolve(ENV["BULLET_REPORT"])
 
-    config.before(:suite) do
-      FileUtils.mkdir_p(report.dirname)
-      File.write(report, "")
-    end
+    config.before(:suite) { BulletReport.start!(report) }
 
     config.around(:each) do |example|
       if BulletReport.record?(example.metadata)
@@ -175,12 +243,10 @@ RSpec.configure do |config|
       end
     end
 
-    config.after(:suite) do
-      count = File.foreach(report).count
-      recorded = BulletReport.recorded_examples.to_i
-      puts "\nBullet report: #{count} warning(s) from #{recorded} recorded example(s) " \
-           "written to #{report.relative_path_from(Rails.root)}"
-      puts "Bullet report: no example was recorded (only request and non-JS feature specs are)" if recorded.zero?
+    config.after(:suite) { puts "", *BulletReport.finish!(report) }
+  else
+    config.around(:each) do |example|
+      BulletSuiteGuard.guard?(example.metadata) ? BulletSuiteGuard.guarding { example.run } : example.run
     end
   end
 end

@@ -7,7 +7,7 @@ require "rails_helper"
 # JSON line. These examples drive the same code through
 # BulletReport.recording_to, so they don't depend on the variable being set,
 # and opt out of the suite-wide recording so they behave the same with it.
-RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
+RSpec.describe "Bullet report mode", type: :request, bullet_report: false, bullet_guard: false do
   let(:report) { Rails.root.join("tmp", "bullet_report_spec_#{Process.pid}.jsonl") }
   let(:warnings) { report.exist? ? report.readlines.map { |line| JSON.parse(line) } : [] }
 
@@ -21,6 +21,14 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
   before { create_list(:blog_post, 2) }
 
   after { FileUtils.rm_f(report) }
+
+  # start! and the counter examples set the suite-wide counter: put it back for a BULLET_REPORT run's summary.
+  around do |example|
+    counted = BulletReport.recorded_examples
+    example.run
+  ensure
+    BulletReport.recorded_examples = counted
+  end
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
@@ -42,6 +50,19 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
       expect(warnings.first["call_stack"]).to include(a_string_including("spec/requests/bullet_report_spec.rb"))
     end
 
+    it "Starts the report empty before the suite and sums it up after (Snag #15)" do
+      report.write("left over from an earlier run\n")
+
+      BulletReport.start!(report)
+      expect(report.read).to eq("")
+      expect(BulletReport.recorded_examples).to eq(0)
+
+      BulletReport.recorded_examples = 2
+      report.write(%({"kind":"USE"}\n))
+      expect(BulletReport.finish!(report))
+        .to eq([ "Bullet report: 1 warning(s) from 2 recorded example(s) written to #{report.relative_path_from(Rails.root)}" ])
+    end
+
     it "Writes an unused eager load from plain code as AVOID" do
       BulletReport.recording_to(report) do
         Bullet.start_request
@@ -61,6 +82,9 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
       seed_n_plus_one_on_home
 
       get root_path
+      # A warning raised outside recording (end_request runs the report hook): nothing is written.
+      expect { without_n_plus_one_queries { BlogPost.all.each { |post| post.user.email_address } } }
+        .to raise_error(Bullet::Notification::UnoptimizedQueryError)
 
       expect(response).to have_http_status(:ok)
       expect(Bullet.enable?).to be(false)
@@ -96,6 +120,16 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
 
       expect(response).to have_http_status(:ok)
       expect(warnings.map { |w| w["url"] }).to eq([ nil, "GET /" ])
+    end
+
+    it "Writes a size on an unloaded has_many as COUNTER_CACHE (Snag #16)" do
+      BulletReport.recording_to(report) do
+        Bullet.start_request
+        BlogPost.includes(:user).each { |post| post.user.blog_posts.size }
+        Bullet.end_request
+      end
+
+      expect(warnings.map { |w| w["kind"] }).to include("COUNTER_CACHE")
     end
 
     it "Records request specs and non-JS feature specs" do
@@ -153,6 +187,15 @@ RSpec.describe "Bullet report mode", type: :request, bullet_report: false do
         expect { Bullet.end_request }.to raise_error(Errno::ENOSPC)
         expect(Bullet.start?).to be_falsey
       end
+    end
+
+    it "Says no example was recorded when none was (Snag #15)" do
+      BulletReport.start!(report)
+
+      expect(BulletReport.finish!(report)).to eq([
+        "Bullet report: 0 warning(s) from 0 recorded example(s) written to #{report.relative_path_from(Rails.root)}",
+        "Bullet report: no example was recorded (only request and non-JS feature specs are)"
+      ])
     end
 
     it "Writes nothing for a request without warnings" do

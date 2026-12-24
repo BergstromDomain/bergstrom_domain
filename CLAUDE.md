@@ -49,6 +49,8 @@ bundle exec rspec spec/features/                             # system tests only
 COVERAGE=1 bundle exec rspec                                  # enforce SimpleCov 90% minimum
 BULLET_REPORT=tmp/bullet.jsonl bundle exec rspec spec/requests  # Bullet on (not raising) in request +
                             # non-JS feature specs; every N+1/unused eager load → one JSON line (spec/support/bullet_helpers.rb)
+                            # Without it, request + non-JS feature specs run with Bullet raising on N+1
+                            # (USE) only; without_n_plus_one_queries guards raise on every check
 
 bin/rubocop                # lint (rubocop-rails-omakase base + .rubocop_todo.yml)
 bin/rubocop -A              # autocorrect

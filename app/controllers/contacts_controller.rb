@@ -101,7 +101,7 @@ class ContactsController < ApplicationController
         .where("first_name ILIKE :q OR last_name ILIKE :q", q: "%#{User.sanitize_sql_like(query)}%")
         .order(:last_name, :first_name)
         .limit(10)
-        .with_attached_profile_image
+        .preload(profile_image_attachment: :blob)
   end
 
   def set_contact

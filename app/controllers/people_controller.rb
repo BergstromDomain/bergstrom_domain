@@ -79,6 +79,10 @@ class PeopleController < ApplicationController
 
     previous_label = @person.to_toast_label
     @person.updater = current_user
+    # An existing account whose platform changes has the new platform read when it's validated: load
+    # them with the accounts in one query, not one per account. Nothing else reads them (the form sends
+    # every account's platform id, changed or not, and only needs the ids).
+    preload_social_media_platforms if social_media_platforms_change?
     if @person.update(person_params)
       toast_updated(@person, previous_label: previous_label)
       redirect_to @person
@@ -119,6 +123,22 @@ class PeopleController < ApplicationController
     else
       current_user.default_classifications
     end
+  end
+
+  def social_media_platforms_change?
+    submitted = person_params[:person_social_media_accounts_attributes]
+    return false if submitted.blank?
+
+    current = @person.person_social_media_accounts.to_h { |account| [ account.id.to_s, account.social_media_platform_id.to_s ] }
+    submitted.values.any? do |account|
+      account.key?(:social_media_platform_id) && current.key?(account[:id].to_s) &&
+        current[account[:id].to_s] != account[:social_media_platform_id].to_s
+    end
+  end
+
+  def preload_social_media_platforms
+    ActiveRecord::Associations::Preloader.new(records: [ @person ],
+                                              associations: { person_social_media_accounts: :social_media_platform }).call
   end
 
   def set_person
