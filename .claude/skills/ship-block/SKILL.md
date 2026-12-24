@@ -141,9 +141,30 @@ When a later PR fixes one of these lines, it deletes the line and adds a row to 
 
 ### 4d. User Guide
 
-If the branch changes something a User Guide page describes (`docs/user-guide/<app>/*.md`: a page,
-a button label, a permission, a step), update that page in the same PR, and say in the PR body that
-Nik loads it with `bin/rails guide_pages:load[<app>]`.
+Ask of every branch: does it change something the User Guide shows or describes? Look at
+`git diff --stat origin/main...HEAD` for views, layouts, labels, permissions and new pages. If it
+does, update the guide in the same PR:
+
+- **A page that describes it** (`docs/user-guide/<folder>/*.md`: a page, a button label, a
+  permission, a step): update the text, and re-take any screenshot that now looks different
+  (`GUIDE_SCREENSHOTS=1 bundle exec rspec <the spec that takes it>`: the app's
+  `spec/features/<app>/guide_images_spec.rb`, or `spec/features/guide_pages/story_guide_images_spec.rb`
+  for the story, filtered with `-e "<persona>"`). Screenshots are taken in the story world
+  (`spec/support/guide_story_world.rb`).
+- **The top bar** (a new app, an Info page, a menu change): re-take Gary's top-bar screenshots
+  (`... story_guide_images_spec.rb -e "Gary Guest"`: the app and Info menus, each app's landing
+  page and left nav) and update Chapter 1 (`docs/user-guide/story/01_gary_looks_around.md`), adding
+  a new app to "Finding Your Way Around an App".
+- **A new feature:** add it to the story chapter of the first persona who can use it
+  (`docs/user-guide/story/`), and run `spec/features/guide_pages/story_world_spec.rb`.
+- **A new app:** its own `docs/user-guide/<app>/` folder, a `GuidePage` `app_section`, its
+  Documentation menu listing its pages, and the folder added to the load step (A4) in
+  `BergstromDomain_Deployment_Readiness.md`.
+- **A removed page:** add it to `docs/user-guide/retired.yml` (Nik runs `bin/rails guide_pages:retire`).
+
+In the PR body, say which folders changed and that Nik loads them with
+`bin/rails guide_pages:load[<folder>]`. If nothing in the guide changes, say "User Guide: no change"
+in the PR body, so the question was visibly asked.
 
 ### 5. Manual test checklist
 
