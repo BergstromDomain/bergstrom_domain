@@ -323,6 +323,7 @@ RSpec.describe ReferenceDataLoader do
 
     it "Accepts a work folder with readable JSON files, or none at all" do
       expect(described_class.check_work_folder!(dir.join("log.json"))).to be_nil
+      expect(described_class.check_work_folder!(dir.join("log-2.json"))).to be_nil
       write("manifest.json", { "import" => "x" }.to_json)
       write("approvals.json", { "approvals" => [ { "block" => "chronicle", "quote" => "OK" } ] }.to_json)
       expect(described_class.check_work_folder!(dir.join("log.json"))).to be_nil
@@ -340,6 +341,16 @@ RSpec.describe ReferenceDataLoader do
       described_class.write(run("chronicle"), dir.join("log.json"))
 
       expect(JSON.parse(dir.join("log.json").read)["blocks"]["chronicle"]["approval"]).to eq("OK latest")
+    end
+
+    it "Lists a block whose approval has an empty quote as unapproved, and none on a dry run" do
+      source("chronicle")
+      write("approvals.json", { "approvals" => [ { "block" => "chronicle", "database" => described_class.database, "quote" => "" } ] }.to_json)
+      result = run("chronicle")
+      described_class.write(result, dir.join("log.json"))
+
+      expect(described_class.unapproved_blocks(result, dir.join("log.json"))).to eq([ "chronicle" ])
+      expect(described_class.unapproved_blocks(Struct.new(:dry_run?).new(true), dir.join("log.json"))).to eq([])
     end
 
     it "Logs no approval when the only one names no database" do
