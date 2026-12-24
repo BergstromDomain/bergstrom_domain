@@ -11,12 +11,19 @@ namespace :reference do
     loader = ReferenceDataLoader.new(app: args[:app], email: args[:email], dir: ENV["DIR"].presence || ReferenceDataLoader::DEFAULT_DIR,
                                      dry_run: dry_run)
     begin
-      ReferenceDataLoader.check_work_folder!(ENV["OUT"]) if ENV["OUT"].present?
+      ReferenceDataLoader.check_work_folder!(ENV["OUT"], dry_run: dry_run) if ENV["OUT"].present?
       result = loader.run!
     rescue ReferenceDataLoader::Error => e
-      ReferenceDataLoader.write(e.result, ENV["OUT"]) if e.result && ENV["OUT"].present?
+      stopped = "Stopped: #{e.message}"
+      if e.result && ENV["OUT"].present?
+        begin
+          ReferenceDataLoader.write(e.result, ENV["OUT"])
+        rescue SystemCallError => write_error
+          abort "#{stopped} (log not written: #{write_error.message})"
+        end
+      end
       in_out = e.result&.log_blocks&.any? && ENV["OUT"].present?
-      abort "Stopped: #{e.message}#{" (#{dry_run ? 'planned' : 'saved'} blocks are in OUT)" if in_out}"
+      abort "#{stopped}#{" (#{dry_run ? 'planned' : 'saved'} blocks are in OUT)" if in_out}"
     end
 
     result.rows.group_by { _1["block"] }.each do |block, rows|
@@ -29,6 +36,9 @@ namespace :reference do
     if ENV["OUT"].present?
       ReferenceDataLoader.write(result, ENV["OUT"])
       puts "Wrote #{ENV['OUT']}"
+      ReferenceDataLoader.unapproved_blocks(result, ENV["OUT"]).each do |block|
+        warn "  warning #{block}: no approval for #{ReferenceDataLoader.database} in approvals.json (logged as null)"
+      end
     end
     puts "(dry run: nothing saved)" if dry_run
   end

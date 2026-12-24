@@ -47,6 +47,24 @@ RSpec.describe "rake reference:load" do
       expect(BlogCategory.count).to eq(0)
       expect(out).not_to exist
     end
+
+    it "Keeps the reason it stopped when OUT can't be written either, and says the log wasn't written (Snag #21)" do
+      allow_any_instance_of(BlogCategory).to receive(:save).and_raise(RuntimeError, "disk full")
+      allow(ReferenceDataLoader).to receive(:write).and_raise(Errno::EACCES, out.to_s)
+
+      expect { run_task("chronicle") }
+        .to raise_error(SystemExit)
+        .and output(/Stopped: chronicle: nothing saved \(RuntimeError: disk full\).*log not written/m).to_stderr
+    end
+
+    it "Warns when a saved block has no approval for this database in approvals.json (Snag #20)" do
+      write("work/approvals.json", { "approvals" => [ { "block" => "chronicle", "databse" => ReferenceDataLoader.database, "quote" => "OK" } ] }.to_json)
+
+      expect { run_task("chronicle") }
+        .to output(/chronicle: no approval for #{ReferenceDataLoader.database} in approvals\.json/).to_stderr
+        .and output(/Wrote/).to_stdout
+      expect(JSON.parse(out.read)["blocks"]["chronicle"]["approval"]).to be_nil
+    end
   end
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────

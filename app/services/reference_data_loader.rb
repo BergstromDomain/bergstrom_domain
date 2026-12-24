@@ -135,28 +135,41 @@ class ReferenceDataLoader
   WORK_FILES = %w[manifest.json backup.json approvals.json log.json].freeze
 
   # Run before run!: write reads these after the commit, when a file it can't parse would
-  # leave the saved blocks out of log.json. Returns nil, or raises Error naming the file.
-  def self.check_work_folder!(path)
-    folder = Pathname(path).dirname
-    WORK_FILES.each do |name|
-      data = read_json(folder.join(name))
+  # leave the saved blocks out of log.json. A real run also merges into OUT itself, whatever its
+  # name (log-2.json), so OUT is checked like log.json; a dry run's OUT is overwritten, not read.
+  # Returns nil, or raises Error naming the file.
+  def self.check_work_folder!(path, dry_run: false)
+    path = Pathname(path)
+    files = WORK_FILES.map { [ _1, path.dirname.join(_1) ] }
+    files << [ path.basename.to_s, path ] unless dry_run || WORK_FILES.include?(path.basename.to_s)
+    files.each do |name, file|
+      data = read_json(file)
       raise Error, "#{name}: must be a JSON object" unless data.is_a?(Hash)
-      check_work_file!(name, data)
+      check_work_file!(WORK_FILES.include?(name) ? name : "log.json", data, label: name)
     rescue JSON::ParserError => e
       raise Error, "#{name}: can't be read (#{e.message.lines.first.strip})"
     end
     nil
   end
 
-  def self.check_work_file!(name, data)
+  # The blocks logged in OUT with no approval for this database (an approval without "block" or
+  # "database", or with a typo in either, matches nothing). The rake task warns about each one.
+  def self.unapproved_blocks(result, path)
+    return [] if result.dry_run? || !Pathname(path).exist?
+
+    logged = JSON.parse(Pathname(path).read).fetch("blocks", {})
+    result.log_blocks.map(&:first).select { logged.dig(_1, "approval").nil? }
+  end
+
+  def self.check_work_file!(name, data, label: name)
     case name
     when "approvals.json"
       approvals = data.fetch("approvals", [])
       return if approvals.is_a?(Array) && approvals.all? { _1.is_a?(Hash) && _1["quote"].is_a?(String) }
 
-      raise Error, %(#{name}: "approvals" must be a list of objects, each with a "quote")
+      raise Error, %(#{label}: "approvals" must be a list of objects, each with a "quote")
     when "log.json"
-      raise Error, %(#{name}: "blocks" must be an object) unless data.fetch("blocks", {}).is_a?(Hash)
+      raise Error, %(#{label}: "blocks" must be an object) unless data.fetch("blocks", {}).is_a?(Hash)
     end
   end
 
