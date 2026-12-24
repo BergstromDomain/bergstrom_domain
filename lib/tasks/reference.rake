@@ -10,18 +10,26 @@ namespace :reference do
     dry_run = ENV["DRY_RUN"].present?
     loader = ReferenceDataLoader.new(app: args[:app], email: args[:email], dir: ENV["DIR"].presence || ReferenceDataLoader::DEFAULT_DIR,
                                      dry_run: dry_run)
+    # Writes OUT and warns about saved blocks with no approval (Snag #20). If OUT can't be written,
+    # stops saying so, and names the blocks that were saved but not logged (Snag #21).
+    write_out = lambda do |result, stopped = nil|
+      ReferenceDataLoader.write(result, ENV["OUT"])
+      ReferenceDataLoader.unapproved_blocks(result, ENV["OUT"]).each do |block|
+        puts "  warning #{block}: no approval for #{ReferenceDataLoader.database} in approvals.json (logged as null)"
+      end
+    rescue SystemCallError => write_error
+      saved = result.dry_run? ? [] : result.log_blocks.map(&:first)
+      note = "#{result.dry_run? ? 'plan' : 'log'} not written: #{write_error.message}"
+      note += "; saved and not logged: #{saved.join(', ')}" if saved.any?
+      abort [ stopped, "(#{note})" ].compact.join(" ")
+    end
+
     begin
       ReferenceDataLoader.check_work_folder!(ENV["OUT"], dry_run: dry_run) if ENV["OUT"].present?
       result = loader.run!
     rescue ReferenceDataLoader::Error => e
       stopped = "Stopped: #{e.message}"
-      if e.result && ENV["OUT"].present?
-        begin
-          ReferenceDataLoader.write(e.result, ENV["OUT"])
-        rescue SystemCallError => write_error
-          abort "#{stopped} (log not written: #{write_error.message})"
-        end
-      end
+      write_out.call(e.result, stopped) if e.result && ENV["OUT"].present?
       in_out = e.result&.log_blocks&.any? && ENV["OUT"].present?
       abort "#{stopped}#{" (#{dry_run ? 'planned' : 'saved'} blocks are in OUT)" if in_out}"
     end
@@ -34,11 +42,8 @@ namespace :reference do
     end
     result.warnings.each { puts "  warning #{_1}" }
     if ENV["OUT"].present?
-      ReferenceDataLoader.write(result, ENV["OUT"])
+      write_out.call(result)
       puts "Wrote #{ENV['OUT']}"
-      ReferenceDataLoader.unapproved_blocks(result, ENV["OUT"]).each do |block|
-        warn "  warning #{block}: no approval for #{ReferenceDataLoader.database} in approvals.json (logged as null)"
-      end
     end
     puts "(dry run: nothing saved)" if dry_run
   end

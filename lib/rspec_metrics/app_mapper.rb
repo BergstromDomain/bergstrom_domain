@@ -22,6 +22,8 @@ module RspecMetrics
         events_mutes event_types_mutes people_mutes export_service import_service
         people_events person_event_filter person_contact
       ],
+      # Cookbook's reference data. Dossier's languages are under spec/*/dossier/, so they map by prefix;
+      # a language spec for another app would need its own entry or override.
       "Recipes" => %w[
         recipes cuisines food_types languages cuisine food_type language ingredient ingredient_section
       ],
@@ -46,12 +48,15 @@ module RspecMetrics
       ]
     }.freeze
 
-    # A topic or file name starting with one of these belongs to that app, so a new
-    # spec for it needs no entry above (spec/models/dossier/…, snag_comments_spec.rb).
+    # A topic or file name that is one of these words, its plural, or starts with it followed by "_"
+    # belongs to that app, so a new spec for it needs no entry above (spec/models/dossier/…,
+    # snag_comments_spec.rb, the landing pages chronicle_spec.rb and cookbook_spec.rb). Not a plain
+    # prefix: "recipient" or "snagging" would be someone else's.
     PREFIXES = {
       "dossier" => "Dossier", "purge_deleted_dossier" => "Dossier",
       "recipe" => "Recipes", "purge_deleted_recipes" => "Recipes", "cookbook" => "Recipes",
-      "blog_post" => "Blog_Posts",
+      "blog_post" => "Blog_Posts", "chronicle" => "Blog_Posts",
+      "event_tracker" => "Event_Tracker", "occasions" => "Event_Tracker",
       "snag" => "Snag", "docket" => "Docket"
     }.freeze
 
@@ -99,7 +104,7 @@ module RspecMetrics
     private
 
     def by_prefix(name)
-      PREFIXES.find { |prefix, _app| name.to_s.start_with?(prefix) }&.last
+      PREFIXES.find { |prefix, _app| name.to_s.match?(/\A#{prefix}(s?\z|s?_)/) }&.last
     end
 
     def file_stem

@@ -153,12 +153,12 @@ class ReferenceDataLoader
   end
 
   # The blocks logged in OUT with no approval for this database (an approval without "block" or
-  # "database", or with a typo in either, matches nothing). The rake task warns about each one.
+  # "database", or with a typo in either, matches nothing), or with an empty quote. The rake task warns about each one.
   def self.unapproved_blocks(result, path)
     return [] if result.dry_run? || !Pathname(path).exist?
 
     logged = JSON.parse(Pathname(path).read).fetch("blocks", {})
-    result.log_blocks.map(&:first).select { logged.dig(_1, "approval").nil? }
+    result.log_blocks.map(&:first).select { logged.dig(_1, "approval").blank? }
   end
 
   def self.check_work_file!(name, data, label: name)
