@@ -43,7 +43,8 @@ you looked at in this run**, and the deploy itself stays with Nik.
   you didn't mark it READY and why. Don't argue more than that.
 - An earlier report (a permission audit, a rehearsal write-up) is evidence only for what it checked
   and only while nothing contradicts it: search the open snags on development (`bin/rails runner
-  'Snag.where.not(status: %w[done wont_do]).find_each { |s| puts "##{s.id} #{s.priority} #{s.summary}" }'`,
+  'Snag.where.not(status: %w[done wont_do]).find_each { |s| puts "##{s.id} #{s.priority} #{s.summary} | #{s.description.to_plain_text.squish}" }'`,
+  so the search sees the file names and details that live in the description,
   read-only; if the runner fails, the item is NOT CHECKED with the error, never READY) and the ToDos and Defect files under `docs/context-prompts/active/` for open findings on the same item (`grep -n -i "leak\|privacy"`,
   say). An open finding there means BLOCKED, whatever the earlier report's count was.
 - An item with several checks (S8's three scanners) is READY only when every check ran in this

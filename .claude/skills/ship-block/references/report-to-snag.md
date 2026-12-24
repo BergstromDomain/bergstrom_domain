@@ -85,7 +85,13 @@ now), write those findings into a tracked ToDos file on the branch, in the forma
 - **File:** the app's ToDos file under `docs/context-prompts/active/` (`<Brand>_ToDos.md`;
   `BergstromDomain_ToDo.md` for `Main`, `Claude_ToDos.md` for `.claude/`).
 - **Section:** `## Review findings not fixed: <branch> (<YYYY-MM-DD>)`, then one line per finding:
-  `- [ ] <severity or rating> <file>:<line> (as of <short SHA>): <the finding>. Fix: <suggested fix>. (<reviewer>)`
+  `- [ ] <TAG> <file>:<line> (as of <short SHA>): <the finding>. Fix: <suggested fix>. (<reviewer>)`,
+  where `<TAG>` is the word the importer reads for the priority: `CRITICAL`, `HIGH`, `MEDIUM` or `LOW`,
+  from the table above (a Blocker is `CRITICAL`, a [6] gap `MEDIUM`, and so on; keep the original
+  rating after it, e.g. `MEDIUM [6]`). The importer makes every line in this section a `bug`: after
+  the import, set the kind by hand for a deferred Change (`new_feature`) or a follow-up (`other`).
 - **Commit** it on its own: `<App>: docs: review findings not fixed on <branch> recorded in <file>`.
 - The PR body's list then ends with `Recorded in <file> (development was unreachable).` instead of
   "Reported to Snag", and the reply says so.
+- **Some reported, some not:** each finding's line in the PR body says where it went (`Snag #<N> …`
+  or `<file> …`), and the closing line names both: `Reported to Snag on development; <n> recorded in <file>.`
