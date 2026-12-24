@@ -74,6 +74,23 @@ module BulletReport
       Bullet.enable = was_enabled
     end
 
+    # Before the suite: an empty report, and no examples counted yet.
+    def start!(report)
+      FileUtils.mkdir_p(report.dirname)
+      File.write(report, "")
+      self.recorded_examples = 0
+    end
+
+    # After the suite: the summary lines to print.
+    def finish!(report)
+      count = File.foreach(report).count
+      recorded = recorded_examples.to_i
+      lines = [ "Bullet report: #{count} warning(s) from #{recorded} recorded example(s) " \
+                "written to #{report.relative_path_from(Rails.root)}" ]
+      lines << "Bullet report: no example was recorded (only request and non-JS feature specs are)" if recorded.zero?
+      lines
+    end
+
     # Called just before Bullet.end_request throws the request's warnings away
     # (Bullet's Rack middleware calls end_request in its own ensure, so nothing
     # outside the middleware can read them afterwards).
@@ -161,10 +178,7 @@ RSpec.configure do |config|
   if ENV["BULLET_REPORT"].present?
     report = BulletReport.resolve(ENV["BULLET_REPORT"])
 
-    config.before(:suite) do
-      FileUtils.mkdir_p(report.dirname)
-      File.write(report, "")
-    end
+    config.before(:suite) { BulletReport.start!(report) }
 
     config.around(:each) do |example|
       if BulletReport.record?(example.metadata)
@@ -175,12 +189,6 @@ RSpec.configure do |config|
       end
     end
 
-    config.after(:suite) do
-      count = File.foreach(report).count
-      recorded = BulletReport.recorded_examples.to_i
-      puts "\nBullet report: #{count} warning(s) from #{recorded} recorded example(s) " \
-           "written to #{report.relative_path_from(Rails.root)}"
-      puts "Bullet report: no example was recorded (only request and non-JS feature specs are)" if recorded.zero?
-    end
+    config.after(:suite) { puts "", *BulletReport.finish!(report) }
   end
 end
