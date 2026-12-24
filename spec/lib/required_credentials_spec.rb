@@ -33,9 +33,28 @@ RSpec.describe RequiredCredentials do
       expect { described_class.check!({}, env: { "SECRET_KEY_BASE_DUMMY" => "1" }) }.not_to raise_error
     end
 
-    it "Checks credentials read from an encrypted file the same way as a Hash" do
-      credentials = ActiveSupport::OrderedOptions.new.merge!(postmark: { api_token: "a-token" })
-      expect { described_class.check!(credentials, env: {}) }.not_to raise_error
+    it "Reads the real environment when none is passed, so the Dockerfile's asset build is let through" do
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("SECRET_KEY_BASE_DUMMY").and_return("1")
+      expect { described_class.check!({}) }.not_to raise_error
+    end
+
+    it "Checks real encrypted credentials the same way as a Hash" do
+      dir = Pathname(Dir.mktmpdir)
+      key = ActiveSupport::EncryptedConfiguration.generate_key
+      (dir / "test.key").write(key)
+      encrypted = lambda do |yaml|
+        config = ActiveSupport::EncryptedConfiguration.new(config_path: dir / "test.yml.enc", key_path: dir / "test.key",
+                                                          env_key: "UNUSED_TEST_KEY", raise_if_missing_key: true)
+        config.write(yaml)
+        config
+      end
+
+      expect { described_class.check!(encrypted.call("postmark:\n  api_token: a-token\n"), env: {}) }.not_to raise_error
+      expect { described_class.check!(encrypted.call("other: 1\n"), env: {}) }
+        .to raise_error(RequiredCredentials::Missing, /postmark\.api_token/)
+    ensure
+      FileUtils.rm_rf(dir) if dir
     end
   end
 
@@ -44,6 +63,11 @@ RSpec.describe RequiredCredentials do
     it "Refuses a postmark section that has no api_token" do
       expect { described_class.check!({ postmark: {} }, env: {}) }
         .to raise_error(RequiredCredentials::Missing, /postmark\.api_token/)
+    end
+
+    it "Points at a runbook that exists and at the master key, for when the credentials can't be decrypted" do
+      expect(Rails.root.join(RequiredCredentials::RUNBOOK_PATH)).to exist
+      expect { described_class.check!({}, env: {}) }.to raise_error(RequiredCredentials::Missing, /RAILS_MASTER_KEY/)
     end
 
     it "Still checks when SECRET_KEY_BASE_DUMMY is set but empty" do

@@ -11,7 +11,8 @@ module RequiredCredentials
   class Missing < StandardError; end
 
   KEYS = [ %i[postmark api_token] ].freeze
-  RUNBOOK = "docs/context-prompts/active/BergstromDomain_Feature_Sign_Up_Verification.md (Block 5)"
+  RUNBOOK_PATH = "docs/context-prompts/active/BergstromDomain_Feature_Sign_Up_Verification.md"
+  RUNBOOK = "#{RUNBOOK_PATH} (Block 5)"
 
   def self.check!(credentials, env: ENV)
     return if env["SECRET_KEY_BASE_DUMMY"].present?
@@ -20,6 +21,7 @@ module RequiredCredentials
     return if missing.empty?
 
     raise Missing, "Production won't start without #{missing.map { |path| path.join('.') }.join(', ')} " \
-                   "in the production credentials. Add it first: see #{RUNBOOK}."
+                   "in the production credentials. Add it first: see #{RUNBOOK}. If it is there, the credentials " \
+                   "couldn't be decrypted: check RAILS_MASTER_KEY."
   end
 end
