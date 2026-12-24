@@ -4,14 +4,15 @@
 # development database; on production Nik runs them (Claude never runs production commands).
 namespace :snag do
   desc "Report a snag as Claude Code: snag:report[SUMMARY,APP,KIND] DESCRIPTION_FILE=path " \
-       "(APP an app key or core; KIND bug, new_feature or other, default bug; REPORTER_EMAIL= someone " \
-       "other than the first System Admin)"
+       "(APP an app key or core; KIND bug, new_feature or other, default bug; PRIORITY= critical, high, " \
+       "medium or low, default medium; REPORTER_EMAIL= someone other than the first System Admin)"
   task :report, [ :summary, :app, :kind ] => :environment do |_task, args|
     file = ENV["DESCRIPTION_FILE"].to_s
     abort "Give the description in a file: DESCRIPTION_FILE=path (#{file.presence || 'not set'} can't be read)" unless File.file?(file)
 
     snag = SnagReportService.call(summary: args[:summary], app: args[:app], kind: args[:kind].presence || "bug",
-                                  description: File.read(file), reporter_email: ENV["REPORTER_EMAIL"])
+                                  description: File.read(file), reporter_email: ENV["REPORTER_EMAIL"],
+                                  priority: ENV["PRIORITY"].presence || "medium")
     puts "Snag ##{snag.id} reported: #{Rails.application.routes.url_helpers.snag_snag_path(snag)}"
   rescue SnagReportService::Error => e
     abort "Not reported: #{e.message}"
