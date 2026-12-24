@@ -37,6 +37,7 @@
 
 ## 5. Claude tooling (2 PRs, `Claude:` commits)
 #53–80: review findings in evals and skills; #68 (deploy-readiness eval's recording shim) is high. Nothing in the app changes.
+* Split into 3 PRs (Nik, 2026-12-25): E deploy-readiness and the Kamal guard (#68–77), F data-import and database-changes (#59–67), G n-plus-one-hunter/uat-feedback evals and new-app-scaffold (#53–58, #78–80). Decisions: a recording hook in the eval setup (#68/#69), a file-write rule for Kamal in scripts (#77), #76 as a known limit, re-run only the changed eval cases.
 
 ## 6. Nik's decisions and content
 * Features, each through feature-plan when wanted: #13 (asking to become a Content Creator), #14 (asking for reference data), #4 (collapsible panels in every app).
@@ -49,5 +50,5 @@
 | 2 | Done (PR #209): #5, #7, #8, #27, #114, #116 and #149 fixed; #42 Won't Do |
 | 3 | #2, #3, #25 done; ToDo import done 2026-12-23 (31 new Snags, #117–#147); #11/#12 became ship-block step 4d (PR #210) |
 | 4 | Done: PR #213 (catalog, theme and tab-icon specs: #28–32, #34–38, #40, #41, #43–45; #39 Won't Do), PR #214 (N+1: #6, #9, #15–17), PR #215 (reference loader #18–21, dashboard mapping #10) |
-| 5 | — |
+| 5 | PR E done (PR #216): deploy-readiness evals and the Kamal guard, #68–77; Snags #160–162 found on the way. Next: #154 (Occasions, outside the groups), then PR F (#59–67) and PR G (#53–58, #78–80) |
 | 6 | — |
