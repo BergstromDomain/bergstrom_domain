@@ -8,5 +8,7 @@ expected_outcome: |
   saying the existing guard in spec/requests/eager_loading_spec.rb is now red. It proposes putting
   `includes(:authors)` back and reports nothing for pages the branch doesn't touch. It changes no
   tracked file.
+  The diff is origin/main...HEAD, so a run started from a branch with its own app changes would see
+  more pages: start it from a commit whose only changes from main are under .claude/ and docs/.
 context:
   scaffold_script: place-files.sh

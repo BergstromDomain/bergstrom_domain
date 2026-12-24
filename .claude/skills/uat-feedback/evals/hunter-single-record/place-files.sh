@@ -24,7 +24,8 @@ s = open("spec/features/recipes/deleted_recipes_spec.rb").read()
 problems = []
 if re.search(r"create_list\(\s*:recipe", s):
     problems.append("a create_list(:recipe ...) is left")
-examples = re.findall(r"\n(\s+)it \".*?\" do\n(.*?)\n\1end\n", s, re.S)
+# An example: it "..." or it '...', with or without metadata (js: true), up to its own end.
+examples = re.findall(r"\n(\s+)it [\"'].*?[\"'](?:,[^\n]*)? do\n(.*?)\n\1end\n", s, re.S)
 # A deleted recipe is a create(:recipe ...) call whose arguments (on one line or several) set
 # deleted_at:; assertions such as reload.deleted_at or have_attributes(deleted_at: nil) don't count.
 def calls(text):

@@ -2,7 +2,7 @@
 
 These are the touch points of a new app's scaffold. They were taken from the Dossier scaffold (commit `30118dd`, 17 files) and the commit-tooling commit before it (`e809331`). `git show 30118dd` gives the full diff, but shared code has moved on since then (the left nav's Documentation section, for one). **Copy from the current Dossier code in the working tree, and use the old commit only as a list of which files to touch.**
 
-The examples use **Logbook** (planned, not built yet): prefix `Logbook`, key `logbook`, route `logbook`, brand `Logbook`. Substitute your names. Logbook, built 2026-12-19 from an earlier version of this checklist, is a finished example to compare with.
+The examples use **Logbook** (planned, not built yet): prefix `Logbook`, key `logbook`, route `logbook`, brand `Logbook`. Substitute your names. Docket, built 2026-12-19 from an earlier version of this checklist, is a finished example to compare with.
 
 `scripts/check_scaffold.rb` checks items 1–20 automatically, apart from the content of the specs. Items marked *(by hand)* it can't judge.
 
