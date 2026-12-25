@@ -27,5 +27,14 @@ module BergstromDomain
     # config.eager_load_paths << Rails.root.join("extras")
     config.active_storage.variant_processor = :vips
     config.active_record.schema_format = :sql
+    # deliver_later retries temporary Postmark and network errors (app/jobs/mail_delivery_job.rb, Snag #134).
+    config.action_mailer.delivery_job = "MailDeliveryJob"
+    # Mission Control Jobs (/system_admin/jobs) sits behind the System Admin check and the app's own
+    # sign-in, not a separate HTTP password (Snags #129, #131, #135).
+    config.mission_control.jobs.base_controller_class = "SystemAdmin::BaseController"
+    config.mission_control.jobs.http_basic_auth_enabled = false
+    # Read Solid Queue (production's adapter) in every environment, so the specs test what production
+    # shows; without it, test and development would register the async adapter, which has no failed jobs.
+    config.mission_control.jobs.adapters = [ :solid_queue ]
   end
 end

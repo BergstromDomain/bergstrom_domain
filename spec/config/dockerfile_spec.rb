@@ -31,5 +31,26 @@ RSpec.describe "Dockerfile" do
       installed = dockerfile.scan(/apt-get install[^&]*/).join(" ").split
       expect(installed).not_to include("nodejs", "npm")
     end
+
+    # Snag #160: with only development left out, every gem in the :test and :development, :test groups
+    # (Capybara, Selenium, RSpec, FactoryBot, Bullet...) went into the production image.
+    it "Leaves the development and test gems out of the image" do
+      without = base_stage[/BUNDLE_WITHOUT="([^"]*)"/, 1].to_s.split(/[:\s]/)
+      expect(without).to include("development", "test")
+    end
+
+    # RequiredCredentials.check! skips the Postmark token check only for exactly SECRET_KEY_BASE_DUMMY=1
+    # (Snag #152), so the asset build must keep that value or the image build stops on the check.
+    it "Builds the assets with SECRET_KEY_BASE_DUMMY=1, the one value the credentials check lets through" do
+      expect(dockerfile).to match(/SECRET_KEY_BASE_DUMMY=1 \S*rails assets:precompile/)
+    end
+
+    it "Puts no gem the app needs in production in the groups it leaves out" do
+      gemfile = Rails.root.join("Gemfile").read
+      left_out = gemfile.scan(/^group ([^\n]+) do\n(.*?)^end/m).select { |groups, _| groups.scan(/:(\w+)/).flatten.all? { %w[development test].include?(_1) } }
+      gems = left_out.flat_map { |_, body| body.scan(/^\s*gem "([^"]+)"/).flatten }
+      expect(gems).not_to be_empty
+      expect(gems & %w[rails pg puma solid_queue solid_cache solid_cable postmark-rails ferrum bootsnap]).to be_empty
+    end
   end
 end

@@ -74,5 +74,14 @@ RSpec.describe RequiredCredentials do
       expect { described_class.check!({}, env: { "SECRET_KEY_BASE_DUMMY" => "" }) }
         .to raise_error(RequiredCredentials::Missing)
     end
+
+    # Snag #152: only the asset build's exact value skips the check, so a stray "0" or "true" left in a
+    # deploy's environment can't quietly switch it off.
+    it "Still checks when SECRET_KEY_BASE_DUMMY is anything but the asset build's 1" do
+      %w[0 true yes 11].each do |value|
+        expect { described_class.check!({}, env: { "SECRET_KEY_BASE_DUMMY" => value }) }
+          .to raise_error(RequiredCredentials::Missing), "SECRET_KEY_BASE_DUMMY=#{value} skipped the check"
+      end
+    end
   end
 end

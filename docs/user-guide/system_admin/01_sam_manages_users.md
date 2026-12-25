@@ -16,9 +16,10 @@ A system admin can do everything an admin can (see Adam's chapter), plus manage 
 
 System admins get one more menu in the top bar.
 
-![The System Admin menu open in the top bar: User Management and App Management](images/sam_system_admin_menu.png)
+![The System Admin menu open in the top bar: User Management, Background Jobs and App Management](images/sam_system_admin_menu.png)
 
 - **User Management** lists everyone who has signed up, and is where you approve, reject, suspend and change roles.
+- **Background Jobs** shows the site's background work, such as sending emails. If an email still can't be sent after a few tries (the mail service was down, say), it is listed under **Failed**, with the reason. From there you can **Retry** it or **Discard** it.
 - **App Management** isn't built yet.
 
 ## Reviewing a Sign-Up Request
