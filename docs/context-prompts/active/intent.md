@@ -1,8 +1,8 @@
 # Intent: Core Snags group 8 (sign-in, sign-up and System Admin self-actions)
 
 * **Updated:** 2026-12-26
-* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Change_Sign_In_Group_8.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
-* **Branch:** `feature/main-core-snags-sign-in`
+* **Plan doc:** `docs/context-prompts/archive/BergstromDomain_Change_Sign_In_Group_8.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
+* **Branch:** `feature/main-core-snags-sign-in` (merged PR #221, 2026-12-26)
 
 ## Goal
 The server refuses what the pages already hide, and the session and password routes list only real actions (Snags #119, #125, #126, #128, #132).
