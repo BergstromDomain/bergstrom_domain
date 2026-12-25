@@ -2,37 +2,37 @@
 require "rails_helper"
 
 RSpec.describe "User Actions", type: :feature do
-  let!(:sam)             { create(:user, :system_admin) }
+  let!(:sam) { create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin") }
   # Pat has verified her email, so Approve is available (Sign-up Block 4).
-  let!(:pending_user)    { create(:user, first_name: "Pat",  status: "pending", email_verified_at: Time.current) }
-  let!(:active_user)     { create(:user, first_name: "Alex", status: "active") }
-  let!(:suspended_user)  { create(:user, first_name: "Sue",  status: "suspended") }
+  let!(:pat)  { create(:user, first_name: "Pat", last_name: "Pending", status: "pending", email_verified_at: Time.current) }
+  let!(:uno)  { create(:user, first_name: "Uno", last_name: "User") }
+  let!(:sue)  { create(:user, first_name: "Sue", last_name: "Suspended", status: "suspended") }
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
-    it "Approves a pending user" do
+    it "Approves Pat Pending" do
       sign_in_as sam
-      visit system_admin_user_path(pending_user)
+      visit system_admin_user_path(pat)
 
       click_button "Approve"
 
-      expect(page).to have_current_path(system_admin_user_path(pending_user))
+      expect(page).to have_current_path(system_admin_user_path(pat))
       expect(page).to have_css("[data-testid='flash-notice']")
-      expect(pending_user.reload.status).to eq("active")
+      expect(pat.reload.status).to eq("active")
     end
 
-    it "Sends an approval email" do
+    it "Sends Pat an approval email" do
       sign_in_as sam
-      visit system_admin_user_path(pending_user)
+      visit system_admin_user_path(pat)
 
       expect {
         click_button "Approve"
       }.to have_enqueued_mail(UserMailer, :approved)
     end
 
-    it "Rejects a pending user and removes the record" do
+    it "Rejects Pat Pending and removes her record" do
       sign_in_as sam
-      visit system_admin_user_path(pending_user)
+      visit system_admin_user_path(pat)
 
       expect { click_button "Reject" }.to change(User, :count).by(-1)
 
@@ -40,65 +40,65 @@ RSpec.describe "User Actions", type: :feature do
       expect(page).to have_css("[data-testid='flash-notice']")
     end
 
-    it "Suspends an active user" do
+    it "Suspends Uno User" do
       sign_in_as sam
-      visit system_admin_user_path(active_user)
+      visit system_admin_user_path(uno)
 
       click_button "Suspend"
 
-      expect(page).to have_current_path(system_admin_user_path(active_user))
-      expect(active_user.reload.status).to eq("suspended")
+      expect(page).to have_current_path(system_admin_user_path(uno))
+      expect(uno.reload.status).to eq("suspended")
     end
 
-    it "Ends all of the suspended user's sessions, on every device" do
-      2.times { |i| active_user.sessions.create!(user_agent: "Device #{i}", ip_address: "127.0.0.#{i + 2}") }
+    it "Ends all of Uno's sessions when he is suspended, on every device" do
+      2.times { |i| uno.sessions.create!(user_agent: "Device #{i}", ip_address: "127.0.0.#{i + 2}") }
       sign_in_as sam
-      visit system_admin_user_path(active_user)
+      visit system_admin_user_path(uno)
 
       click_button "Suspend"
 
       expect(page).to have_css("[data-testid='flash-notice']", text: "has been suspended.")
-      expect(active_user.sessions.count).to eq(0)
+      expect(uno.sessions.count).to eq(0)
     end
 
-    it "Sends a suspension email" do
+    it "Sends Uno a suspension email" do
       sign_in_as sam
-      visit system_admin_user_path(active_user)
+      visit system_admin_user_path(uno)
 
       expect {
         click_button "Suspend"
       }.to have_enqueued_mail(UserMailer, :suspended)
     end
 
-    it "Reactivates a suspended user" do
+    it "Reactivates Sue Suspended" do
       sign_in_as sam
-      visit system_admin_user_path(suspended_user)
+      visit system_admin_user_path(sue)
 
       click_button "Reactivate"
 
-      expect(page).to have_current_path(system_admin_user_path(suspended_user))
-      expect(suspended_user.reload.status).to eq("active")
+      expect(page).to have_current_path(system_admin_user_path(sue))
+      expect(sue.reload.status).to eq("active")
     end
 
-    it "Changes a user's role" do
+    it "Changes Uno's role" do
       sign_in_as sam
-      visit system_admin_user_path(active_user)
+      visit system_admin_user_path(uno)
 
       select "Content creator", from: "role"
       click_button "Update Role"
 
       expect(page).to have_css("[data-testid='flash-notice']")
-      expect(active_user.reload.role).to eq("content_creator")
+      expect(uno.reload.role).to eq("content_creator")
     end
   end
 
-  # 2) Edge Cases ─────────────────────────────────────────────────────────────
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Leaves other users' sessions alone when one user is suspended" do
+    it "Leaves Ulrika's session alone when Uno is suspended" do
       ulrika = create(:user, first_name: "Ulrika", last_name: "User")
       ulrika.sessions.create!(user_agent: "Ulrika's device", ip_address: "127.0.0.9")
       sign_in_as sam
-      visit system_admin_user_path(active_user)
+      visit system_admin_user_path(uno)
 
       click_button "Suspend"
 
@@ -106,7 +106,7 @@ RSpec.describe "User Actions", type: :feature do
       expect(ulrika.sessions.count).to eq(1)
     end
 
-    it "Does not show a Suspend button for the signed-in system admin" do
+    it "Does not show Sam a Suspend button on his own page" do
       sign_in_as sam
       visit system_admin_user_path(sam)
 

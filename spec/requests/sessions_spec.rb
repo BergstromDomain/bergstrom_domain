@@ -139,6 +139,20 @@ RSpec.describe "Sessions", type: :request do
         expect(response).to redirect_to(instance_exec(uno, &expected_url))
       end
     end
+
+    # Snag #122: the two ways the table above falls through.
+    it "Sends Uno to the home page when his Start Page is Home, even with a Chronicle page saved" do
+      uno.app_settings_for("blog_posts").update!(start_page: "filter_posts")
+      expect(uno.start_page).to eq("home")
+      sign_in_with(uno)
+      expect(response).to redirect_to(root_url)
+    end
+
+    it "Sends Uno to Chronicle's landing page when Chronicle is his Start Page but no page in it is chosen" do
+      uno.update!(start_page: "blog_posts")
+      sign_in_with(uno)
+      expect(response).to redirect_to(chronicle_url)
+    end
   end
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────

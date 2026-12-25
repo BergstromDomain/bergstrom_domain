@@ -12,6 +12,10 @@ RSpec.describe User, type: :model do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Isn't verified until verify_email! is called" do
+      expect { pat.verify_email! }.to change(pat, :email_verified?).from(false).to(true)
+    end
+
     it "Finds Pat from her verification token" do
       expect(find_by(token_for(pat))).to eq(pat)
     end
@@ -43,10 +47,6 @@ RSpec.describe User, type: :model do
       token = token_for(pat)
       pat.update!(email_address: "pat.new@example.com")
       expect(find_by(token)).to be_nil
-    end
-
-    it "Isn't verified until verify_email! is called" do
-      expect { pat.verify_email! }.to change(pat, :email_verified?).from(false).to(true)
     end
   end
 

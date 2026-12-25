@@ -92,6 +92,42 @@ RSpec.describe "Settings", type: :request do
       expect(response).to redirect_to(new_session_path)
       expect(uno.reload.status).to eq("active")
     end
+
+    # Snag #118: every other Settings write sends Gary to sign in too, and saves nothing (Verify Email
+    # and Delete Account have their own Gary examples above).
+    {
+      "update"                    => -> { patch settings_path, params: { user: { first_name: "Gareth" } } },
+      "update_password"           => -> { patch settings_password_path, params: { current_password: "password123", password: "new-password1", password_confirmation: "new-password1" } },
+      "update_preferences"        => -> { patch settings_preferences_path, params: { user: { start_page: "blog_posts" } } },
+      "update_chronicle_settings" => -> { patch settings_chronicle_path, params: { user_app_setting: { start_page: "filter_posts" } } },
+      "update_cookbook_settings"  => -> { patch settings_cookbook_path, params: { user_app_setting: { start_page: "cuisines" } } },
+      "update_occasions_settings" => -> { patch settings_occasions_path, params: { user_app_setting: { start_page: "people" } } }
+    }.each do |action, request|
+      it "Sends Gary to sign in on #{action}, saving nothing" do
+        uno
+        expect { instance_exec(&request) }.not_to change { [ User.maximum(:updated_at), UserAppSetting.count ] }
+        expect(response).to redirect_to(new_session_path)
+        expect(uno.reload).to have_attributes(first_name: "Uno", start_page: "home")
+      end
+    end
+  end
+
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    # Snag #120: Delete Account ends every session whatever the role, not only Uno's.
+    { "Charlie Content Creator" => [ :user, :content_creator ], "Adam Admin" => [ :user, :admin ] }.each do |persona, factory|
+      it "Ends every one of #{persona}'s sessions on Delete Account" do
+        first, last = persona.split(" ", 2)
+        user = create(*factory, first_name: first, last_name: last)
+        user.sessions.create!(user_agent: "Another device", ip_address: "127.0.0.2")
+        sign_in_as(user)
+
+        delete settings_path
+        expect(response).to redirect_to(root_path)
+        expect(user.reload).to be_suspended
+        expect(user.sessions.count).to eq(0)
+      end
+    end
   end
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
