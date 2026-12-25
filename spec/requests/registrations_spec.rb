@@ -38,10 +38,44 @@ RSpec.describe "Registrations", type: :request do
       expect(User.count).to eq(0)
       expect(response).to have_http_status(:unprocessable_entity)
     end
+
+    # Snag #128: Sign Up is for people without an account; a signed-in user would make a second,
+    # pending one and get its verification email.
+    { "Uno User" => [ :user ], "Charlie Content Creator" => [ :user, :content_creator ],
+      "Adam Admin" => [ :user, :admin ], "Sam SysAdmin" => [ :user, :system_admin ] }.each do |persona, factory|
+      it "Sends #{persona} home from the Sign Up page: they're already signed in" do
+        sign_in_as(create(*factory))
+        get sign_up_path
+        expect(response).to redirect_to(root_path)
+        expect(flash[:notice]).to eq("You're already signed in.")
+      end
+    end
+
+    { "Uno User" => [ :user ], "Sam SysAdmin" => [ :user, :system_admin ] }.each do |persona, factory|
+      it "Creates no second account when #{persona} submits Sign Up, and keeps them signed in" do
+        user = create(*factory)
+        sign_in_as(user)
+        expect { sign_up }.not_to have_enqueued_mail(UserMailer, :verify_email)
+        expect(response).to redirect_to(root_path)
+        expect(flash[:notice]).to eq("You're already signed in.")
+        expect(User.count).to eq(1)
+        expect(user.sessions.count).to eq(1)
+      end
+    end
   end
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Shows Pat the Sign Up form once her old session has ended: she counts as signed out" do
+      pat = create(:user, first_name: "Pat", last_name: "Pending")
+      sign_in_as(pat)
+      pat.update!(status: "pending")
+
+      get sign_up_path
+      expect(response).to have_http_status(:ok)
+      expect(pat.sessions.count).to eq(0)
+    end
+
     it "Sends the email to the address as stored, in lower case" do
       expect { sign_up(email_address: "  GARY.Guest@Example.COM ") }
         .to have_enqueued_mail(UserMailer, :verify_email)
