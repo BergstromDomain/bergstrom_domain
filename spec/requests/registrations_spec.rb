@@ -44,16 +44,19 @@ RSpec.describe "Registrations", type: :request do
     { "Uno User" => [ :user ], "Charlie Content Creator" => [ :user, :content_creator ],
       "Adam Admin" => [ :user, :admin ], "Sam SysAdmin" => [ :user, :system_admin ] }.each do |persona, factory|
       it "Sends #{persona} home from the Sign Up page: they're already signed in" do
-        sign_in_as(create(*factory))
+        first, last = persona.split(" ", 2)
+        sign_in_as(create(*factory, first_name: first, last_name: last))
         get sign_up_path
         expect(response).to redirect_to(root_path)
         expect(flash[:notice]).to eq("You're already signed in.")
       end
     end
 
-    { "Uno User" => [ :user ], "Sam SysAdmin" => [ :user, :system_admin ] }.each do |persona, factory|
+    { "Uno User" => [ :user ], "Charlie Content Creator" => [ :user, :content_creator ],
+      "Adam Admin" => [ :user, :admin ], "Sam SysAdmin" => [ :user, :system_admin ] }.each do |persona, factory|
       it "Creates no second account when #{persona} submits Sign Up, and keeps them signed in" do
-        user = create(*factory)
+        first, last = persona.split(" ", 2)
+        user = create(*factory, first_name: first, last_name: last)
         sign_in_as(user)
         expect { sign_up }.not_to have_enqueued_mail(UserMailer, :verify_email)
         expect(response).to redirect_to(root_path)
@@ -73,6 +76,7 @@ RSpec.describe "Registrations", type: :request do
 
       get sign_up_path
       expect(response).to have_http_status(:ok)
+      expect(response.body).to include('data-testid="sign-up-panel"')
       expect(pat.sessions.count).to eq(0)
     end
 
@@ -85,6 +89,16 @@ RSpec.describe "Registrations", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    # The signed-in check runs before the rate limit, so a signed-in user is told why, not "too many".
+    it "Tells signed-in Uno he's already signed in even when the network is over the sign-up limit" do
+      sign_in_as(create(:user, first_name: "Uno", last_name: "User"))
+      allow(RegistrationsController.cache_store).to receive(:increment).and_return(6)
+      sign_up
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("You're already signed in.")
+      expect(User.count).to eq(1)
+    end
+
     it "Refuses a sixth sign-up from the same network within an hour, saving nothing and sending nothing" do
       # The test cache counts nothing, so the store reports the sixth attempt directly.
       allow(RegistrationsController.cache_store).to receive(:increment).and_return(6)

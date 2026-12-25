@@ -94,6 +94,7 @@ RSpec.describe "Users", type: :request do
         end
       end
     end
+
     # Core Snags group 8 (Snag #132): the server refuses what the page hides. A System Admin can't
     # suspend himself, change his own role or reject anyone who isn't a pending request, so the site
     # can't be left without a System Admin and an account can't be deleted by a stray POST.
@@ -124,6 +125,7 @@ RSpec.describe "Users", type: :request do
 
       it "Refuses the only System Admin changing his own role, so the site keeps one" do
         patch role_system_admin_user_path(sam), params: { role: "app_user" }
+        expect(response).to redirect_to(system_admin_user_path(sam))
         expect(flash[:alert]).to eq("You can't change your own role. Another System Admin can.")
         expect(User.system_admin.count).to eq(1)
         expect(sam.reload).to be_system_admin
@@ -133,11 +135,12 @@ RSpec.describe "Users", type: :request do
         expect { post reject_system_admin_user_path(uno) }.not_to have_enqueued_mail(UserMailer, :rejected)
         expect(response).to redirect_to(system_admin_user_path(uno))
         expect(flash[:alert]).to eq(not_pending)
-        expect(User.exists?(uno.id)).to be(true)
+        expect(uno.reload).to be_active
       end
 
       it "Refuses rejecting Sue, who is suspended" do
         expect { post reject_system_admin_user_path(sue) }.not_to have_enqueued_mail(UserMailer, :rejected)
+        expect(response).to redirect_to(system_admin_user_path(sue))
         expect(flash[:alert]).to eq(not_pending)
         expect(sue.reload).to be_suspended
       end
@@ -181,6 +184,8 @@ RSpec.describe "Users", type: :request do
 
       it "Lets Rita suspend Sam, ending his sessions and emailing him" do
         expect { post suspend_system_admin_user_path(sam) }.to have_enqueued_mail(UserMailer, :suspended).with(sam)
+        expect(response).to redirect_to(system_admin_user_path(sam))
+        expect(flash[:notice]).to eq("#{sam.first_name} #{sam.last_name} has been suspended.")
         expect(sam.reload).to be_suspended
         expect(sam.sessions.count).to eq(0)
       end
@@ -204,11 +209,11 @@ RSpec.describe "Users", type: :request do
       sign_in_as(sam)
       allow_any_instance_of(Session).to receive(:destroy).and_raise(RuntimeError, "the database went away")
 
-      expect { post suspend_system_admin_user_path(ulrika) }.to raise_error(RuntimeError, "the database went away")
+      expect {
+        expect { post suspend_system_admin_user_path(ulrika) }.to raise_error(RuntimeError, "the database went away")
+      }.not_to have_enqueued_mail(UserMailer, :suspended)
       expect(ulrika.reload).to be_active
       expect(ulrika.sessions.count).to eq(1)
-      mails = ActiveJob::Base.queue_adapter.enqueued_jobs.map { |job| job[:args]&.first(2) }
-      expect(mails).not_to include(%w[UserMailer suspended])
     end
 
     it "Won't reactivate Pat, who is pending and unverified: Approve is the only way in" do

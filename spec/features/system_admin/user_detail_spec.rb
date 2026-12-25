@@ -62,6 +62,18 @@ RSpec.describe "User Detail", type: :feature do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    # Core Snags group 8: a System Admin can't change their own role, so their own page doesn't offer it.
+    it "Does not show Change Role on Sam's own page, but does on Ulrika User's" do
+      ulrika = create(:user, first_name: "Ulrika", last_name: "User")
+      sign_in_as sam
+      visit system_admin_user_path(sam)
+      expect(page).to have_css("[data-testid='user-role']")
+      expect(page).not_to have_css("[data-testid='user-role-panel']")
+
+      visit system_admin_user_path(ulrika)
+      expect(page).to have_css("[data-testid='user-role-panel']")
+    end
+
     it "Shows Approve disabled, with the reason beside it, while Pat's email isn't verified" do
       sign_in_as sam
       visit system_admin_user_path(pending_user)
@@ -129,17 +141,6 @@ RSpec.describe "User Detail", type: :feature do
       visit system_admin_user_path(sam)
 
       expect(page).not_to have_css("[data-testid='suspend-button']")
-    end
-
-    # Core Snags group 8: a System Admin can't change their own role, so their own page doesn't offer it.
-    it "Does not show Change Role on Sam's own page, but does on Alex's" do
-      sign_in_as sam
-      visit system_admin_user_path(sam)
-      expect(page).to have_css("[data-testid='user-role']")
-      expect(page).not_to have_css("[data-testid='user-role-panel']")
-
-      visit system_admin_user_path(active_user)
-      expect(page).to have_css("[data-testid='user-role-panel']")
     end
   end
 end

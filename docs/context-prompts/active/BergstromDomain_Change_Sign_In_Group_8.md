@@ -167,8 +167,8 @@ Resources: Session, password reset, sign-up (User), User Management. Actions: si
 |---|---|---|---|---|---|---|
 | N1 | Sends a signed-in user home from Sign Up | Uno, Charlie, Adam, Sam (each) | signed in | GET /sign_up | root; "You're already signed in." | request · spec/requests/registrations_spec.rb |
 | N2 | Creates no second account when a signed-in user submits Sign Up | Uno, Sam | signed in | POST /sign_up with a new address and image | root; same notice; User.count unchanged; no verify_email mail; Uno still signed in | request · registrations_spec.rb |
-| N3 | Doesn't route GET /session, GET /session/edit or PATCH/PUT /session | — | — | routing | not routable; new, create and destroy still are | routing · spec/routing/sessions_routing_spec.rb (new) |
-| N4 | Doesn't route the password reset's index, show or destroy | — | — | routing | not routable; new, create, edit and update still are | routing · spec/routing/passwords_routing_spec.rb (new) |
+| N3 | Doesn't route GET /session, GET /session/edit or PATCH/PUT /session | — | — | routing | not routable; new, create and destroy still are | request (recognize_path) · spec/requests/sessions_spec.rb |
+| N4 | Doesn't route the password reset's index, show or destroy | — | — | routing | not routable; new, create, edit and update still are | request (recognize_path) · spec/requests/passwords_spec.rb (new) |
 | N5 | Refuses Sam suspending himself, keeping him active and signed in | Sam | signed in | POST suspend on Sam | his page; "You can't suspend yourself here. To suspend your own account, use Settings."; still active; session kept; no email | request · users_spec.rb |
 | N6 | Refuses Sam changing his own role, even to another value | Sam | Rita also exists | PATCH role on Sam, admin | his page; "You can't change your own role. Another System Admin can."; still system_admin | request · users_spec.rb |
 | N7 | Refuses the last System Admin changing his own role | Sam (only one) | — | PATCH role on Sam, app_user | same refusal; still system_admin | request · users_spec.rb |
@@ -192,9 +192,9 @@ Resources: Session, password reset, sign-up (User), User Management. Actions: si
 | E3 | Keeps a user active, with their sessions and no email, when ending the sessions fails during Suspend | Sam | Ulrika signed in; ending her sessions raises | POST suspend | error raised (or 500); Ulrika still active; session kept; no suspended mail | request · users_spec.rb |
 | E4 | Lets the 10th sign-in through: the limit isn't one too low | Uno | increment → 10 | POST /session | signed in | request · sessions_spec.rb |
 
-Total 20: Happy 2, Negative 12, Alternative 2, Edge 4 (N1 runs for 4 personas, N2 for 2).
+Total 21: Happy 2, Negative 12, Alternative 2, Edge 5 (N1 and N2 run for 4 personas each). E5, added in review: a signed-in user over the sign-up limit is still told they're signed in (the check runs before the rate limit).
 
 ### Assumptions
 - E3: `sessions.destroy_all` is made to raise with `allow_any_instance_of` on the association's relation or a stub on `User#sessions`; the request spec expects the exception (show_exceptions :rescuable lets it through as a 500 page; the assertion is the state, not the page).
-- N3/N4 are routing specs because today's missing actions already give 404 in a request spec, so only a routing spec goes red first.
+- N3/N4 check the routes with `Rails.application.routes.recognize_path` inside the request specs (no spec/routing folder exists, and the test dashboard maps none) because today's missing actions already give 404 in a request spec, so only a check of the routes goes red first.
 - The rate-limit stubs follow `spec/requests/registrations_spec.rb:56`.

@@ -15,6 +15,7 @@ RSpec.describe "Passwords", type: :request do
       expect { post passwords_path, params: { email_address: uno.email_address } }
         .to have_enqueued_mail(PasswordsMailer, :reset).with(uno)
       expect(response).to redirect_to(new_session_path)
+      expect(flash[:notice]).to eq("Password reset instructions sent (if user with that email address exists).")
     end
   end
 
@@ -57,6 +58,7 @@ RSpec.describe "Passwords", type: :request do
       allow(PasswordsController.cache_store).to receive(:increment).and_return(10)
       expect { post passwords_path, params: { email_address: uno.email_address } }
         .to have_enqueued_mail(PasswordsMailer, :reset)
+      expect(response).to redirect_to(new_session_path)
     end
   end
 end

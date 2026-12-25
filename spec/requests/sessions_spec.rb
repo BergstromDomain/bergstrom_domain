@@ -38,12 +38,6 @@ RSpec.describe "Sessions", type: :request do
       end
     end
 
-    it "Still routes signing in and out" do
-      expect(Rails.application.routes.recognize_path("/session/new", method: :get)).to include(controller: "sessions", action: "new")
-      expect(Rails.application.routes.recognize_path("/session", method: :post)).to include(controller: "sessions", action: "create")
-      expect(Rails.application.routes.recognize_path("/session", method: :delete)).to include(controller: "sessions", action: "destroy")
-    end
-
     it "Sends Gary to sign in when he signs out without a session" do
       delete session_path
       expect(response).to redirect_to(new_session_path)
@@ -82,6 +76,12 @@ RSpec.describe "Sessions", type: :request do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Still routes signing in and out" do
+      expect(Rails.application.routes.recognize_path("/session/new", method: :get)).to include(controller: "sessions", action: "new")
+      expect(Rails.application.routes.recognize_path("/session", method: :post)).to include(controller: "sessions", action: "create")
+      expect(Rails.application.routes.recognize_path("/session", method: :delete)).to include(controller: "sessions", action: "destroy")
+    end
+
     it "Lets Pat sign in once she has been approved" do
       pat.update!(status: "active")
       expect { sign_in_with(pat) }.to change(pat.sessions, :count).by(1)
