@@ -3,12 +3,12 @@ Rails.application.routes.draw do
   # The deploy proxy polls this before sending traffic to a new version (200 once the app boots).
   get "up" => "rails/health#show", as: :rails_health_check
 
-  resource  :session
+  resource  :session, only: %i[new create destroy]
   resource  :left_nav, only: [] do
     patch :toggle_visibility
     patch :toggle_section
   end
-  resources :passwords, param: :token
+  resources :passwords, param: :token, only: %i[new create edit update]
   get "verify_email/:token", to: "email_verifications#show", as: :verify_email
   resource :email_verification, only: %i[new create]
   mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?

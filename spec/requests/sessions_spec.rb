@@ -29,6 +29,26 @@ RSpec.describe "Sessions", type: :request do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    # Snag #119: the session has no show, edit or update action, so they aren't routed (a request
+    # for one already gave a 404, which is why this checks the routes, not a response).
+    { "GET /session" => [ "/session", :get ], "GET /session/edit" => [ "/session/edit", :get ],
+      "PATCH /session" => [ "/session", :patch ], "PUT /session" => [ "/session", :put ] }.each do |name, (path, verb)|
+      it "Doesn't route #{name}, which has no action" do
+        expect { Rails.application.routes.recognize_path(path, method: verb) }.to raise_error(ActionController::RoutingError)
+      end
+    end
+
+    it "Still routes signing in and out" do
+      expect(Rails.application.routes.recognize_path("/session/new", method: :get)).to include(controller: "sessions", action: "new")
+      expect(Rails.application.routes.recognize_path("/session", method: :post)).to include(controller: "sessions", action: "create")
+      expect(Rails.application.routes.recognize_path("/session", method: :delete)).to include(controller: "sessions", action: "destroy")
+    end
+
+    it "Sends Gary to sign in when he signs out without a session" do
+      delete session_path
+      expect(response).to redirect_to(new_session_path)
+    end
+
     it "Refuses Pat with the pending message, creating no session and no cookie" do
       pat
       expect { sign_in_with(pat) }.not_to change(Session, :count)
@@ -123,6 +143,21 @@ RSpec.describe "Sessions", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    # Snag #126. The test cache counts nothing, so the store reports the attempt number directly
+    # (as in spec/requests/registrations_spec.rb).
+    it "Refuses an 11th sign-in within 3 minutes with \"Try again later.\", creating no session" do
+      allow(SessionsController.cache_store).to receive(:increment).and_return(11)
+      expect { sign_in_with(uno) }.not_to change(Session, :count)
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:alert]).to eq("Try again later.")
+    end
+
+    it "Still lets the 10th sign-in within 3 minutes through" do
+      allow(SessionsController.cache_store).to receive(:increment).and_return(10)
+      expect { sign_in_with(uno) }.to change(uno.sessions, :count).by(1)
+      expect(response).to redirect_to(root_url)
+    end
+
     it "Refuses a suspended System Admin too: status beats role" do
       # Sam SysAdmin after being suspended: the role doesn't get round the status check.
       suspended_sam = create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin", status: "suspended")
