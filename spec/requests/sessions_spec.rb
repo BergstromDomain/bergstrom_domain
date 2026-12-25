@@ -139,8 +139,12 @@ RSpec.describe "Sessions", type: :request do
         expect(response).to redirect_to(instance_exec(uno, &expected_url))
       end
     end
+  end
 
-    # Snag #122: the two ways the table above falls through.
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    # Snag #122: the ways the Start Page table falls through: Home wins over saved app pages, and an
+    # app with no page chosen in it opens on its landing page.
     it "Sends Uno to the home page when his Start Page is Home, even with a Chronicle page saved" do
       uno.app_settings_for("blog_posts").update!(start_page: "filter_posts")
       expect(uno.start_page).to eq("home")
@@ -148,15 +152,15 @@ RSpec.describe "Sessions", type: :request do
       expect(response).to redirect_to(root_url)
     end
 
-    it "Sends Uno to Chronicle's landing page when Chronicle is his Start Page but no page in it is chosen" do
-      uno.update!(start_page: "blog_posts")
-      sign_in_with(uno)
-      expect(response).to redirect_to(chronicle_url)
+    { "blog_posts" => -> { chronicle_url }, "recipes" => -> { cookbook_url },
+      "event_tracker" => -> { event_tracker_url } }.each do |app, landing_url|
+      it "Sends Uno to the #{app} landing page when it is his Start Page but no page in it is chosen" do
+        uno.update!(start_page: app)
+        sign_in_with(uno)
+        expect(response).to redirect_to(instance_exec(&landing_url))
+      end
     end
-  end
 
-  # 4) Edge Cases ─────────────────────────────────────────────────────────────
-  describe "Edge Cases" do
     # Snag #126. The test cache counts nothing, so the store reports the attempt number directly
     # (as in spec/requests/registrations_spec.rb).
     it "Refuses an 11th sign-in within 3 minutes with \"Try again later.\", creating no session" do

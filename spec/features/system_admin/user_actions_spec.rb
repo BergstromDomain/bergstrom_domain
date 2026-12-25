@@ -1,6 +1,9 @@
 # spec/features/system_admin/user_actions_spec.rb
 require "rails_helper"
 
+# What Sam sees and clicks in User Management. The refused cases (other personas, Gary, acting on
+# yourself, unknown roles) are request specs in spec/requests/system_admin/users_spec.rb, so this
+# file has no Negative or Alternative section.
 RSpec.describe "User Actions", type: :feature do
   let!(:sam) { create(:user, :system_admin, first_name: "Sam", last_name: "SysAdmin") }
   # Pat has verified her email, so Approve is available (Sign-up Block 4).

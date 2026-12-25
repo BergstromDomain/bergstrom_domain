@@ -56,6 +56,7 @@ RSpec.describe "Authentication", type: :request do
       expect(response).to redirect_to(new_session_path)
       expect(flash[:alert]).to eq("Please verify your email address first. Use Resend verification email below if you need a new link.")
       expect(pending_pat.sessions.count).to eq(0)
+      expect(cookies[:session_id]).to be_blank
     end
   end
 

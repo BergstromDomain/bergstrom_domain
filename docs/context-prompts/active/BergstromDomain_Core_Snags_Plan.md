@@ -138,7 +138,7 @@ Specs that the sign-up blocks' reviews found missing or misfiled. No behaviour c
 | ID | Test | Persona | Setup | Steps | Expected | Level · file |
 |---|---|---|---|---|---|---|
 | E1 | Sends Uno to the home page when his Start Page is Home, even with app settings saved (#122) | Uno | start_page "home"; Chronicle start_page "filter_posts" | sign in | root_url | request · spec/requests/sessions_spec.rb |
-| E2 | Sends Uno to the app's landing page when the app is his Start Page but no page in it is chosen (#122) | Uno | start_page "blog_posts"; Chronicle start_page blank | sign in | chronicle_url | request · spec/requests/sessions_spec.rb |
+| E2 | Sends Uno to the app's landing page when the app is his Start Page but no page in it is chosen (#122), for Chronicle, Cookbook and Occasions (added in review) | Uno | start_page the app; its start_page blank | sign in | chronicle_url, cookbook_url, event_tracker_url | request · spec/requests/sessions_spec.rb |
 | E3 | Rejects a signed cookie for a session that has been deleted (#124) | Uno | session made, then destroyed | connect | connection rejected | channel · connection_spec.rb |
 
 ### Refactor (no new cases)

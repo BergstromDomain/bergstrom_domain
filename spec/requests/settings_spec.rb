@@ -124,6 +124,7 @@ RSpec.describe "Settings", type: :request do
 
         delete settings_path
         expect(response).to redirect_to(root_path)
+        expect(flash[:notice]).to eq("Your account has been suspended.")
         expect(user.reload).to be_suspended
         expect(user.sessions.count).to eq(0)
       end

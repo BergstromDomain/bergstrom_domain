@@ -39,6 +39,7 @@ RSpec.describe ApplicationCable::Connection, type: :channel do
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
     it "Connects Sue again once she has been reactivated" do
+      expect { connect_with_session_of(sue) }.to have_rejected_connection
       sue.update!(status: "active")
       connect_with_session_of(sue)
       expect(connection.current_user).to eq(sue)
