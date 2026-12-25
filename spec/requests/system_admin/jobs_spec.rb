@@ -12,6 +12,9 @@ RSpec.describe "System Admin jobs dashboard", type: :request do
   let(:adam_admin) { create(:user, :admin) }
   let(:uno)        { create(:user) }
   let(:charlie)    { create(:user, :content_creator) }
+  let(:rita)       { create(:user, :system_admin) }
+  let(:pat)        { create(:user, :pending) }
+  let(:sue)        { create(:user, :suspended) }
   let(:app_path)   { "/system_admin/jobs/applications/bergstromdomain" }
 
   # Mission Control reads Solid Queue, which production uses; the suite's default adapter is :test.
@@ -33,6 +36,13 @@ RSpec.describe "System Admin jobs dashboard", type: :request do
   end
 
   def failed?(job) = SolidQueue::FailedExecution.exists?(job_id: job.id)
+
+  # After a retry, discard or pause, Mission Control redirects to one of its own lists (which one,
+  # and its query string, is the gem's choice): the redirect must stay inside the dashboard.
+  def expect_redirect_within_dashboard
+    expect(response).to have_http_status(:redirect)
+    expect(URI(response.location).path).to start_with("#{app_path}/")
+  end
 
   # Mission Control only knows a queue that holds a job, so the pause cases put an email in it first.
   def queue_an_email
@@ -57,6 +67,8 @@ RSpec.describe "System Admin jobs dashboard", type: :request do
 
       post "#{app_path}/jobs/#{job.active_job_id}/retry"
 
+      expect_redirect_within_dashboard
+      expect(flash[:notice]).to eq("Retried job with id #{job.active_job_id}")
       expect(failed?(job)).to be(false)
       expect(SolidQueue::ReadyExecution.exists?(job_id: job.id)).to be(true)
     end
@@ -67,6 +79,8 @@ RSpec.describe "System Admin jobs dashboard", type: :request do
 
       post "#{app_path}/jobs/#{job.active_job_id}/discard"
 
+      expect_redirect_within_dashboard
+      expect(flash[:notice]).to eq("Discarded job with id #{job.active_job_id}")
       expect(SolidQueue::Job.exists?(job.id)).to be(false)
     end
 
@@ -105,14 +119,16 @@ RSpec.describe "System Admin jobs dashboard", type: :request do
       end
     end
 
-    it "Refuses Adam Admin pausing the queue, which would stop every email" do
-      queue_an_email
-      sign_in_as(adam_admin)
+    { "Adam Admin" => :adam_admin, "Uno User" => :uno }.each do |name, persona|
+      it "Refuses #{name} pausing the queue, which would stop every email" do
+        queue_an_email
+        sign_in_as(send(persona))
 
-      post "#{app_path}/queues/default/pause"
+        post "#{app_path}/queues/default/pause"
 
-      expect(response).to redirect_to("/")
-      expect(SolidQueue::Pause.exists?(queue_name: "default")).to be(false)
+        expect(response).to redirect_to("/")
+        expect(SolidQueue::Pause.exists?(queue_name: "default")).to be(false)
+      end
     end
 
     it "Sends Gary Guest to sign in, for a page and for a retry" do
@@ -139,7 +155,7 @@ RSpec.describe "System Admin jobs dashboard", type: :request do
   # 3) Alternative Paths ──────────────────────────────────────────────────────
   describe "Alternative Paths" do
     it "Lets Rita Root, another System Admin, in as well" do
-      sign_in_as(create(:user, :system_admin))
+      sign_in_as(rita)
       get "#{app_path}/failed/jobs"
 
       expect(response).to have_http_status(:ok)
@@ -150,8 +166,10 @@ RSpec.describe "System Admin jobs dashboard", type: :request do
       sign_in_as(sam)
 
       post "#{app_path}/queues/default/pause"
+      expect_redirect_within_dashboard
       expect(SolidQueue::Pause.exists?(queue_name: "default")).to be(true)
       delete "#{app_path}/queues/default/pause"
+      expect_redirect_within_dashboard
       expect(SolidQueue::Pause.exists?(queue_name: "default")).to be(false)
     end
   end
@@ -162,6 +180,7 @@ RSpec.describe "System Admin jobs dashboard", type: :request do
       sign_in_as(sam)
       get "#{app_path}/failed/jobs"
 
+      expect(response).to have_http_status(:ok)
       expect(response).not_to have_http_status(:unauthorized)
       expect(response.headers["WWW-Authenticate"]).to be_nil
     end
@@ -174,13 +193,17 @@ RSpec.describe "System Admin jobs dashboard", type: :request do
       expect(response.body).to include("There are no failed jobs")
     end
 
-    { "Pat Pending" => :pending, "Sue Suspended" => :suspended }.each do |name, trait|
-      it "Treats #{name} like Gary: no way in" do
-        sign_in_as(create(:user, trait))
-        get "/system_admin/jobs"
+    { "Pat Pending" => :pat, "Sue Suspended" => :sue }.each do |name, persona|
+      it "Treats #{name} like Gary: sent to sign in, for a page and for a retry, and the job stays failed" do
+        job = fail_a_mail_job
+        sign_in_as(send(persona))
 
-        expect(response).to have_http_status(:redirect)
-        expect(response.location).not_to include("/system_admin/jobs")
+        get "/system_admin/jobs"
+        expect(response).to redirect_to("/session/new")
+        post "#{app_path}/jobs/#{job.active_job_id}/retry"
+        expect(response).to redirect_to("/session/new")
+
+        expect(failed?(job)).to be(true)
       end
     end
   end
