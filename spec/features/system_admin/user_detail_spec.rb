@@ -130,5 +130,16 @@ RSpec.describe "User Detail", type: :feature do
 
       expect(page).not_to have_css("[data-testid='suspend-button']")
     end
+
+    # Core Snags group 8: a System Admin can't change their own role, so their own page doesn't offer it.
+    it "Does not show Change Role on Sam's own page, but does on Alex's" do
+      sign_in_as sam
+      visit system_admin_user_path(sam)
+      expect(page).to have_css("[data-testid='user-role']")
+      expect(page).not_to have_css("[data-testid='user-role-panel']")
+
+      visit system_admin_user_path(active_user)
+      expect(page).to have_css("[data-testid='user-role-panel']")
+    end
   end
 end

@@ -60,7 +60,7 @@ Open the person from **User Management**, choose their new role under **Change R
 
 ![Change Role, with Content creator chosen](images/sam_change_role.png)
 
-Be careful with your own role: nothing stops you changing it, and once you're not a system admin, only another system admin can change it back.
+You can't change your own role: your own page has no Change Role. Another system admin can change it for you, so the site always keeps at least one system admin.
 
 ## Suspending Someone
 
