@@ -1,25 +1,30 @@
-# Intent: Sign-up, Block 5 (production mail and go-live)
+# Intent: Core Snags group 8 (sign-in, sign-up and System Admin self-actions)
 
-* **Updated:** 2026-12-22
-* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Feature_Sign_Up_Verification.md`
-* **Branch:** `feature/sign-up-production-mail`. Blocks 1-4 merged (PRs #194, #196-#198); this is the last block.
+* **Updated:** 2026-12-26
+* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Change_Sign_In_Group_8.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
+* **Branch:** `feature/main-core-snags-sign-in`
 
 ## Goal
-Production can send the sign-up emails (Postmark), its links point at bergstromdomain.com, and the go-live records and screenshots are up to date.
+The server refuses what the pages already hide, and the session and password routes list only real actions (Snags #119, #125, #126, #128, #132).
 
 ## Why now
-* Snag #1 is done only when emails can arrive in production; go-live items E1, E2 and the repo side of E3.
+* Next group in Nik's round 2 order. A System Admin can lock out the last System Admin or delete an active account with one POST.
 
 ## In scope
-* postmark-rails and the production mail settings, ignoring production credentials keys, the data guard as a CI job, User Guide screenshots (Chapter 2, Sam's page), the readiness doc, the runbook for Nik.
+* `resource :session` and `resources :passwords` limited to their actions.
+* Signed-in users redirected home from Sign Up ("You're already signed in.").
+* SystemAdmin::UsersController: no self-suspend, no own role change (panel hidden on your own page), Reject only for pending users, an unknown role gets a message.
+* Specs: Suspend rollback, sign-in and password-reset rate limits, DELETE /session as Gary.
+* User Guide: Sam's page, own role.
 
 ## Out of scope
-* Anything run on production or in Postmark (Nik's, per the runbook); hosting and DNS choices.
+* A signed-in user on Sign In (stays as today, Q-B3).
+* Settings self-suspend; group 9's spec gaps.
 
 ## Done when
-* The Block 5 cases in TEST DESIGN pass; all CI green including the new data_guard job; after the merge Snag #1 is Done.
+* The TEST DESIGN cases in the plan doc pass; local CI green; Snags #119, #125, #126, #128, #132 closed after the merge.
 
 ## Constraints
-* **Permissions:** no access changes.
-* **Data:** no migration; no secret in the repo (the token lives in production credentials).
-* **Privacy:** screenshots only of personas (example.com).
+* **Permissions:** the plan doc's PERMISSIONS table: nobody gains; Rita can still act on Sam.
+* **Data:** no migration.
+* **Privacy:** none.

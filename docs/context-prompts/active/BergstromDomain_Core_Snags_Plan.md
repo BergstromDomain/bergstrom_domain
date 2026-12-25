@@ -91,7 +91,7 @@ credentials, Nik's D3) and #79 (waits for a second Professional app).
 ## Round 2 progress
 | Group | Status |
 |---|---|
-| 7 | — |
+| 7 | Done 2026-12-26 (PR #220): MailDeliveryJob retries, Background Jobs (Mission Control) for System Admins, no test gems in the image, strict SECRET_KEY_BASE_DUMMY=1; follow-ups Snags #172, #173 |
 | 8 | — |
 | 9 | — |
 | 10 | — |

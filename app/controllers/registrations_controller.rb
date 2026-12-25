@@ -1,6 +1,9 @@
 # app/controllers/registrations_controller.rb
 class RegistrationsController < ApplicationController
   allow_unauthenticated_access
+  # Sign Up is for people without an account: a signed-in user would make a second, pending one.
+  # Before the rate limit, so they're told why rather than "too many sign-ups".
+  before_action :send_signed_in_users_home
   rate_limit to: 5, within: 1.hour, only: :create, with: -> { redirect_to sign_up_path, alert: "Too many sign-ups from this network. Try again in an hour." }
 
   def new
@@ -27,6 +30,10 @@ class RegistrationsController < ApplicationController
   end
 
   private
+
+  def send_signed_in_users_home
+    redirect_to root_path, notice: "You're already signed in." if authenticated?
+  end
 
   def registration_params
     params.expect(user: [

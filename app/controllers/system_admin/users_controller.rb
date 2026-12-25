@@ -33,6 +33,9 @@ module SystemAdmin
     # to suspend them instead. The email goes only once the user is really gone.
     def reject
       @user = User.find(params[:id])
+      unless @user.pending?
+        redirect_to system_admin_user_path(@user), alert: "Only a pending sign-up request can be rejected." and return
+      end
       unless @user.destroy
         redirect_to system_admin_user_path(@user),
           alert: "#{@user.first_name} #{@user.last_name} has reported snags, so they can't be removed. Suspend them instead." and return
@@ -42,8 +45,15 @@ module SystemAdmin
       redirect_to system_admin_users_path, notice: "Registration rejected and user removed."
     end
 
+    # Not yourself: a System Admin suspends their own account in Settings, and here it could leave the
+    # site with no System Admin to reactivate anyone.
     def suspend
       @user = User.find(params[:id])
+      if @user == current_user
+        redirect_to system_admin_user_path(@user),
+          alert: "You can't suspend yourself here. To suspend your own account, use Settings." and return
+      end
+
       User.transaction do
         @user.update!(status: :suspended)
         @user.sessions.destroy_all
@@ -63,8 +73,16 @@ module SystemAdmin
       redirect_to system_admin_user_path(@user), notice: "#{@user.first_name} #{@user.last_name} has been reactivated."
     end
 
+    # Not your own: another System Admin changes it, so the site always keeps one.
     def role
       @user = User.find(params[:id])
+      if @user == current_user
+        redirect_to system_admin_user_path(@user), alert: "You can't change your own role. Another System Admin can." and return
+      end
+      unless User.roles.key?(params[:role].to_s)
+        redirect_to system_admin_user_path(@user), alert: "Choose one of the roles in the list." and return
+      end
+
       @user.update!(role: params[:role])
       redirect_to system_admin_user_path(@user), notice: "Role updated."
     end

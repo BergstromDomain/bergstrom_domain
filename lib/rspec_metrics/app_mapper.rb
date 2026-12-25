@@ -37,7 +37,7 @@ module RspecMetrics
         app_permission contact policy user_app_setting user concerns
         footer build_info_service rspec_metrics toast_helper footer_helper
         guide_pages guide_page guide_images guide_page_loader guide_page_retirer guide_pages_visibility
-        registrations sessions session authentication email_verifications user_email_verification user_mailer mail_delivery_job
+        registrations sessions session passwords authentication email_verifications user_email_verification user_mailer mail_delivery_job
         left_nav left_navs application_helper_left_nav theme theme_helper tab_icon health_check
         eager_loading bullet_report bullet_suite_guard database_isolation
         app_catalog app_catalog_upcoming app_catalog_thumbnails browse_tree

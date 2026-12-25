@@ -60,7 +60,8 @@
   <% end %>
 </div>
 
-<%# Change role %>
+<%# Change role: not on your own page (another System Admin changes it, so the site keeps one) %>
+<% unless @user == current_user %>
 <div class="show-panel" data-testid="user-role-panel">
   <h2 class="show-panel__heading">Change Role</h2>
 
@@ -90,6 +91,7 @@
     </div>
   <% end %>
 </div>
+<% end %>
 
 <%# Status actions %>
 <div class="show-panel show-panel--actions" data-testid="user-actions-panel">
