@@ -1,8 +1,8 @@
 # Intent: Core Snags group 11 (data guard, hook 8)
 
 * **Updated:** 2026-12-27
-* **Plan doc:** `docs/context-prompts/active/Claude_Change_Data_Guard_Group_11.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
-* **Branch:** `feature/main-core-snags-data-guard`
+* **Plan doc:** `docs/context-prompts/archive/Claude_Change_Data_Guard_Group_11.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
+* **Branch:** `feature/main-core-snags-data-guard` (merged PR #224, 2026-12-27)
 
 ## Goal
 The data guard keeps checking when part of it can't run, reads image metadata, and its known gaps are pinned by tests (Snags #136–#144).

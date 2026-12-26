@@ -95,7 +95,7 @@ credentials, Nik's D3) and #79 (waits for a second Professional app).
 | 8 | Done 2026-12-26 (PR #221): routes trimmed, Sign Up refuses signed-in users, User Management refuses self-suspend, own role, Reject on non-pending and unknown roles; plan in archive/BergstromDomain_Change_Sign_In_Group_8.md; follow-ups Snags #174, #175 |
 | 9 | Done 2026-12-27 (PR #222): specs only, 20 new examples; test design under TEST DESIGN / Group 9 in this doc; follow-up Snag #176 |
 | 10 | Done 2026-12-27 (PR #223): UniqueRaceSafe turns a racing duplicate into "has already been taken"; comment images preloaded; migration guard specced; plan in archive/BergstromDomain_Change_Shared_Code_Group_10.md; follow-ups Snags #177, #178 |
-| 11 | — |
+| 11 | Done 2026-12-27 (PR #224): data guard keeps checking without PCRE, reads image metadata, NUL-safe paths, more phone forms; protect-files resolves paths; plan in archive/Claude_Change_Data_Guard_Group_11.md; follow-ups Snags #179-#182 |
 | 12 | — |
 | 13 | — |
 
