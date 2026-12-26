@@ -21,7 +21,7 @@ A blank `A:` line means "take the default".
   Save paths: `app/controllers/cuisines_controller.rb:26,43`, `blog_categories_controller.rb:23,40`,
   `event_types_controller.rb:24,41`, `food_types_controller.rb:26,43`, `languages_controller.rb:26,43`,
   `social_media_platforms_controller.rb:23,40`, `guide_pages_controller.rb:31,48`; Dossier's shared
-  `app/controllers/dossier/reference_data_controller.rb:40,57` has the same gap for its eight
+  `app/controllers/dossier/reference_data_controller.rb:40,57` has the same gap for its seven
   `Dossier::NamedReferenceData` models (`index_dossier_*_on_lower_name`).
 * **#170:** `app/views/shared/_comments_panel.html.erb:13` preloads each comment's user but not the
   user's profile image, which `app/views/comments/_comment.html.erb:9` shows: one image query per
@@ -35,6 +35,10 @@ A blank `A:` line means "take the default".
 * **#170:** the comments panel loads every author's image in one go, guarded by a spec.
 * **#151:** a spec shows the migration refuses case-different duplicates, naming them, and passes a
   clean table.
+
+* **Known limit (review, 2026-12-27):** a clash in friendly_id's slug-history table (`friendly_id_slugs`,
+  two renames racing to the same old slug) isn't on the model's own table, so it is still raised (a 500).
+  Rare, and the error is visible, not hidden.
 
 ## Why
 * A 500 on a normal admin action is a silent failure: the admin can't tell whether anything was saved.
@@ -70,7 +74,7 @@ See `# TEST DESIGN / ## Group 10` in `BergstromDomain_Core_Snags_Plan.md`.
 A: Option A (Nik, 2026-12-27)
 
 ### Q-B2 Dossier's reference data too
-* **Option A:** yes, include the concern in `Dossier::NamedReferenceData` as well (eight models, same gap).
+* **Option A:** yes, include the concern in `Dossier::NamedReferenceData` as well (seven models, same gap).
 * **Option B:** only the seven in the snag; Dossier goes to a new Snag.
 * **Default:** Option A: it's one line and the same race.
 

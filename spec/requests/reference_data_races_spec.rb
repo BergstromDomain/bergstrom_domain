@@ -14,6 +14,17 @@ RSpec.describe "Reference data saved at the same moment", type: :request do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    it "Saves Adam Admin's new cuisine as usual when nobody else took the name" do
+      expect {
+        post cuisines_path, params: { cuisine: { name: "Lao", description: "Sticky rice.", flag: "🇱🇦" } }
+      }.to change(Cuisine, :count).by(1)
+
+      expect(response).to redirect_to(cuisine_path(Cuisine.find_by!(name: "Lao")))
+    end
+  end
+
+  # 2) Negative Path ──────────────────────────────────────────────────────────
+  describe "Negative Path" do
     it "Shows Adam Admin \"Name has already been taken\" when another admin saved \"thai\" a moment before his \"Thai\"" do
       create(:cuisine, name: "thai")
 
@@ -37,6 +48,17 @@ RSpec.describe "Reference data saved at the same moment", type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.body).to include("Name has already been taken")
       expect(lao.reload.name).to eq("Lao")
+    end
+
+    it "Shows Adam Admin \"Title has already been taken\" on New Guide Page when another admin just saved the same title" do
+      create(:guide_page, title: "Getting Started")
+
+      expect {
+        post guide_pages_path, params: { guide_page: { title: "getting started", app_section: "core", body: "Welcome." } }
+      }.not_to change(GuidePage, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include("Title has already been taken")
     end
 
     it "Shows Adam Admin the error on Dossier's Add An Industry, through the shared reference-data controller" do

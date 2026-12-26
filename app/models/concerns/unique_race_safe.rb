@@ -22,15 +22,25 @@ module UniqueRaceSafe
   private
 
   def field_for_unique_error(error)
+    # The constraint named on the ERROR line, not anywhere in the message: the DETAIL line repeats
+    # the value the user typed, which could contain another index's name.
+    constraint = error.message[/unique constraint "([^"]+)"/, 1]
     index = self.class.connection.indexes(self.class.table_name)
-                .find { |candidate| candidate.unique && error.message.include?(%("#{candidate.name}")) }
+                .find { |candidate| candidate.unique && candidate.name == constraint }
     return unless index
 
-    # columns is ["icon"] for a plain index, "lower((name)::text)" for an expression one.
+    # columns is ["icon"] for a plain index, "lower((name)::text)" for an expression one, and
+    # "COALESCE(parent_id, ...), lower((name)::text)" for Skill Categories' index.
     expression = Array(index.columns).first.to_s
     column = expression[/\(\((\w+)\)::text\)/, 1] || expression
-    # The form has no slug field: a slug clash belongs to the field the slug is made from.
-    column = friendly_id_config.base.to_s if column == "slug" && respond_to?(:friendly_id_config)
-    column if has_attribute?(column)
+    column = slug_source_field if column == "slug"
+    column if column && has_attribute?(column)
+  end
+
+  # The form has no slug field: a slug clash belongs to the field the slug is made from. Skills and
+  # Skill Categories make theirs with a method (slug_name, slug_candidates), so fall back to the name.
+  def slug_source_field
+    base = friendly_id_config.base.to_s if respond_to?(:friendly_id_config)
+    [ base, "name", "title" ].compact.find { |field| has_attribute?(field) }
   end
 end

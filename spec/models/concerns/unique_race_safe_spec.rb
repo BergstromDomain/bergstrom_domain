@@ -90,6 +90,29 @@ RSpec.describe UniqueRaceSafe, type: :model do
       expect(duplicate.errors.added?(:code, :taken)).to be(true)
     end
 
+    # Skill Categories are unique by name within their parent: the index is
+    # (COALESCE(parent_id, 0), lower(name)), one expression string that doesn't start with lower().
+    it "Puts the error on Name for two Skill Categories with the same name under the same parent" do
+      parent = create(:dossier_skill_category, name: "Languages")
+      create(:dossier_skill_category, name: "Retail", parent: parent)
+      lose_the_race
+      duplicate = build(:dossier_skill_category, name: "retail", parent: parent)
+
+      expect(duplicate.save).to be(false)
+      expect(duplicate.errors.added?(:name, :taken)).to be(true)
+    end
+
+    it "Matches the index by the constraint on the ERROR line, not by a name the user typed into the value" do
+      record = build(:event_type)
+      allow(record).to receive(:create_or_update).and_raise(ActiveRecord::RecordNotUnique,
+        %(PG::UniqueViolation: ERROR:  duplicate key value violates unique constraint "index_event_types_on_lower_name"\n) +
+        %(DETAIL:  Key (lower(name::text))=("index_event_types_on_icon") already exists.))
+
+      expect(record.save).to be(false)
+      expect(record.errors.added?(:name, :taken)).to be(true)
+      expect(record.errors.added?(:icon, :taken)).to be(false)
+    end
+
     it "Does the same for Dossier's reference data (Industries)" do
       create(:dossier_industry, name: "Retail")
       lose_the_race
@@ -103,9 +126,10 @@ RSpec.describe UniqueRaceSafe, type: :model do
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
     # The form has no slug field, so a slug clash is shown on the field the slug is made from.
-    it "Puts a slug clash on the field the slug comes from: Name for a Cuisine, Title for a Guide Page" do
+    it "Puts a slug clash on the field the slug comes from: Name for a Cuisine, Title for a Guide Page, Name for a Skill" do
       { build(:cuisine) => [ "index_cuisines_on_slug", :name ],
-        build(:guide_page) => [ "index_guide_pages_on_slug", :title ] }.each do |record, (index, field)|
+        build(:guide_page) => [ "index_guide_pages_on_slug", :title ],
+        build(:dossier_skill) => [ "index_dossier_skills_on_slug", :name ] }.each do |record, (index, field)|
         allow(record).to receive(:create_or_update)
           .and_raise(ActiveRecord::RecordNotUnique, %(PG::UniqueViolation: duplicate key value violates unique constraint "#{index}"))
 
