@@ -11,6 +11,8 @@
 #   - one line when docs/private/data-guard-names.txt (hook 8's private name list) is missing here
 #     and in the main checkout, saying names aren't being checked. The list itself is never read.
 #   - one line when core.hooksPath isn't .githooks, so the pre-commit data check isn't running
+#   - one line when grep has no -P (PCRE), so hook 8 can't check phone numbers on writes and the
+#     commit check stops every commit
 #
 # The working directory comes from the input's `cwd` (a worktree or a subdirectory), else
 # $CLAUDE_PROJECT_DIR; paths are then taken from the repo root.
@@ -77,6 +79,10 @@ if [[ ! -r "$NAMES_REL" ]]; then
   if [[ -z "$COMMON" || ! -r "$(dirname "$COMMON")/$NAMES_REL" ]]; then
     NAMES_NOTE=$'\n\n'"Data guard (hook 8): no $NAMES_REL, so names aren't being checked (emails and phone numbers still are). Nik writes that file; Claude never creates or reads it."
   fi
+fi
+
+if ! printf 'x\n' | grep -q -P 'x' 2>/dev/null; then
+  NAMES_NOTE+=$'\n\n'"Data guard (hook 8): grep has no -P (PCRE), so phone numbers aren't checked on writes (emails and names still are), and the pre-commit check and scan stop. Install a grep with PCRE (GNU grep built with libpcre2)."
 fi
 
 HOOKS_PATH=$(git config core.hooksPath 2>/dev/null || true); HOOKS_PATH="${HOOKS_PATH%/}"

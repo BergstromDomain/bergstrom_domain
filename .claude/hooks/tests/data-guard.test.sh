@@ -33,6 +33,12 @@ AU_LANDLINE=$(phone "(07) 3" "123 4" "567")
 SE_MOBILE=$(phone 07 "0-123 4" "5 67")
 SE_MOBILE_INTL=$(phone "+46 7" "0 123 4" "5 68")
 SE_LANDLINE=$(phone 08 "-123 4" "56 78")
+# Forms the guard learnt in Core Snags group 11 (Snag #140)
+AU_MOBILE_0061=$(phone "0061 4" "12 3" "45 680")
+SE_MOBILE_0046=$(phone "0046 7" "0 123 4" "5 69")
+AU_MOBILE_ZERO=$(phone "+61 (0)4" "12 3" "45 681")
+AU_MOBILE_DOTS=$(phone 04 "12.3" "45.682")
+SE_LANDLINE_SPACED=$(phone "08 1" "23 4" "5 67")
 
 # ── Helpers ─────────────────────────────────────────────────────────────────────────────────
 new_repo() {   # a repo with a git-ignored docs/private/ holding a made-up name list
@@ -61,6 +67,21 @@ prompt_json() {  # prompt_json <cwd> <prompt>
   jq -n --arg d "$1" --arg p "$2" '{hook_event_name:"UserPromptSubmit", cwd:$d, prompt:$p}'
 }
 
+# leaks <output>: prints the first made-up value the output echoes, in any case, or as a phone number
+# written another way (its digits with the spaces, dashes, dots, brackets and + taken out). Snag #143.
+VALUES=("$REAL_MAIL" "$REAL_MAIL2" "$AU_MOBILE" "$AU_MOBILE_INTL" "$AU_LANDLINE" "$SE_MOBILE" "$SE_MOBILE_INTL"
+        "$SE_LANDLINE" "$AU_MOBILE_0061" "$SE_MOBILE_0046" "$AU_MOBILE_ZERO" "$AU_MOBILE_DOTS" "$SE_LANDLINE_SPACED"
+        "Zorblatt" "Quexford" "ZQX")
+leaks() {
+  local out=$1 lower squeezed v digits
+  lower="${out,,}"; squeezed="${out//[ .()+-]/}"
+  for v in "${VALUES[@]}"; do
+    [[ "$lower" == *"${v,,}"* ]] && { printf '%s' "$v"; return; }
+    digits="${v//[^0-9]/}"
+    (( ${#digits} >= 8 )) && [[ "$squeezed" == *"$digits"* ]] && { printf '%s' "$v"; return; }
+  done
+}
+
 # check <name> <expect deny|allow|note|quiet|exit0|exit1> <output-or-exit-code> [must contain] [must not contain]
 # Every output is also checked for every made-up value: a message must never echo one.
 check() {
@@ -70,10 +91,7 @@ check() {
     note|quiet) got=quiet; [[ "$out" == *additionalContext* ]] && got=note ;;
     exit0|exit1|exit2) got="exit${out%%$'\n'*}" ;;
   esac
-  for v in "$REAL_MAIL" "$REAL_MAIL2" "$AU_MOBILE" "$AU_MOBILE_INTL" "$AU_LANDLINE" "$SE_MOBILE" "$SE_MOBILE_INTL" \
-           "$SE_LANDLINE" "Zorblatt" "Quexford" "ZQX"; do
-    [[ "$out" == *"$v"* ]] && leak="$v"
-  done
+  leak=$(leaks "$out")
   if [[ "$got" == "$expect" && -z "$leak" ]] && { [[ -z "$must" ]] || [[ "$out" == *"$must"* ]]; } \
      && { [[ -z "$mustnot" ]] || [[ "$out" != *"$mustnot"* ]]; } && [[ "$out" != *'"decision"'*'"block"'* ]]; then
     PASS=$((PASS + 1)); echo "PASS  $name"
@@ -182,8 +200,14 @@ git -C "$d" reset -q --hard
 check "39. scanner failure stops the commit" exit1 "$(staged "$WORK")" "data-guard"
 
 # ── Whole-repo scan, and this file ──────────────────────────────────────────────────────────
+# Case 40 scans copies in a throwaway repo, with a made-up list that doesn't hold this file's own
+# test names, so it gives the same answer on every machine (Snag #144).
+d40=$(new_repo selfscan); mkdir -p "$d40/.claude/hooks/tests"
+printf '%s%s\n' Nobody 'shire Holdings' > "$d40/docs/private/data-guard-names.txt"
+cp "$GUARD" "$d40/.claude/hooks/"; cp "$HOOKS/tests/data-guard.test.sh" "$d40/.claude/hooks/tests/"
+git -C "$d40" add -A; git -C "$d40" commit -q -m copies
 check "40. this test file and the scanner pass the scanner" exit0 \
-  "$(scan "$REPO_ROOT" .claude/hooks/tests/data-guard.test.sh .claude/hooks/data-guard.sh)"
+  "$(scan "$d40" .claude/hooks/tests/data-guard.test.sh .claude/hooks/data-guard.sh)" "no personal data found"
 printf 'x %s\n' "$AU_MOBILE" > "$d/spec/b_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m b
 check "41. scan names file, line and kind of a tracked find" exit1 "$(scan "$d")" "spec/b_spec.rb:1: phone number"
 check "42. scan skips ignored files" exit1 "$(printf '%s\n' "$REAL_MAIL" > "$d/docs/private/y.md"; scan "$d")" "" "docs/private"
@@ -363,6 +387,104 @@ git -C "$d" config core.hooksPath .githooks
 out=$(git -C "$d" merge -q --no-edit side 2>&1); code=$?
 check "90. a merge bringing in a new value is stopped" exit1 "$code
 $out" "spec/side_spec.rb:1: phone number"
+
+# ── Core Snags group 11 ─────────────────────────────────────────────────────────────────────
+# Phone forms the guard learnt (Snag #140)
+d=$(new_repo g11)
+check "91. 0061 prefix denied" deny "$(write_hook "$d/spec/p_spec.rb" "call $AU_MOBILE_0061")" "phone number"
+check "92. 0046 prefix denied" deny "$(write_hook "$d/spec/p_spec.rb" "ring $SE_MOBILE_0046")" "phone number"
+check "93. +61 (0)4 form denied" deny "$(write_hook "$d/spec/p_spec.rb" "call $AU_MOBILE_ZERO")" "phone number"
+check "94. dotted groups denied" deny "$(write_hook "$d/spec/p_spec.rb" "call $AU_MOBILE_DOTS")" "phone number"
+check "95. Swedish landline with spaces only after the area code denied" deny \
+  "$(write_hook "$d/spec/p_spec.rb" "ring $SE_LANDLINE_SPACED")" "phone number"
+check "96. sms: link denied" deny "$(write_hook "$d/app/views/x.html.erb" "<a href=\"sms:${AU_MOBILE_INTL// /}\">")" "phone number"
+check "97. callto: link denied" deny "$(write_hook "$d/app/views/x.html.erb" "<a href=\"callto:${AU_MOBILE_INTL// /}\">")" "phone number"
+check "98. made-up ranges in the new forms still allowed" allow \
+  "$(write_hook "$d/spec/p_spec.rb" "0061 491 570 156, +61 (0)491 570 157, 0491.570.158")"
+
+# Known misses, pinned: a change here must be deliberate (Snag #140)
+check "99. known miss: an address at a ccTLD that is also a file extension (.py) passes" allow \
+  "$(write_hook "$d/spec/p_spec.rb" "$(mail studio agency.py)")"
+check "100. known miss: a listed two-word name split over a line break passes" allow \
+  "$(write_hook "$d/app.rb" $'Zorblatt\nIndustries')"
+check "101. known false alarm: a zero-padded 10-digit ID starting 04 is denied" deny \
+  "$(write_hook "$d/spec/p_spec.rb" "id: $(phone 04 000 00123)")" "phone number"
+
+# No PCRE: only the phone check is off where the hooks fail open (Snag #136)
+REAL_GREP=$(command -v grep)
+NOPCRE="$WORK/nopcre"; mkdir -p "$NOPCRE"
+printf '#!/bin/bash\nfor a in "$@"; do [[ "$a" == -* && "$a" != --* && "$a" == *P* ]] && { echo "grep: -P is not supported here" >&2; exit 2; }; done\nexec %q "$@"\n' "$REAL_GREP" > "$NOPCRE/grep"
+chmod +x "$NOPCRE/grep"
+check "102. no PCRE: the write hook still denies an email" deny \
+  "$(write_json "$d/spec/n_spec.rb" "$REAL_MAIL" | PATH="$NOPCRE:$PATH" "$GUARD" write)" "email address"
+check "103. no PCRE: the write hook still denies a listed name" deny \
+  "$(write_json "$d/app.rb" "client: Quexford" | PATH="$NOPCRE:$PATH" "$GUARD" write)" "name from the private list"
+out=$(cd "$d" && echo ok >> spec/a_spec.rb && git add -A && PATH="$NOPCRE:$PATH" "$GUARD" staged 2>&1); code=$?
+check "104. no PCRE: the commit check stops and says why" exit1 "$code
+$out" "the check itself failed"
+git -C "$d" reset -q --hard
+check "105. no PCRE: session start says phone numbers aren't checked on writes" exit0 "0
+$(printf '{"cwd":"%s"}' "$d" | PATH="$NOPCRE:$PATH" "$HOOKS/session-context.sh")" "phone numbers aren't checked"
+check "106. with PCRE: no such line" exit0 "0
+$(ctx "$d")" "" "PCRE"
+
+# Image metadata (Snag #137)
+convert -size 4x4 xc:red -set comment "made for client Quexford" "$d/logo.png"
+check "107. a listed name in a PNG's text stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "logo.png: name from the private list in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/logo.png"
+convert -size 4x4 xc:blue -set comment "owner $REAL_MAIL" "$d/photo.jpg"
+{ convert -size 4x4 xc:green png:-; printf '<x:xmpmeta xmlns:x="adobe:ns:meta/"><dc:creator>%s</dc:creator></x:xmpmeta>' "$REAL_MAIL2"; } > "$d/xmp.png"
+git -C "$d" add -A; git -C "$d" commit -q -m images
+out=$(scan "$d")
+check "108. scan reports an email in a JPEG comment" exit1 "$out" "photo.jpg: email address in the image metadata"
+check "109. scan reports an email in an XMP packet" exit1 "$out" "xmp.png: email address in the image metadata"
+out=$(cd "$d" && DATA_GUARD_IDENTIFY=no-such-identify "$GUARD" scan 2>&1); code=$?
+check "110. without identify, an image with metadata is reported as not checked" exit1 "$code
+$out" "photo.jpg: image metadata, not checked"
+git -C "$d" rm -q photo.jpg xmp.png; git -C "$d" commit -q -m gone
+convert -size 4x4 xc:red -set comment "made with a drawing app" "$d/plain.png"
+check "111. image metadata with nothing in it passes" exit0 "$(git -C "$d" add -A; staged "$d")"
+out=$(git -C "$d" add -A; cd "$d" && DATA_GUARD_IDENTIFY=no-such-identify "$GUARD" staged 2>&1); code=$?
+check "112. ...but without identify the commit stops: it can't be checked" exit1 "$code
+$out" "plain.png: image metadata, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/plain.png"
+
+# Paths (Snag #138)
+printf 'x %s\n' "$REAL_MAIL" > "$d/spec/a"$'\t'"b_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m tab
+check "113. a tracked path holding a tab keeps its finds in scan" exit1 "$(scan "$d")" 'spec/a\tb_spec.rb:1: email address'
+git -C "$d" rm -q -- "spec/a"$'\t'"b_spec.rb"; git -C "$d" commit -q -m untab
+
+# The commit check, more ways in (Snag #141)
+printf 'x %s\n' "$AU_MOBILE" > "$d/spec/idx_spec.rb"; git -C "$d" add -A; printf 'x\n' > "$d/spec/idx_spec.rb"
+check "114. the staged copy is checked, not the working tree" exit1 "$(staged "$d")" "spec/idx_spec.rb:1: phone number"
+git -C "$d" reset -q --hard; rm -f "$d/spec/idx_spec.rb"
+fresh="$WORK/fresh"; git init -q -b main "$fresh"; git -C "$fresh" config core.hooksPath /dev/null
+printf 'x %s\n' "$REAL_MAIL" > "$fresh/first.md"; git -C "$fresh" add -A
+check "115. the first commit (no HEAD yet) is checked" exit1 "$(staged "$fresh")" "first.md:1: email address"
+printf 'x %sTAIL\n' "$(phone 04 "12 3")" > "$d/spec/edge_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m edge
+check "116. an edit that completes a number across its boundary passes the write hook (known)" allow \
+  "$(edit_hook "$d/spec/edge_spec.rb" "TAIL" "45 678")"
+check "117. ...and the commit check stops it" exit1 \
+  "$(sed -i 's/TAIL/45 678/' "$d/spec/edge_spec.rb"; git -C "$d" add -A; staged "$d")" "spec/edge_spec.rb:1: phone number"
+git -C "$d" reset -q --hard
+check "118. an edit whose old_string isn't in the file is still checked" deny \
+  "$(edit_hook "$d/spec/edge_spec.rb" "not in the file" "x $AU_MOBILE")" "phone number"
+dp=$(new_repo nopre); mkdir -p "$dp/.githooks"; cp "$REPO_ROOT/.githooks/pre-commit" "$dp/.githooks/"
+git -C "$dp" config core.hooksPath .githooks; echo more >> "$dp/spec/a_spec.rb"; git -C "$dp" add -A
+out=$(git -C "$dp" commit -q -m more 2>&1); code=$?
+check "119. pre-commit without data-guard.sh stops the commit" exit1 "$code
+$out" "missing or not executable"
+
+# Allow lines are for made-up values (Snag #139)
+ENTRY=$(cd "$d" && printf 'x %s\n' "$REAL_MAIL2" > spec/al2_spec.rb && "$GUARD" allow-entry spec/al2_spec.rb)
+check "120. allow-entry says allow lines are for made-up values only" allow "$ENTRY" "made-up values only"
+rm -f "$d/spec/al2_spec.rb"
+
+# The leak check itself (Snag #143)
+lk() { if [[ -n "$(leaks "$2")" ]]; then PASS=$((PASS + 1)); echo "PASS  $1"; else FAIL=$((FAIL + 1)); echo "FAIL  $1"; fi; }
+lk "121. the leak check catches a name in another case" "found quexford here"
+lk "122. the leak check catches a phone number written as digits only" "x ${AU_MOBILE//[^0-9]/} y"
 
 echo; echo "$PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]]
