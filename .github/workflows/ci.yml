@@ -55,6 +55,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # identify reads image metadata (EXIF, XMP, PNG text); without it an image with metadata fails the scan.
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y imagemagick
+
       - name: Scan the repo for personal data
         run: .claude/hooks/data-guard.sh scan
 

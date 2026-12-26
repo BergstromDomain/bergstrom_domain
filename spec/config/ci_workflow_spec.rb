@@ -12,6 +12,15 @@ RSpec.describe "CI workflow" do
       expect(steps.map { |step| step["run"] }).to include(".claude/hooks/data-guard.sh scan")
     end
 
+    # The scan reads image metadata with ImageMagick's identify (Snag #137).
+    it "Installs ImageMagick before the scan" do
+      runs = workflow.dig("jobs", "data_guard", "steps").to_a.map { |step| step["run"].to_s }
+      install = runs.index { |run| run.include?("apt-get install") && run.include?("imagemagick") }
+      scan = runs.index(".claude/hooks/data-guard.sh scan")
+      expect(install).to be_present
+      expect(install).to be < scan
+    end
+
     it "Runs it on every pull request and every push to main, with no condition" do
       triggers = workflow["on"] || workflow[true]
       expect(triggers).to include("pull_request")
