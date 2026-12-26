@@ -57,6 +57,10 @@ never read or written for this work: every test uses a made-up list in a throwaw
   NUL-separated. That made `spec/fixtures/files/test_image.webp` (a 45-byte stub) unreadable, so it was
   replaced with a real 1×1 WebP. pr-test-analyzer found protect-files.sh let other spellings of a
   protected path through (`docs//private/…`, `a/../`): it now also checks the resolved path.
+* **Review round 2 (2026-12-27):** IPTC kept compressed in a PNG was missed and a failing `convert` was
+  silent: IPTC and XMP are now read on every image, and any `convert` error other than "none there" makes
+  the image not checked. Known limit, Snag #182: only what ImageMagick decodes is read. Nik ran two test
+  edits himself, since the hookify rules on hook 8's files and on hard resets block them for Claude.
 
 ## Why
 * A guard that switches itself off without a word is worse than none: it looks on.

@@ -45,7 +45,9 @@
 # text chunks, JPEG and GIF comments, EXIF, IPTC, XMP) is read with ImageMagick and checked like text
 # (without ImageMagick, every image stops a commit as not checked); a real font (by its first bytes)
 # passes unread (vendor files whose name tables hold the foundry's own contacts); any other binary
-# file stops a commit (and is reported by scan) unless it has an allow line.
+# file stops a commit (and is reported by scan) unless it has an allow line. Known limit: only what
+# ImageMagick decodes is read, so bytes after an image's end marker, private PNG chunks, unknown
+# JPEG segments and EXIF MakerNotes aren't (Snag #182).
 #
 # Phone numbers need grep -P (PCRE). Without it the write and prompt hooks still check emails and
 # names and only skip phone numbers (session-context.sh says so); the commit check and scan stop.
@@ -249,27 +251,35 @@ is_font() {   # wOFF, wOF2, TrueType (00 01 00 00 or "true") or OpenType ("OTTO"
 # image_metadata <name> <file>: checks the text an image carries like any text, with line 0 (describe
 # says "in the image metadata"): every property identify prints for every frame (PNG text chunks,
 # JPEG and GIF comments, EXIF), IPTC (By-line, Contact…) and XMP, plain or compressed. Without
-# identify and convert, or when identify can't read it, an image is an "image" find (its bytes hashed, like a binary file), so the
+# identify and convert, or when either can't read it, an image is an "image" find (its bytes hashed, like a binary file), so the
 # commit stops until it's checked or allowed. identify's own error is shown, not hidden (Snag #137).
 image_metadata() {
-  local name=$1 f=$2 has
+  local name=$1 f=$2 coder
   if ! command -v "$IDENTIFY" >/dev/null 2>&1 || ! command -v "$CONVERT" >/dev/null 2>&1; then
-    printf '%s\t0\timage\t%s\n' "$name" "$(sha256sum < "$f" | cut -c1-16)"
-    return 0
+    image_not_checked "$name" "$f" "no ImageMagick"; return 0
   fi
-  if ! "$IDENTIFY" -format '%[*]\n' -- "$f" > "$TMP/meta" 2> "$TMP/identify_err"; then
+  if ! "$IDENTIFY" -format '%[*]\n' -- "$f" > "$TMP/meta" 2> "$TMP/im_err"; then
     # Not readable as an image (broken, or not an image at all): not checked, like a binary file.
-    echo "data-guard.sh: identify can't read $name ($(head -1 "$TMP/identify_err" | sed 's/.*: //')), so it isn't checked" >&2
-    printf '%s\t0\timage\t%s\n' "$name" "$(sha256sum < "$f" | cut -c1-16)"
-    return 0
+    image_not_checked "$name" "$f" "identify: $(head -1 "$TMP/im_err" | sed 's/.*: //')"; return 0
   fi
-  has=$(g -a -o -E 'Photoshop 3\.0|8BIM|XML:com\.adobe\.xmp|xmpmeta|xpacket' -- "$f" | sort -u) || return 2
-  [[ "$has" == *8BIM* || "$has" == *Photoshop* ]] && "$CONVERT" "$f[0]" iptctext:- >> "$TMP/meta" 2>/dev/null
-  if [[ "$has" == *xmp* || "$has" == *xpacket* ]]; then
-    "$CONVERT" "$f[0]" xmp:- >> "$TMP/meta" 2>/dev/null
-    tr '\000' '\n' < "$f" | sed -n '/<x:xmpmeta/,/x:xmpmeta>/p' >> "$TMP/meta"
-  fi
+  [[ -s "$TMP/im_err" ]] && echo "data-guard.sh: identify warned on $name, so parts of it may not be read: $(head -1 "$TMP/im_err")" >&2
+  # IPTC and XMP, on every image (a PNG keeps them compressed, so no marker shows they're there).
+  # convert says "no 8BIM / APP1 data is available" or "no IPTC / XMP profile available" when there are
+  # none; any other error means not checked.
+  local absent='no (8BIM|APP1) data is available|no (IPTC|XMP) profile available'
+  for coder in iptctext xmp; do
+    if ! "$CONVERT" "$f[0]" "$coder:-" >> "$TMP/meta" 2> "$TMP/im_err" \
+       && ! command grep -q -E "$absent" "$TMP/im_err"; then
+      image_not_checked "$name" "$f" "convert $coder: $(head -1 "$TMP/im_err" | sed 's/.*: //')"; return 0
+    fi
+  done
+  tr '\000' '\n' < "$f" | sed -n '/<x:xmpmeta/,/x:xmpmeta>/p' >> "$TMP/meta"
   find_in "$name" "$TMP/meta" | awk -F'\t' -v OFS='\t' '{ $2 = 0; print }'
+}
+
+image_not_checked() {   # image_not_checked <name> <file> <why>: an "image" find, its bytes hashed
+  echo "data-guard.sh: $1 isn't checked ($3)" >&2
+  printf '%s\t0\timage\t%s\n' "$1" "$(sha256sum < "$2" | cut -c1-16)"
 }
 
 is_utf16() { local bom; bom=$(head -c2 -- "$1" | od -An -tx1 | tr -d ' \n'); [[ "$bom" == fffe || "$bom" == feff ]]; }

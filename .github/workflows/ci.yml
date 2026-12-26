@@ -55,7 +55,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # identify reads image metadata (EXIF, XMP, PNG text); without it an image with metadata fails the scan.
+      # identify and convert read image metadata (EXIF, IPTC, XMP, comments); without them every image fails the scan.
       - name: Install ImageMagick
         run: |
           sudo apt-get update

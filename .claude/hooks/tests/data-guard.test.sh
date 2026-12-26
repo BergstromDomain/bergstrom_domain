@@ -530,6 +530,15 @@ convert -size 4x4 xc:blue -strip "$WORK/iptc_base.jpg"; convert "$WORK/iptc_base
 check "126. an email in a JPEG's IPTC By-line stops the commit" exit1 \
   "$(git -C "$d" add -A; staged "$d")" "byline.jpg: email address in the image metadata"
 git -C "$d" reset -q --hard; rm -f "$d/byline.jpg"
+convert "$WORK/iptc_base.jpg" -profile "8BIMTEXT:$WORK/iptc.txt" "$WORK/byline2.jpg"; convert "$WORK/byline2.jpg" "$d/byline.png"
+check "126b. the same IPTC kept compressed in a PNG stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "byline.png: email address in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/byline.png"
+convert -size 4x4 xc:red -strip "$d/plain2.png"
+out=$(git -C "$d" add -A; cd "$d" && DATA_GUARD_CONVERT=false "$GUARD" staged 2>&1); code=$?
+check "126c. when convert fails (not just 'no IPTC'), the image isn't checked and says so" exit1 "$code
+$out" "plain2.png: image metadata, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/plain2.png"
 printf 'RIFF\0\0\0\0WEBPVP8 broken' > "$d/broken.webp"
 check "127. an image ImageMagick can't read stops the commit as not checked, saying why" exit1 \
   "$(git -C "$d" add -A; staged "$d")" "broken.webp: image metadata, not checked"
