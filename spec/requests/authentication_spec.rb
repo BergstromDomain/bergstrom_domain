@@ -42,6 +42,22 @@ RSpec.describe "Authentication", type: :request do
       expect(pat.sessions.count).to eq(0)
       expect(cookies[:session_id]).to be_blank
     end
+
+    # Snag #121: a session made while Pat was already pending (sign-in would never make one, so it is
+    # made directly and its signed cookie set the way the app signs it).
+    it "Ends a session that belonged to Pat while she was already pending" do
+      pending_pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending")
+      session = pending_pat.sessions.create!(user_agent: "Pat's device", ip_address: "127.0.0.4")
+      jar = ActionDispatch::Request.new(Rails.application.env_config.deep_dup).cookie_jar
+      jar.signed[:session_id] = session.id
+      cookies[:session_id] = jar[:session_id]
+
+      get settings_path
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:alert]).to eq("Please verify your email address first. Use Resend verification email below if you need a new link.")
+      expect(pending_pat.sessions.count).to eq(0)
+      expect(cookies[:session_id]).to be_blank
+    end
   end
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────

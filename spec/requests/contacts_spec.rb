@@ -75,6 +75,26 @@ RSpec.describe "Contacts", type: :request do
       expect(response).to redirect_to(new_session_path)
     end
 
+    # Snag #156: Gary is sent to sign in on every Contacts action, not only the list, and nothing changes.
+    context "when Gary Guest isn't signed in" do
+      let(:uno)    { create(:user, first_name: "Uno", last_name: "User") }
+      let(:ulrika) { create(:user, first_name: "Ulrika", last_name: "User") }
+      let!(:request_to_ulrika) { create(:contact, user: uno, contact: ulrika, status: "pending") }
+
+      {
+        "search"  => -> { get search_contacts_path, params: { q: "User" } },
+        "create"  => -> { post contacts_path, params: { user_id: ulrika.id } },
+        "confirm" => -> { patch confirm_contact_path(request_to_ulrika) },
+        "destroy" => -> { delete remove_contact_path(request_to_ulrika) }
+      }.each do |action, request|
+        it "Sends Gary to sign in on #{action}, changing no contact" do
+          expect { instance_exec(&request) }.not_to change(Contact, :count)
+          expect(response).to redirect_to(new_session_path)
+          expect(request_to_ulrika.reload.status).to eq("pending")
+        end
+      end
+    end
+
     it "does not create a contact when no user exists with that id" do
       sign_in_as(alice)
       expect {

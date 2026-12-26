@@ -92,9 +92,60 @@ credentials, Nik's D3) and #79 (waits for a second Professional app).
 | Group | Status |
 |---|---|
 | 7 | Done 2026-12-26 (PR #220): MailDeliveryJob retries, Background Jobs (Mission Control) for System Admins, no test gems in the image, strict SECRET_KEY_BASE_DUMMY=1; follow-ups Snags #172, #173 |
-| 8 | — |
+| 8 | Done 2026-12-26 (PR #221): routes trimmed, Sign Up refuses signed-in users, User Management refuses self-suspend, own role, Reject on non-pending and unknown roles; plan in archive/BergstromDomain_Change_Sign_In_Group_8.md; follow-ups Snags #174, #175 |
 | 9 | — |
 | 10 | — |
 | 11 | — |
 | 12 | — |
 | 13 | — |
+
+# TEST DESIGN
+
+## Group 9: sign-in, sign-up and sessions spec gaps (specs only, no app code)
+
+### Scope
+Specs that the sign-up blocks' reviews found missing or misfiled. No behaviour changes, so every case should pass on the first run. A case that fails has found a bug: that bug gets reported, not hidden by changing the spec. Resources: Settings, Authentication (open sessions), Action Cable connection, email verification, Contacts. Actions: the Settings write actions, Delete Account, sign-in's Start Page, Resend Verification, the Contacts write actions and search. No List, Show or Edit cases: nothing new is shown.
+
+### Persona × action matrix (only the cells this group adds)
+| Action | Gary | Pat | Sue | Uno | Charlie | Adam |
+|---|---|---|---|---|---|---|
+| Settings PATCH/POST (6 actions) | sign in, nothing saved | — | — | (existing) | — | — |
+| Delete Account | (existing) | — | — | (existing) | every session ends | every session ends |
+| Open session, user already pending | — | session ended, pending message | — | — | — | — |
+| Cable connect | (existing) | (existing) | connects again once reactivated | (existing) | — | — |
+| Contacts search, create, confirm, destroy | sign in, nothing changed | — | — | (existing) | — | — |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | "Isn't verified until verify_email! is called" moved from Negative Path to Happy Path (#127) | Pat | — | — | same assertions | model · spec/models/user_email_verification_spec.rb |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Sends Gary to sign in on each Settings write: update, update_password, update_preferences, the Chronicle, Cookbook and Occasions settings (#118) | Gary | Uno exists | PATCH each, with valid params | sign-in redirect; Uno's name, password digest, preferences and app settings unchanged | request · spec/requests/settings_spec.rb |
+| N2 | Sends Gary to sign in on Contacts search, create, confirm and destroy (#156) | Gary | Uno and Ulrika with a pending contact | GET search, POST create, PATCH confirm, DELETE destroy | sign-in redirect; Contact count and the pending contact's status unchanged | request · spec/requests/contacts_spec.rb |
+| N3 | Ends an open session that belongs to a user who was already pending when it was made (#121) | Pat | `pat.sessions.create!` while pending, signed cookie set | GET /settings | sign-in page, pending message; Pat has no sessions | request · spec/requests/authentication_spec.rb |
+| N4 | Gives an unknown address on the Resend page the same answer as a known one, in the browser (#130) | Gary | — | Sign In › Resend verification email › unknown address › Send | Sign In page with the same notice as for Pat | feature · spec/features/auth/resend_verification_spec.rb |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Ends every one of Charlie's sessions on Delete Account, and Adam's (#120) | Charlie, Adam (each) | two sessions each | DELETE /settings | suspended; no sessions left | request · spec/requests/settings_spec.rb |
+| A2 | Connects Sue again once she has been reactivated (#124) | Sue | suspended, then active | connect with her session | connected as Sue | channel · spec/channels/application_cable/connection_spec.rb |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Sends Uno to the home page when his Start Page is Home, even with app settings saved (#122) | Uno | start_page "home"; Chronicle start_page "filter_posts" | sign in | root_url | request · spec/requests/sessions_spec.rb |
+| E2 | Sends Uno to the app's landing page when the app is his Start Page but no page in it is chosen (#122), for Chronicle, Cookbook and Occasions (added in review) | Uno | start_page the app; its start_page blank | sign in | chronicle_url, cookbook_url, event_tracker_url | request · spec/requests/sessions_spec.rb |
+| E3 | Rejects a signed cookie for a session that has been deleted (#124) | Uno | session made, then destroyed | connect | connection rejected | channel · connection_spec.rb |
+
+### Refactor (no new cases)
+- #123 `spec/features/system_admin/user_actions_spec.rb:5-8`: the old `let!`s become personas: Sam SysAdmin (named), Pat Pending, Uno User (was "Alex"), Sue Suspended. Example titles that say "Alex" or "a user" name the persona.
+
+Total 10 new or moved: Happy 1 (moved), Negative 4 (N1 runs for 6 actions, N2 for 4), Alternative 2 (A1 runs for 2 personas), Edge 3; plus the #123 rename.
+
+### Assumptions
+- N3 sets the signed cookie in the request spec through a cookie jar built from the app's env config (request specs can't sign cookies directly). Without that, the case can't avoid signing in.
+- N1 skips resend_verification and Delete Account, which already have Gary cases (`spec/requests/settings_spec.rb:50`, `:89`).

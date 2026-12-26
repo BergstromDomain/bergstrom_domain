@@ -5,8 +5,10 @@
 * Source: Review: persona-permission-auditor and pr-test-analyzer, PRs #194, #196-#198 (Snags #119, #125, #126, #128, #132), plus the auditor's 2026-12-26 run for this plan
 * Changes: `docs/context-prompts/active/BergstromDomain_Feature_Sign_Up_Verification.md` Blocks 1-4 (PRs #194, #196-#198)
 * Size: Medium: one PR, branch `feature/main-core-snags-sign-in`
-* Status: Agreed (2026-12-26)
-* Done in:
+* Status: Done
+* Done in: PR #221
+
+**Done 2026-12-26 (PR #221).** Differences from the plan: the route checks use `recognize_path` in the request specs, not spec/routing; the sign-up check runs before the rate limit (E5, added in review).
 
 A blank `A:` under a question means "take the default".
 

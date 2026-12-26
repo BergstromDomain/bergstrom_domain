@@ -35,4 +35,24 @@ RSpec.describe ApplicationCable::Connection, type: :channel do
       expect { connect "/cable" }.to have_rejected_connection
     end
   end
+
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Connects Sue again once she has been reactivated" do
+      expect { connect_with_session_of(sue) }.to have_rejected_connection
+      sue.update!(status: "active")
+      connect_with_session_of(sue)
+      expect(connection.current_user).to eq(sue)
+    end
+  end
+
+  # 4) Edge Cases ─────────────────────────────────────────────────────────────
+  describe "Edge Cases" do
+    it "Rejects a signed cookie for a session that has since been deleted" do
+      session = uno.sessions.create!(user_agent: "Browser", ip_address: "127.0.0.1")
+      cookies.signed[:session_id] = session.id
+      session.destroy!
+      expect { connect "/cable" }.to have_rejected_connection
+    end
+  end
 end
