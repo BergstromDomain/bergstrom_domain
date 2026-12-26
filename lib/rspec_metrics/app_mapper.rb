@@ -42,7 +42,7 @@ module RspecMetrics
         eager_loading bullet_report bullet_suite_guard database_isolation
         app_catalog app_catalog_upcoming app_catalog_thumbnails browse_tree
         zip_bundling_service pdf_rendering_service docx_builder reference_data_loader required_credentials
-        seeds case_insensitive_unique_indexes single_database production_mail eager_load dockerfile
+        seeds case_insensitive_unique_indexes case_insensitive_index_migration reference_data_races single_database production_mail eager_load dockerfile
         dependabot ci_workflow application_cable theme_tokens tab_icon_files data_table_styles
         action_group_styles tasks reference_rake rspec_metrics_rake
       ]

@@ -1,5 +1,6 @@
 # app/models/guide_page.rb
 class GuidePage < ApplicationRecord
+  include UniqueRaceSafe
   include MarkdownRenderable
 
   # Same allowlist as BlogPost's — same Commonmarker rendering pipeline

@@ -1,5 +1,6 @@
 # app/models/social_media_platform.rb
 class SocialMediaPlatform < ApplicationRecord
+  include UniqueRaceSafe
   extend FriendlyId
   friendly_id :name, use: [ :slugged, :history ]
 

@@ -1,5 +1,6 @@
 # app/models/event_type.rb
 class EventType < ApplicationRecord
+  include UniqueRaceSafe
   extend FriendlyId
   friendly_id :name, use: [ :slugged, :history ]
 

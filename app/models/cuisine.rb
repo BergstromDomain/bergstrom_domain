@@ -1,5 +1,6 @@
 # app/models/cuisine.rb
 class Cuisine < ApplicationRecord
+  include UniqueRaceSafe
   include Flaggable
   extend FriendlyId
   friendly_id :name, use: [ :slugged, :history ]

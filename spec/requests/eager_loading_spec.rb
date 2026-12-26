@@ -8,6 +8,15 @@ require "rails_helper"
 RSpec.describe "Eager loading", type: :request do
   let(:adam) { create(:user, :admin) }
 
+  # Two threads with one reply each, every commenter with a profile image: enough for Bullet to see
+  # a per-comment query for the author or their image.
+  def add_comment_threads(commentable)
+    2.times do |n|
+      thread = create(:comment, commentable: commentable, user: create(:user, :with_profile_image), body: "Thread #{n + 1}.")
+      create(:comment, commentable: commentable, user: create(:user, :with_profile_image), parent: thread, body: "Reply #{n + 1}.")
+    end
+  end
+
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
     before { sign_in_as(adam) }
@@ -747,15 +756,35 @@ RSpec.describe "Eager loading", type: :request do
       expect(response.body).to include(*found.map { |user| "connect-contact-#{user.id}" })
     end
 
-    it "Loads a snag's comments, with each author and the replies, without N+1 queries" do
+    it "Loads a snag's comments, with each author, their profile image and the replies, without N+1 queries" do
       snag = create(:snag)
-      first = create(:comment, commentable: snag, user: snag.user, body: "It happens on my phone too.")
-      create(:comment, commentable: snag, user: adam, parent: first, body: "Which phone?")
-      create(:comment, commentable: snag, user: adam, body: "Fixed, please check.")
+      add_comment_threads(snag)
 
       without_n_plus_one_queries { get snag_snag_path(snag) }
 
       expect(response).to have_http_status(:ok)
+      expect(response.body.scan("table-thumbnail--person table-thumbnail--small").size).to eq(4)
+    end
+
+    # Snag #170: the shared comments panel loads each author's profile image with them.
+    it "Loads Show Blog Post's comments, with each author's profile image, without N+1 queries" do
+      post = create(:blog_post)
+      add_comment_threads(post)
+
+      without_n_plus_one_queries { get blog_post_path(post) }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body.scan("table-thumbnail--person table-thumbnail--small").size).to eq(4)
+    end
+
+    it "Loads Show Recipe's comments, with each author's profile image, without N+1 queries" do
+      recipe = create(:recipe)
+      add_comment_threads(recipe)
+
+      without_n_plus_one_queries { get recipe_path(recipe) }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body.scan("table-thumbnail--person table-thumbnail--small").size).to eq(4)
     end
   end
 

@@ -1,13 +1,14 @@
 # app/models/concerns/dossier/named_reference_data.rb
 
 # Shared behaviour for Dossier reference data identified by a unique name:
-# case-insensitive uniqueness, an optional description, friendly_id slugs and
-# the Toastable label.
+# case-insensitive uniqueness (UniqueRaceSafe covers two saves at once), an
+# optional description, friendly_id slugs and the Toastable label.
 module Dossier
   module NamedReferenceData
     extend ActiveSupport::Concern
 
     included do
+      include UniqueRaceSafe
       extend FriendlyId
       friendly_id :name, use: [ :slugged, :history ]
 
