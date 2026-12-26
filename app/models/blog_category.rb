@@ -1,5 +1,6 @@
 # app/models/blog_category.rb
 class BlogCategory < ApplicationRecord
+  include UniqueRaceSafe
   extend FriendlyId
   friendly_id :name, use: [ :slugged, :history ]
 

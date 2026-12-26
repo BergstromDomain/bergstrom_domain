@@ -1,5 +1,6 @@
 # app/models/food_type.rb
 class FoodType < ApplicationRecord
+  include UniqueRaceSafe
   extend FriendlyId
   friendly_id :name, use: [ :slugged, :history ]
 

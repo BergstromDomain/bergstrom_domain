@@ -10,7 +10,7 @@
   <% end %>
 
   <div class="comments-list">
-    <% commentable.comments.threads_ordered.includes(:user, :rich_text_body, replies: %i[user rich_text_body]).each do |thread| %>
+    <% commentable.comments.threads_ordered.includes(:rich_text_body, user: { profile_image_attachment: :blob }, replies: [ :rich_text_body, { user: { profile_image_attachment: :blob } } ]).each do |thread| %>
       <%= render "comments/comment", comment: thread, commentable: commentable %>
       <% thread.replies.each do |reply| %>
         <%= render "comments/comment", comment: reply, commentable: commentable, reply: true %>

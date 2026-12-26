@@ -93,7 +93,7 @@ credentials, Nik's D3) and #79 (waits for a second Professional app).
 |---|---|
 | 7 | Done 2026-12-26 (PR #220): MailDeliveryJob retries, Background Jobs (Mission Control) for System Admins, no test gems in the image, strict SECRET_KEY_BASE_DUMMY=1; follow-ups Snags #172, #173 |
 | 8 | Done 2026-12-26 (PR #221): routes trimmed, Sign Up refuses signed-in users, User Management refuses self-suspend, own role, Reject on non-pending and unknown roles; plan in archive/BergstromDomain_Change_Sign_In_Group_8.md; follow-ups Snags #174, #175 |
-| 9 | — |
+| 9 | Done 2026-12-27 (PR #222): specs only, 20 new examples; test design under TEST DESIGN / Group 9 in this doc; follow-up Snag #176 |
 | 10 | — |
 | 11 | — |
 | 12 | — |
@@ -149,3 +149,53 @@ Total 10 new or moved: Happy 1 (moved), Negative 4 (N1 runs for 6 actions, N2 fo
 ### Assumptions
 - N3 sets the signed cookie in the request spec through a cookie jar built from the app's env config (request specs can't sign cookies directly). Without that, the case can't avoid signing in.
 - N1 skips resend_verification and Delete Account, which already have Gary cases (`spec/requests/settings_spec.rb:50`, `:89`).
+
+## Group 10: shared code and reference data (Change doc `BergstromDomain_Change_Shared_Code_Group_10.md`)
+
+Nik's answers (2026-12-27): Q-B1 Option A (a model concern overriding `save`), Q-B2 Option A (Dossier's
+reference data too), Q-B3 Option A ("has already been taken" on the field).
+
+How the race is staged: every uniqueness validation is stubbed to pass (`allow_any_instance_of(UniquenessValidator)`;
+stubbing `valid?` would also skip friendly_id's slug callback), so the insert reaches the unique index the way a
+request that lost the race does. The concern is called `UniqueRaceSafe` below (name may change in the build).
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| H1 | Shows Adam "Name has already been taken" when another admin saved "thai" a moment before his "Thai" (#150) | Adam | Cuisine "thai"; validation stubbed to pass | POST /cuisines name "Thai" | 422, the New form with "Name has already been taken"; one Cuisine | request · spec/requests/reference_data_races_spec.rb |
+| H2 | Loads Show Blog Post's comments, with each author's profile image, without N+1 queries (#170) | Adam | post; 2 threads with 1 reply each, commenters `:with_profile_image` | GET the post | 200, no N+1 | request · spec/requests/eager_loading_spec.rb |
+| H3 | Loads Show Recipe's comments the same way (#170) | Adam | recipe; as H2 | GET the recipe | 200, no N+1 | request · eager_loading_spec.rb |
+| H4 | Stops the case-insensitive index migration, naming the rows, when a table has names that differ only in case (#151) | — | in the spec's transaction: drop `index_cuisines_on_lower_name`, insert "Thai" and "thai" | run the migration's duplicate check for cuisines | raises "cuisines.name has names that differ only in case: Thai, thai. …" | db · spec/db/case_insensitive_index_migration_spec.rb |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| N1 | Returns false from save, adds :taken to the field and saves nothing, for each of the seven models (#150) | — | an existing record; a new one with the same name (title) swapcased, validation stubbed | `save` | false; `errors.added?(column, :taken)`; count unchanged | model · spec/models/concerns/unique_race_safe_spec.rb |
+| N2 | Still raises from save!, so imports and seeds stop as before | — | as N1 | `save!` | raises ActiveRecord::RecordNotUnique | model · unique_race_safe_spec.rb |
+| N3 | Re-raises a unique error from an index it can't map to a field, rather than hiding it | — | save stubbed to raise RecordNotUnique naming an unknown index | `save` | raises | model · unique_race_safe_spec.rb |
+
+### Alternative Paths
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| A1 | Shows the error on Edit too: renaming to a name another admin just took (#150) | Adam | Cuisines "thai" and "Lao"; validation stubbed | PATCH "Lao" → "THAI" | 422, Edit form with the error; "Lao" unchanged | request · reference_data_races_spec.rb |
+| A2 | Puts the error on Icon when the icon index is the one hit (Event Type) | — | Event Type with icon X; new one, other name, same icon, stubbed | `save` | false; `errors.added?(:icon, :taken)` | model · unique_race_safe_spec.rb |
+| A3 | Puts the error on Code for a Language code clash | — | as A2 with `code` | `save` | `errors.added?(:code, :taken)` | model · unique_race_safe_spec.rb |
+| A4 | Does the same for Dossier's reference data, through the shared controller (Q-B2) | Adam | Industry "Retail"; stubbed | POST /dossier/industries "retail" | 422, form with "Name has already been taken" | request · reference_data_races_spec.rb |
+| A5 | Guide Pages: the error goes on Title | — | Guide Page "Getting Started"; stubbed | `save` with "getting started" | `errors.added?(:title, :taken)` | model · unique_race_safe_spec.rb |
+| A6 | Lets the migration's duplicate check pass a table with no case duplicates (#151) | — | "Thai" and "Lao" | run the check | no error | db · case_insensitive_index_migration_spec.rb |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| E1 | Puts a slug clash on the field the slug comes from (name or title), since the form has no slug field | — | the insert stubbed to raise RecordNotUnique naming the slug index (friendly_id re-checks slugs, so a real clash can't be staged), for a Cuisine and a Guide Page | `save` | `errors.added?(:name / :title, :taken)` | model · unique_race_safe_spec.rb |
+| E2 | Leaves an outer transaction usable after the caught error (a savepoint around the insert) | — | `transaction do … save … Cuisine.count end` | save then query | the query runs; no "current transaction is aborted" | model · unique_race_safe_spec.rb |
+| E3 | Includes UniqueRaceSafe in each of the seven models and in Dossier::NamedReferenceData | — | — | `Model.include?(UniqueRaceSafe)` per model | true for all 14 (seven Dossier models use NamedReferenceData; Locations don't) | model · unique_race_safe_spec.rb |
+| E4 | Loads Show Snag's comments without N+1 when the commenters have profile images (#170: existing case gains images) | Adam | existing snag case, users `:with_profile_image` | GET the snag | 200, no N+1 | request · eager_loading_spec.rb |
+
+Total 17: Happy 4, Negative 3 (N1 runs for 7 models), Alternative 6, Edge 4.
+Red first: H1, A1, A4 (500 today), H2, H3, E4 (N+1 today), N1-N3, A2, A3, A5, E1-E3 (no concern yet). H4 and A6 pass at once (the migration already works).
+
+### Assumptions
+- No Create/List/Show/Delete changes: only create and update reach a unique index. Permissions are unchanged, so no persona refusal cases.
+- H4/A6 call the migration's private duplicate check (`send(:refuse_case_duplicates, :cuisines, :name)`) inside the spec's transaction, where dropping the index rolls back; running the whole migration would also add and remove indexes.
+- New spec files' topics (`reference_data_races`, `unique_race_safe`, `case_insensitive_index_migration`) go into `lib/rspec_metrics/app_mapper.rb` under Main.
