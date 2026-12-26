@@ -5,8 +5,10 @@
 * Source: Review: silent-failure-hunter (#150) and pr-test-analyzer (#151), PR #206; n-plus-one-hunter eval run (#170), PR #219
 * Changes: PR #206 (commit e137341, case-insensitive unique indexes, Snag #22); `app/views/shared/_comments_panel.html.erb` (Comments generalisation, PR #76)
 * Size: Medium: one PR
-* Status: Agreed 2026-12-27 (Nik: Q-B1 A, Q-B2 A, Q-B3 A)
-* Done in: [PR #N]
+* Status: Done
+* Done in: PR #223
+
+**Done 2026-12-27 (PR #223).** Built as planned; review added the Skill/Skill Category slug fallback to Name and reading the constraint from the ERROR line only. Follow-ups: Snags #177, #178.
 
 A blank `A:` line means "take the default".
 

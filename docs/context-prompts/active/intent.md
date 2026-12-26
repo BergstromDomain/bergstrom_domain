@@ -1,8 +1,8 @@
 # Intent: Core Snags group 10 (shared code and reference data)
 
 * **Updated:** 2026-12-27
-* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Change_Shared_Code_Group_10.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
-* **Branch:** `feature/main-core-snags-shared-code`
+* **Plan doc:** `docs/context-prompts/archive/BergstromDomain_Change_Shared_Code_Group_10.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
+* **Branch:** `feature/main-core-snags-shared-code` (merged PR #223, 2026-12-27)
 
 ## Goal
 A name saved at the same moment as an identical one gets "has already been taken" instead of a 500; comments load their authors' images together; the migration's duplicate guard is specced (Snags #150, #170, #151).
