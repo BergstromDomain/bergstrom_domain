@@ -94,7 +94,7 @@ credentials, Nik's D3) and #79 (waits for a second Professional app).
 | 7 | Done 2026-12-26 (PR #220): MailDeliveryJob retries, Background Jobs (Mission Control) for System Admins, no test gems in the image, strict SECRET_KEY_BASE_DUMMY=1; follow-ups Snags #172, #173 |
 | 8 | Done 2026-12-26 (PR #221): routes trimmed, Sign Up refuses signed-in users, User Management refuses self-suspend, own role, Reject on non-pending and unknown roles; plan in archive/BergstromDomain_Change_Sign_In_Group_8.md; follow-ups Snags #174, #175 |
 | 9 | Done 2026-12-27 (PR #222): specs only, 20 new examples; test design under TEST DESIGN / Group 9 in this doc; follow-up Snag #176 |
-| 10 | — |
+| 10 | Done 2026-12-27 (PR #223): UniqueRaceSafe turns a racing duplicate into "has already been taken"; comment images preloaded; migration guard specced; plan in archive/BergstromDomain_Change_Shared_Code_Group_10.md; follow-ups Snags #177, #178 |
 | 11 | — |
 | 12 | — |
 | 13 | — |
@@ -199,3 +199,62 @@ Red first: H1, A1, A4 (500 today), H2, H3, E4 (N+1 today), N1-N3, A2, A3, A5, E1
 - No Create/List/Show/Delete changes: only create and update reach a unique index. Permissions are unchanged, so no persona refusal cases.
 - H4/A6 call the migration's private duplicate check (`send(:refuse_case_duplicates, :cuisines, :name)`) inside the spec's transaction, where dropping the index rolls back; running the whole migration would also add and remove indexes.
 - New spec files' topics (`reference_data_races`, `unique_race_safe`, `case_insensitive_index_migration`) go into `lib/rspec_metrics/app_mapper.rb` under Main.
+
+## Group 11: data guard (hook 8) (Change doc `Claude_Change_Data_Guard_Group_11.md`)
+
+Nik's answers (2026-12-27): Q-B1 Option A (read image metadata with `identify`), Q-B2 Option A (plain
+hash, allow lines for made-up values only), Q-B3 Option A (fix the cheap pattern misses, pin the rest).
+
+Every case runs in `.claude/hooks/tests/data-guard.test.sh`'s throwaway repos with the made-up name list
+(Zorblatt Industries, Quexford, =ZQX) and values built from parts, as today; never Nik's list. Case numbers
+continue from 90. "No PCRE" is staged with a `grep` wrapper first on `PATH` that fails on `-P`. Images are
+made with ImageMagick (`convert -set comment …`); a case that needs `identify` missing uses a `PATH` without it.
+
+### Happy Path
+| ID | Test | Setup | Steps | Expected | File |
+|---|---|---|---|---|---|
+| H1 | A name in a PNG's text chunk stops the commit (#137) | PNG with comment "Quexford" | stage, `staged` | exit 1, "logo.png:…: name from the private list" | data-guard.test.sh |
+| H2 | An email in a JPEG comment and in an XMP packet are reported by scan (#137) | JPEG with comment holding REAL_MAIL; PNG with an XMP packet holding it | commit past the hook, `scan` | exit 1, both files named, "email address" | data-guard.test.sh |
+| H3 | The fixed phone forms are denied on write (#140): `0061 4…`, `0046 70…`, `+61 (0)4…`, dotted groups, a Swedish landline with spaces only after the area code, `sms:` and `callto:` links | — | write hook, one case each | deny, "phone number" | data-guard.test.sh |
+| H4 | protect-files.sh denies Edit/Write to the name list and the allow file, in a repo path and an absolute path (#142) | — | hook JSON on stdin | deny, the hook 8 reason | protect-files.test.sh (new) |
+| H5 | The hookify rule blocks shell writes to both files: `>`, `>>`, `tee`, `sed -i`, `cp`, `mv`, `rm` (#142) | rule's pattern, as hookify compiles it | `re.search` per command | blocked | protect-files.test.sh |
+
+### Negative Path
+| ID | Test | Setup | Steps | Expected | File |
+|---|---|---|---|---|---|
+| N1 | Without PCRE the write hook still denies an email and a listed name (#136) | grep wrapper failing on `-P` | write hook | deny, "email address" / "name from the private list" | data-guard.test.sh |
+| N2 | Without PCRE the commit check stops and says why (#136) | as N1 | `staged` | exit 1, "the check itself failed" | data-guard.test.sh |
+| N3 | Without PCRE the session start says phone numbers aren't checked on writes (#136) | as N1 | `session-context.sh` | the line about phone numbers | data-guard.test.sh |
+| N4 | Without `identify`, an image with metadata markers stops the commit as not checked; scan reports it (#137) | PATH without identify | `staged`, `scan` | exit 1, "image, not checked" | data-guard.test.sh |
+| N5 | protect-files lets other files through (`docs/private/notes.md`, `data-guard.sh`, an allow file elsewhere) (#142) | — | hook JSON | no deny | protect-files.test.sh |
+| N6 | The hookify rule lets reading through: `cat`, `grep`, `wc` of the two files, and `data-guard.sh allow-entry` (#142) | — | `re.search` | not blocked | protect-files.test.sh |
+
+### Alternative Paths
+| ID | Test | Setup | Steps | Expected | File |
+|---|---|---|---|---|---|
+| A1 | An image without metadata still passes (case 51 stays) and a metadata comment with no find passes | PNG comment "made with a drawing app" | `staged` | exit 0 | data-guard.test.sh |
+| A2 | A tracked path holding a tab keeps its finds in scan (#138) | `spec/a<TAB>b_spec.rb` with REAL_MAIL | `scan` | exit 1, the path named | data-guard.test.sh |
+| A3 | Staged content is read from the index, not the working tree (#141) | stage a value, then remove it from the file on disk | `staged` | exit 1 | data-guard.test.sh |
+| A4 | The first commit (no HEAD) is checked (#141) | fresh repo, nothing committed | stage a value, `staged` | exit 1 | data-guard.test.sh |
+| A5 | `allow-entry` says allow lines are for made-up values only (#139) | — | `allow-entry` | the warning line | data-guard.test.sh |
+
+### Edge Cases
+| ID | Test | Setup | Steps | Expected | File |
+|---|---|---|---|---|---|
+| E1 | An edit that forms a value across its boundary passes the write hook (known) and stops the commit (#141) | file "call 0412"; edit appends the rest | write hook, then `staged` | allow, then exit 1 | data-guard.test.sh |
+| E2 | `old_string` not found: the find is reported at line 1 of the segment, not lost (#141) | edit whose old_string isn't in the file | write hook | deny | data-guard.test.sh |
+| E3 | The pre-commit wrapper with the script missing stops the commit (#141) | copy of `.githooks/pre-commit`, no data-guard.sh | `git commit` | exit 1, "missing or not executable" | data-guard.test.sh |
+| E4 | Known misses, pinned (#140): an address at a `.py`/`.md`/`.sh`/`.ts` ccTLD passes; a listed two-word name split over a line break passes; a zero-padded 10-digit ID starting 04 is (falsely) denied | — | write hook | as today (a change here must be deliberate) | data-guard.test.sh |
+| E5 | The leak check also catches a value echoed in another case or as digits only (#143) | `check` given output holding a lower-cased name / a digits-only number | the helper itself | reported as a leak | data-guard.test.sh |
+| E6 | Case 40 scans copies of data-guard.sh and the test file in a throwaway repo with the made-up list (#144) | copies, made-up list | `scan` | exit 0, the same on any machine | data-guard.test.sh |
+| E7 | The repo's own tracked images and files scan clean under the new rules | the real repo's tracked images | `data-guard.sh scan` on them (emails, phones, and names where the list is present) | exit 0 | checked by hand before commit, and by CI |
+| E8 | CI installs ImageMagick before the scan | `.github/workflows/ci.yml` | read the data_guard steps | an install step before `data-guard.sh scan` | spec/config/ci_workflow_spec.rb |
+
+Total 24: Happy 5, Negative 6, Alternative 5, Edge 8 (E7 by hand). Red first: H1-H3, N1, N3, N4, A2, A5, E5, E6
+(changed), E8; H4-H5, N5-N6, A3-A4, E1-E3 and E4 pin behaviour that already works or is known.
+
+### Assumptions
+- `protect-files.test.sh` is bash for the hook (stdin JSON, like spec-with-code.test.sh) and calls Python for
+  the hookify pattern, as block-kamal.test.py does (one file, both checks).
+- E7: if a tracked image has a find in its metadata, Nik is told the file (never the value) before commit.
+- The data-guard tests aren't run by rspec or ci_local today; they're run by hand (`bash .claude/hooks/tests/data-guard.test.sh`).

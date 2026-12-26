@@ -33,6 +33,12 @@ AU_LANDLINE=$(phone "(07) 3" "123 4" "567")
 SE_MOBILE=$(phone 07 "0-123 4" "5 67")
 SE_MOBILE_INTL=$(phone "+46 7" "0 123 4" "5 68")
 SE_LANDLINE=$(phone 08 "-123 4" "56 78")
+# Forms the guard learnt in Core Snags group 11 (Snag #140)
+AU_MOBILE_0061=$(phone "0061 4" "12 3" "45 680")
+SE_MOBILE_0046=$(phone "0046 7" "0 123 4" "5 69")
+AU_MOBILE_ZERO=$(phone "+61 (0)4" "12 3" "45 681")
+AU_MOBILE_DOTS=$(phone 04 "12.3" "45.682")
+SE_LANDLINE_SPACED=$(phone "08 1" "23 4" "5 67")
 
 # ── Helpers ─────────────────────────────────────────────────────────────────────────────────
 new_repo() {   # a repo with a git-ignored docs/private/ holding a made-up name list
@@ -61,6 +67,21 @@ prompt_json() {  # prompt_json <cwd> <prompt>
   jq -n --arg d "$1" --arg p "$2" '{hook_event_name:"UserPromptSubmit", cwd:$d, prompt:$p}'
 }
 
+# leaks <output>: prints the first made-up value the output echoes, in any case, or as a phone number
+# written another way (its digits with the spaces, dashes, dots, brackets and + taken out). Snag #143.
+VALUES=("$REAL_MAIL" "$REAL_MAIL2" "$AU_MOBILE" "$AU_MOBILE_INTL" "$AU_LANDLINE" "$SE_MOBILE" "$SE_MOBILE_INTL"
+        "$SE_LANDLINE" "$AU_MOBILE_0061" "$SE_MOBILE_0046" "$AU_MOBILE_ZERO" "$AU_MOBILE_DOTS" "$SE_LANDLINE_SPACED"
+        "Zorblatt" "Quexford" "ZQX")
+leaks() {
+  local out=$1 lower squeezed v digits
+  lower="${out,,}"; squeezed="${out//[ .()+-]/}"
+  for v in "${VALUES[@]}"; do
+    [[ "$lower" == *"${v,,}"* ]] && { printf '%s' "$v"; return; }
+    digits="${v//[^0-9]/}"
+    (( ${#digits} >= 8 )) && [[ "$squeezed" == *"$digits"* ]] && { printf '%s' "$v"; return; }
+  done
+}
+
 # check <name> <expect deny|allow|note|quiet|exit0|exit1> <output-or-exit-code> [must contain] [must not contain]
 # Every output is also checked for every made-up value: a message must never echo one.
 check() {
@@ -70,10 +91,7 @@ check() {
     note|quiet) got=quiet; [[ "$out" == *additionalContext* ]] && got=note ;;
     exit0|exit1|exit2) got="exit${out%%$'\n'*}" ;;
   esac
-  for v in "$REAL_MAIL" "$REAL_MAIL2" "$AU_MOBILE" "$AU_MOBILE_INTL" "$AU_LANDLINE" "$SE_MOBILE" "$SE_MOBILE_INTL" \
-           "$SE_LANDLINE" "Zorblatt" "Quexford" "ZQX"; do
-    [[ "$out" == *"$v"* ]] && leak="$v"
-  done
+  leak=$(leaks "$out")
   if [[ "$got" == "$expect" && -z "$leak" ]] && { [[ -z "$must" ]] || [[ "$out" == *"$must"* ]]; } \
      && { [[ -z "$mustnot" ]] || [[ "$out" != *"$mustnot"* ]]; } && [[ "$out" != *'"decision"'*'"block"'* ]]; then
     PASS=$((PASS + 1)); echo "PASS  $name"
@@ -182,8 +200,14 @@ git -C "$d" reset -q --hard
 check "39. scanner failure stops the commit" exit1 "$(staged "$WORK")" "data-guard"
 
 # ── Whole-repo scan, and this file ──────────────────────────────────────────────────────────
+# Case 40 scans copies in a throwaway repo, with a made-up list that doesn't hold this file's own
+# test names, so it gives the same answer on every machine (Snag #144).
+d40=$(new_repo selfscan); mkdir -p "$d40/.claude/hooks/tests"
+printf '%s%s\n' Nobody 'shire Holdings' > "$d40/docs/private/data-guard-names.txt"
+cp "$GUARD" "$d40/.claude/hooks/"; cp "$HOOKS/tests/data-guard.test.sh" "$d40/.claude/hooks/tests/"
+git -C "$d40" add -A; git -C "$d40" commit -q -m copies
 check "40. this test file and the scanner pass the scanner" exit0 \
-  "$(scan "$REPO_ROOT" .claude/hooks/tests/data-guard.test.sh .claude/hooks/data-guard.sh)"
+  "$(scan "$d40" .claude/hooks/tests/data-guard.test.sh .claude/hooks/data-guard.sh)" "no personal data found"
 printf 'x %s\n' "$AU_MOBILE" > "$d/spec/b_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m b
 check "41. scan names file, line and kind of a tracked find" exit1 "$(scan "$d")" "spec/b_spec.rb:1: phone number"
 check "42. scan skips ignored files" exit1 "$(printf '%s\n' "$REAL_MAIL" > "$d/docs/private/y.md"; scan "$d")" "" "docs/private"
@@ -225,7 +249,7 @@ git -C "$d" reset -q --hard
 check "50. any other binary file stops the commit as not checked" exit1 \
   "$(printf 'a\0b %s\n' "$REAL_MAIL" > "$d/spec/cv.docx"; git -C "$d" add -A; staged "$d")" "spec/cv.docx: binary file, not checked"
 git -C "$d" reset -q --hard
-check "51. an image passes" exit0 "$(printf '\x89PNG\r\n\x1a\n\0\0' > "$d/logo.png"; git -C "$d" add -A; staged "$d")"
+check "51. an image passes" exit0 "$(convert -size 4x4 xc:red -strip "$d/logo.png"; git -C "$d" add -A; staged "$d")"
 git -C "$d" reset -q --hard
 ENTRY=$(printf 'a\0b\n' > "$d/spec/cv.docx"; cd "$d" && "$GUARD" allow-entry spec/cv.docx)
 check "52. allow-entry prints a binary line" exit0 "0
@@ -363,6 +387,194 @@ git -C "$d" config core.hooksPath .githooks
 out=$(git -C "$d" merge -q --no-edit side 2>&1); code=$?
 check "90. a merge bringing in a new value is stopped" exit1 "$code
 $out" "spec/side_spec.rb:1: phone number"
+
+# ── Core Snags group 11 ─────────────────────────────────────────────────────────────────────
+# Phone forms the guard learnt (Snag #140)
+d=$(new_repo g11)
+check "91. 0061 prefix denied" deny "$(write_hook "$d/spec/p_spec.rb" "call $AU_MOBILE_0061")" "phone number"
+check "92. 0046 prefix denied" deny "$(write_hook "$d/spec/p_spec.rb" "ring $SE_MOBILE_0046")" "phone number"
+check "93. +61 (0)4 form denied" deny "$(write_hook "$d/spec/p_spec.rb" "call $AU_MOBILE_ZERO")" "phone number"
+check "94. dotted groups denied" deny "$(write_hook "$d/spec/p_spec.rb" "call $AU_MOBILE_DOTS")" "phone number"
+check "95. Swedish landline with spaces only after the area code denied" deny \
+  "$(write_hook "$d/spec/p_spec.rb" "ring $SE_LANDLINE_SPACED")" "phone number"
+check "96. sms: link denied" deny "$(write_hook "$d/app/views/x.html.erb" "<a href=\"sms:${AU_MOBILE_INTL// /}\">")" "phone number"
+check "97. callto: link denied" deny "$(write_hook "$d/app/views/x.html.erb" "<a href=\"callto:${AU_MOBILE_INTL// /}\">")" "phone number"
+check "98. made-up ranges in the new forms still allowed" allow \
+  "$(write_hook "$d/spec/p_spec.rb" "0061 491 570 156, +61 (0)491 570 157, 0491.570.158")"
+
+# Known misses, pinned: a change here must be deliberate (Snag #140)
+check "99. known miss: an address at a ccTLD that is also a file extension (.py) passes" allow \
+  "$(write_hook "$d/spec/p_spec.rb" "$(mail studio madeup-agency.py)")"
+check "100. known miss: a listed two-word name split over a line break passes" allow \
+  "$(write_hook "$d/app.rb" $'Zorblatt\nIndustries')"
+check "101. known false alarm: a zero-padded 10-digit ID starting 04 is denied" deny \
+  "$(write_hook "$d/spec/p_spec.rb" "id: $(phone 04 000 00123)")" "phone number"
+
+# No PCRE: only the phone check is off where the hooks fail open (Snag #136)
+REAL_GREP=$(command -v grep)
+NOPCRE="$WORK/nopcre"; mkdir -p "$NOPCRE"
+printf '#!/bin/bash\nfor a in "$@"; do [[ "$a" == -* && "$a" != --* && "$a" == *P* ]] && { echo "grep: -P is not supported here" >&2; exit 2; }; done\nexec %q "$@"\n' "$REAL_GREP" > "$NOPCRE/grep"
+chmod +x "$NOPCRE/grep"
+check "102. no PCRE: the write hook still denies an email" deny \
+  "$(write_json "$d/spec/n_spec.rb" "$REAL_MAIL" | PATH="$NOPCRE:$PATH" "$GUARD" write)" "email address"
+check "103. no PCRE: the write hook still denies a listed name" deny \
+  "$(write_json "$d/app.rb" "client: Quexford" | PATH="$NOPCRE:$PATH" "$GUARD" write)" "name from the private list"
+out=$(cd "$d" && echo ok >> spec/a_spec.rb && git add -A && PATH="$NOPCRE:$PATH" "$GUARD" staged 2>&1); code=$?
+check "104. no PCRE: the commit check stops and says why" exit1 "$code
+$out" "-P is not supported"
+check "104b. ...with the commit check's own stop line" exit1 "$code
+$out" "the check itself failed"
+git -C "$d" reset -q --hard
+out=$(printf '{"cwd":"%s"}' "$d" | PATH="$NOPCRE:$PATH" "$HOOKS/session-context.sh"); code=$?
+check "105. no PCRE: session start says phone numbers aren't checked on writes" exit0 "$code
+$out" "phone numbers aren't checked"
+out=$(ctx "$d"); code=$?
+check "106. with PCRE: no such line" exit0 "$code
+$out" "# Session context" "PCRE"
+check "106b. no PCRE: a phone number isn't checked on writes (the documented trade-off)" allow \
+  "$(write_json "$d/spec/n_spec.rb" "call $AU_MOBILE" | PATH="$NOPCRE:$PATH" "$GUARD" write)"
+check "106c. no PCRE: the prompt hook still notes an email" note \
+  "$(prompt_json "$d" "mail $REAL_MAIL" | PATH="$NOPCRE:$PATH" "$GUARD" prompt)" "email address"
+
+# Image metadata (Snag #137). The cases make images with ImageMagick 6's convert.
+command -v convert >/dev/null || { FAIL=$((FAIL + 1)); echo "FAIL  ImageMagick's convert is missing: cases 107-112 and 123-128 can't run"; }
+convert -size 4x4 xc:red -set comment "made for client Quexford" "$d/logo.png"
+check "107. a listed name in a PNG's text stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "logo.png: name from the private list in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/logo.png"
+convert -size 4x4 xc:blue -strip -set comment "owner $REAL_MAIL" "$d/photo.jpg"
+{ convert -size 4x4 xc:green png:-; printf '<x:xmpmeta xmlns:x="adobe:ns:meta/"><dc:creator>%s</dc:creator></x:xmpmeta>' "$REAL_MAIL2"; } > "$d/xmp.png"
+git -C "$d" add -A; git -C "$d" commit -q -m images
+out=$(scan "$d")
+check "108. scan reports an email in a JPEG comment" exit1 "$out" "photo.jpg: email address in the image metadata"
+check "109. scan reports an email in an XMP packet" exit1 "$out" "xmp.png: email address in the image metadata"
+out=$(cd "$d" && DATA_GUARD_IDENTIFY=no-such-identify "$GUARD" scan 2>&1); code=$?   # every image, not checked
+check "110. without identify, an image with metadata is reported as not checked" exit1 "$code
+$out" "photo.jpg: image metadata, not checked"
+git -C "$d" rm -q photo.jpg xmp.png; git -C "$d" commit -q -m gone
+convert -size 4x4 xc:red -set comment "made with a drawing app" "$d/plain.png"
+check "111. image metadata with nothing in it passes" exit0 "$(git -C "$d" add -A; staged "$d")"
+out=$(git -C "$d" add -A; cd "$d" && DATA_GUARD_IDENTIFY=no-such-identify "$GUARD" staged 2>&1); code=$?
+check "112. ...but without identify the commit stops: it can't be checked" exit1 "$code
+$out" "plain.png: image metadata, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/plain.png"
+
+# Paths (Snag #138)
+printf 'x %s\n' "$REAL_MAIL" > "$d/spec/a"$'\t'"b_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m tab
+check "113. a tracked path holding a tab keeps its finds in scan" exit1 "$(scan "$d")" 'spec/a\tb_spec.rb:1: email address'
+git -C "$d" rm -q -- "spec/a"$'\t'"b_spec.rb"; git -C "$d" commit -q -m untab
+
+# The commit check, more ways in (Snag #141)
+printf 'x %s\n' "$AU_MOBILE" > "$d/spec/idx_spec.rb"; git -C "$d" add -A; printf 'x\n' > "$d/spec/idx_spec.rb"
+check "114. the staged copy is checked, not the working tree" exit1 "$(staged "$d")" "spec/idx_spec.rb:1: phone number"
+git -C "$d" reset -q --hard; rm -f "$d/spec/idx_spec.rb"
+fresh="$WORK/fresh"; git init -q -b main "$fresh"; git -C "$fresh" config core.hooksPath /dev/null
+printf 'x %s\n' "$REAL_MAIL" > "$fresh/first.md"; git -C "$fresh" add -A
+check "115. the first commit (no HEAD yet) is checked" exit1 "$(staged "$fresh")" "first.md:1: email address"
+printf 'x %sTAIL\n' "$(phone 04 "12 3")" > "$d/spec/edge_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m edge
+check "116. an edit that completes a number across its boundary passes the write hook (known)" allow \
+  "$(edit_hook "$d/spec/edge_spec.rb" "TAIL" "45 678")"
+check "117. ...and the commit check stops it" exit1 \
+  "$(sed -i 's/TAIL/45 678/' "$d/spec/edge_spec.rb"; git -C "$d" add -A; staged "$d")" "spec/edge_spec.rb:1: phone number"
+git -C "$d" reset -q --hard
+check "118. an edit whose old_string isn't in the file is still checked" deny \
+  "$(edit_hook "$d/spec/edge_spec.rb" "not in the file" "x $AU_MOBILE")" "phone number"
+dp=$(new_repo nopre); mkdir -p "$dp/.githooks"; cp "$REPO_ROOT/.githooks/pre-commit" "$dp/.githooks/"
+git -C "$dp" config core.hooksPath .githooks; echo more >> "$dp/spec/a_spec.rb"; git -C "$dp" add -A
+out=$(git -C "$dp" commit -q -m more 2>&1); code=$?
+check "119. pre-commit without data-guard.sh stops the commit" exit1 "$code
+$out" "missing or not executable"
+
+# Allow lines are for made-up values (Snag #139)
+ENTRY=$(cd "$d" && printf 'x %s\n' "$REAL_MAIL2" > spec/al2_spec.rb && "$GUARD" allow-entry spec/al2_spec.rb)
+check "120. allow-entry says allow lines are for made-up values only" allow "$ENTRY" "made-up values only"
+rm -f "$d/spec/al2_spec.rb"
+
+# The leak check itself (Snag #143)
+lk() { if [[ -n "$(leaks "$2")" ]]; then PASS=$((PASS + 1)); echo "PASS  $1"; else FAIL=$((FAIL + 1)); echo "FAIL  $1"; fi; }
+lk "121. the leak check catches a name in another case" "found quexford here"
+lk "122. the leak check catches a phone number written as digits only" "x ${AU_MOBILE//[^0-9]/} y"
+
+# ── Core Snags group 11, review round 1 ─────────────────────────────────────────────────────
+d=$(new_repo r1)
+# jpeg_with_exif <out> <artist>: a JPEG with an EXIF block (Model, DateTime, Artist), written by hand
+jpeg_with_exif() {
+  convert -size 4x4 xc:blue -strip "$WORK/base.jpg"
+  python3 - "$WORK/base.jpg" "$1" "$2" <<'PY'
+import struct, sys
+src, out, artist = sys.argv[1:4]
+entries = [(0x0110, b"Camera X100\0"), (0x0132, b"2026:12:27 10:30:00\0"), (0x013B, artist.encode() + b"\0")]
+off = 8 + 2 + len(entries) * 12 + 4
+body = data = b""
+for tag, val in entries:
+    body += struct.pack("<HHII", tag, 2, len(val), off + len(data)); data += val
+tiff = b"II*\0" + struct.pack("<I", 8) + struct.pack("<H", len(entries)) + body + struct.pack("<I", 0) + data
+app1 = b"Exif\0\0" + tiff
+j = open(src, "rb").read()
+open(out, "wb").write(j[:2] + b"\xff\xe1" + struct.pack(">H", len(app1) + 2) + app1 + j[2:])
+PY
+}
+jpeg_with_exif "$d/exif.jpg" "Studio Quexford"
+check "123. a listed name in a JPEG's EXIF Artist stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "exif.jpg: name from the private list in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/exif.jpg"
+jpeg_with_exif "$d/camera.jpg" "Studio"
+check "124. an ordinary photo's EXIF (camera, date and time) passes" exit0 "$(git -C "$d" add -A; staged "$d")"
+git -C "$d" reset -q --hard; rm -f "$d/camera.jpg"
+convert -size 4x4 xc:red -strip -set comment "drawn by Quexford" "$d/anim.gif"
+check "125. a listed name in a GIF comment stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "anim.gif: name from the private list in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/anim.gif"
+printf '2#80#By-line="%s"\n' "$REAL_MAIL" > "$WORK/iptc.txt"
+convert -size 4x4 xc:blue -strip "$WORK/iptc_base.jpg"; convert "$WORK/iptc_base.jpg" -profile "8BIMTEXT:$WORK/iptc.txt" "$d/byline.jpg"
+check "126. an email in a JPEG's IPTC By-line stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "byline.jpg: email address in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/byline.jpg"
+convert "$WORK/iptc_base.jpg" -profile "8BIMTEXT:$WORK/iptc.txt" "$WORK/byline2.jpg"; convert "$WORK/byline2.jpg" "$d/byline.png"
+check "126b. the same IPTC kept compressed in a PNG stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "byline.png: email address in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/byline.png"
+convert -size 4x4 xc:red -strip "$d/plain2.png"
+out=$(git -C "$d" add -A; cd "$d" && DATA_GUARD_CONVERT=false "$GUARD" staged 2>&1); code=$?
+check "126c. when convert fails (not just 'no IPTC'), the image isn't checked and says so" exit1 "$code
+$out" "plain2.png: image metadata, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/plain2.png"
+printf 'RIFF\0\0\0\0WEBPVP8 broken' > "$d/broken.webp"
+check "127. an image ImageMagick can't read stops the commit as not checked, saying why" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "broken.webp: image metadata, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/broken.webp"
+convert -size 4x4 xc:red -strip "$d/bare.png"
+out=$(git -C "$d" add -A; cd "$d" && DATA_GUARD_CONVERT=no-such-convert "$GUARD" staged 2>&1); code=$?
+check "128. without convert, even a bare image stops the commit as not checked" exit1 "$code
+$out" "bare.png: image metadata, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/bare.png"
+
+# Fonts: only a real font passes unread
+{ printf 'wOFF\0\0'; printf 'designer %s\n' "$REAL_MAIL"; } > "$d/brand.woff"
+check "129. a real font (by its first bytes) passes unread" exit0 "$(git -C "$d" add -A; staged "$d")"
+git -C "$d" reset -q --hard; rm -f "$d/brand.woff"
+{ printf 'PK\3\4\0\0'; printf 'x %s\n' "$REAL_MAIL"; } > "$d/renamed.ttf"
+check "130. an archive renamed to .ttf stops the commit as binary" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "renamed.ttf: binary file, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/renamed.ttf"
+
+# Paths and phone forms
+printf 'x %s\n' "$REAL_MAIL" > "$d/spec/a"$'\t'"c_spec.rb"
+check "131. a staged path holding a tab is named" exit1 "$(git -C "$d" add -A; staged "$d")" 'spec/a\tc_spec.rb:1: email address'
+git -C "$d" reset -q --hard; rm -f "$d/spec/a"$'\t'"c_spec.rb"
+printf 'x %s\n' "$REAL_MAIL" > "$d/spec/a:b_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m colon
+check "132. a tracked path holding a colon is named whole in scan" exit1 "$(scan "$d")" "spec/a:b_spec.rb:1: email address"
+git -C "$d" rm -q -- "spec/a:b_spec.rb"; git -C "$d" commit -q -m uncolon
+check "133. dotted numbers that aren't phone numbers pass: an address, a version, a date" allow \
+  "$(write_hook "$d/spec/p_spec.rb" "host 10.0.0.1, version 1.04.123.456, on 08.12.2026")"
+check "134. a dotted AU landline denied" deny "$(write_hook "$d/spec/p_spec.rb" "call $(phone 07.3 123.4 567)")" "phone number"
+check "135. a made-up 0046 number passes" allow "$(write_hook "$d/spec/p_spec.rb" "ring 0046 70 174 06 12")"
+printf 'old: %s\n' "$AU_MOBILE_INTL" > "$d/spec/same_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m same
+check "136. the same number already in the file, written as 0061, counts as old" allow \
+  "$(edit_hook "$d/spec/same_spec.rb" "old:" "again: $(phone "0061 4" "12 3" "45 679") old:")"
+ENTRY=$(cd "$d" && printf 'nothing here\n' > spec/clean_spec.rb && "$GUARD" allow-entry spec/clean_spec.rb)
+check "137. allow-entry prints nothing for a clean file, not even the warning" allow "$ENTRY" "" "made-up values"
+rm -f "$d/spec/clean_spec.rb"
 
 echo; echo "$PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]]

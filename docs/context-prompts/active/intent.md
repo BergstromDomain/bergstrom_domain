@@ -1,27 +1,27 @@
-# Intent: Core Snags group 10 (shared code and reference data)
+# Intent: Core Snags group 11 (data guard, hook 8)
 
 * **Updated:** 2026-12-27
-* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Change_Shared_Code_Group_10.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
-* **Branch:** `feature/main-core-snags-shared-code`
+* **Plan doc:** `docs/context-prompts/active/Claude_Change_Data_Guard_Group_11.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
+* **Branch:** `feature/main-core-snags-data-guard`
 
 ## Goal
-A name saved at the same moment as an identical one gets "has already been taken" instead of a 500; comments load their authors' images together; the migration's duplicate guard is specced (Snags #150, #170, #151).
+The data guard keeps checking when part of it can't run, reads image metadata, and its known gaps are pinned by tests (Snags #136–#144).
 
 ## Why now
-* Next group in Nik's round 2 order. A 500 on a normal admin save leaves the admin unsure what was saved.
+* Next group in Nik's round 2 order. A guard that switches itself off without a word looks on.
 
 ## In scope
-* A model concern overriding `save` that turns RecordNotUnique into `:taken` on the field (name, title, icon, code; slug → its source field), in a savepoint; in the seven reference-data models and Dossier::NamedReferenceData.
-* `_comments_panel` preloads each author's profile image; eager-loading guards for Show Blog Post, Show Recipe and Show Snag.
-* A spec for the case-insensitive index migration's duplicate check.
+* No PCRE turns off only the phone check (session start says so); commit check and scan still fail closed.
+* Image metadata (identify `%[*]`, XMP packet) checked like text; no identify → "image, not checked"; CI installs ImageMagick.
+* Paths parsed on NUL; allow-entry warns that allow lines are for made-up values; the cheap phone misses fixed, the rest pinned.
+* Tests: the data-guard gaps, protect-files.test.sh for hook 8's two files, case 40 with a made-up list.
 
 ## Out of scope
-* `save!` (imports, seeds) keeps raising. Other models' unique indexes.
+* A keyed hash for allow lines (Q-B2); reading fonts; Nik's name list (never read or written).
 
 ## Done when
-* The TEST DESIGN / Group 10 cases pass; local CI green; Snags #150, #151, #170 closed after the merge.
+* The TEST DESIGN / Group 11 cases pass; the repo scans clean; local CI green; Snags #136–#144 closed after the merge.
 
 ## Constraints
-* **Permissions:** none change.
-* **Data:** no migration.
-* **Privacy:** none.
+* **Permissions:** none (tooling only).
+* **Data:** none. **Privacy:** messages never print a value; tests use made-up data only.

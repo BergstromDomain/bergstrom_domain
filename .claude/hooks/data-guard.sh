@@ -32,6 +32,8 @@
 # - Exceptions: a line in .claude/hooks/data-guard-allow.txt (committed, added by Nik):
 #     <path from repo root><TAB><email|phone|name><TAB><hash><TAB><reason>
 #   allow-entry prints the first three fields; a line with no reason doesn't count.
+#   Allow lines are for made-up values only: the hash is a plain sha256, which can be reversed for a
+#   phone number in seconds, so an allow line for a real value would publish it (Snag #139).
 #
 # Allowed without an exception: addresses at example.com/.org/.net (and their subdomains),
 # *.example, *.test, bergstromdomain.com, git@github.com, noreply@github.com,
@@ -39,8 +41,16 @@
 #
 # Matching runs under LC_ALL=C, so no file is skipped for an odd byte; the cost is that a
 # listed name with a non-ASCII letter (Å, Ä, Ö) is matched in its listed case only. A binary file
-# (a NUL byte) can't be read as text: UTF-16 text is converted and read, images pass, and any
-# other binary file stops a commit (and is reported by scan) unless it has an allow line.
+# (a NUL byte) can't be read as text: UTF-16 text is converted and read; an image's metadata (PNG
+# text chunks, JPEG and GIF comments, EXIF, IPTC, XMP) is read with ImageMagick and checked like text
+# (without ImageMagick, every image stops a commit as not checked); a real font (by its first bytes)
+# passes unread (vendor files whose name tables hold the foundry's own contacts); any other binary
+# file stops a commit (and is reported by scan) unless it has an allow line. Known limit: only what
+# ImageMagick decodes is read, so bytes after an image's end marker, private PNG chunks, unknown
+# JPEG segments and EXIF MakerNotes aren't (Snag #182).
+#
+# Phone numbers need grep -P (PCRE). Without it the write and prompt hooks still check emails and
+# names and only skip phone numbers (session-context.sh says so); the commit check and scan stop.
 
 set -u
 set -o pipefail
@@ -67,21 +77,37 @@ EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
 # A number can't follow a digit, letter, "-", ".", ":" or "/" (so 2026-03-14 10:30 isn't one), except
 # "tel:", nor run on into "-", ":", "/" or a digit or letter. Both checks are zero-width look-arounds
 # (grep -P), so a number one character after another number is still found.
-PRE='(?:(?<=tel:)|(?<![0-9A-Za-z_.:/+-]))'
+# Groups may be split by a space, "-" or "." (dotted groups); the country code may be +61/+46 or
+# 0061/0046, and may be followed by "(0)"; tel:, sms: and callto: links count (Snag #140).
+PRE='(?:(?<=tel:|sms:|callto:)|(?<![0-9A-Za-z_.:/+-]))'
 POST='(?![0-9A-Za-z_:/-])'
+AU='(?:\+61|0061)[ -]?(?:\(0\)[ -]?)?'
+SE='(?:\+46|0046)[ -]?(?:\(0\)[ -]?)?'
 PHONE_ALTS=(
-  '(?:\+61[ -]?4[0-9]{2}|04[0-9]{2})[ -]?[0-9]{3}[ -]?[0-9]{3}'                          # AU mobile
-  '(?:\+61[ -]?[2378]|\(0[2378]\)|0[2378])[ -]?[0-9]{4}[ -]?[0-9]{4}'                     # AU landline
-  '(?:\+46[ -]?7[02369]|07[02369])[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?[0-9]{2}'                # SE mobile
-  '(?:\+46[ -]?(?:\(0\)[ -]?)?[1-9][0-9]{0,2}[ -]?|0[1-9][0-9]{0,2}-[ ]?)[0-9]{2,3}(?:[ ]?[0-9]{2,3}){1,2}'  # SE landline
+  "(?:${AU}4[0-9]{2}|04[0-9]{2})[ .-]?[0-9]{3}[ .-]?[0-9]{3}"                               # AU mobile
+  "(?:${AU}[2378]|\\(0[2378]\\)|0[2378])[ .-]?[0-9]{4}[ .-]?[0-9]{4}"                        # AU landline
+  "(?:${SE}7[02369]|07[02369])[ .-]?[0-9]{3}[ .-]?[0-9]{2}[ .-]?[0-9]{2}"                   # SE mobile
+  "(?:${SE}[1-9][0-9]{0,2}[ -]?|0[1-9][0-9]{0,2}-[ ]?)[0-9]{2,3}(?:[ ]?[0-9]{2,3}){1,2}"    # SE landline
+  '0[1-9][0-9]{0,2} [0-9]{2,3} [0-9]{2} [0-9]{2}'                                         # SE landline, spaces only after the area code
 )
 PHONE_RE="$PRE(?:$(IFS='|'; printf '%s' "${PHONE_ALTS[*]}"))$POST"
 # What looks like an address but is a file (icon@2x.png, lib@1.2.3.min.js).
 FILE_TLDS=" js mjs css scss map png jpg jpeg gif svg webp ico rb erb haml yml yaml json md txt html htm xml sh py ts tsx "
 
-declare -A KIND_LABEL=([email]="email address" [phone]="phone number" [name]="name from the private list" [binary]="binary file, not checked")
-# Images are let through as binary files; any other binary file stops a commit unless allowed.
-IMAGE_EXTS=" png jpg jpeg gif webp ico woff woff2 "
+declare -A KIND_LABEL=([email]="email address" [phone]="phone number" [name]="name from the private list"
+                       [binary]="binary file, not checked" [image]="image metadata, not checked")
+# Images: their metadata is read (see the header). Fonts pass unread.
+IMAGE_EXTS=" png jpg jpeg gif webp ico "
+FONT_EXTS=" woff woff2 ttf otf "
+
+# ImageMagick's identify and convert read image metadata. DATA_GUARD_IDENTIFY / DATA_GUARD_CONVERT name
+# other commands (the tests point them at ones that don't exist, to check what happens without them).
+IDENTIFY="${DATA_GUARD_IDENTIFY:-identify}"
+CONVERT="${DATA_GUARD_CONVERT:-convert}"
+
+# grep -P (PCRE) is needed for phone numbers only.
+PCRE_OK=1
+printf 'x\n' | command grep -q -P 'x' 2>/dev/null || PCRE_OK=0
 
 # No temp dir: the write and prompt hooks fail open, the commit stops, the rest fail.
 if ! TMP=$(mktemp -d 2>/dev/null); then
@@ -114,7 +140,7 @@ load_names() {       # load_names <repo root>: splits the list into case-insensi
   fi
   [[ -n "$NAMES_FILE" ]] || return 0
   if [[ ! -f "$NAMES_FILE" || ! -r "$NAMES_FILE" ]] || ! cat -- "$NAMES_FILE" > "$TMP/names_raw" 2>/dev/null \
-     || command grep -q -a -P '\x00' "$TMP/names_raw"; then
+     || has_nul "$TMP/names_raw"; then
     NAMES_UNREADABLE=$NAMES_FILE; NAMES_FILE=""; return 0
   fi
   local first=1
@@ -140,6 +166,8 @@ load_allow() {       # load_allow <repo root>
   done < "$root/$ALLOW_REL"
 }
 
+has_nul() { [[ $(tr -dc '\000' < "$1" | head -c1 | wc -c) -gt 0 ]]; }   # works without grep -P
+
 value_hash() { printf '%s:%s' "$1" "$2" | sha256sum | cut -c1-16; }   # value_hash <kind> <normalised value>
 
 allowed_by_file() {  # allowed_by_file <path> <kind> <norm>
@@ -156,24 +184,30 @@ allowed_by_file() {  # allowed_by_file <path> <kind> <norm>
 find_in() {
   local label=$1; shift
   local args=(-a -H -n -o -Z) rc=0
-  {
-    g "${args[@]}" -E -e "$EMAIL_RE" -- "$@" | tr '\0' '\t' | sed 's/\t/\temail\t/' || rc=2
-    g "${args[@]}" -P -e "$PHONE_RE" -- "$@" | tr '\0' '\t' | sed 's/\t/\tphone\t/' || rc=2
-    if [[ -s "$TMP/names_ci" ]]; then
-      g "${args[@]}" -i -w -F -f "$TMP/names_ci" -- "$@" | tr '\0' '\t' | sed 's/\t/\tname\t/' || rc=2
-    fi
-    if [[ -s "$TMP/names_cs" ]]; then
-      g "${args[@]}" -w -F -f "$TMP/names_cs" -- "$@" | tr '\0' '\t' | sed 's/\t/\tname\t/' || rc=2
-    fi
-  } > "$TMP/raw" || rc=2
+  : > "$TMP/raw_email"; : > "$TMP/raw_phone"; : > "$TMP/raw_name"
+  g "${args[@]}" -E -e "$EMAIL_RE" -- "$@" > "$TMP/raw_email" || rc=2
+  if (( PCRE_OK )); then
+    g "${args[@]}" -P -e "$PHONE_RE" -- "$@" > "$TMP/raw_phone" || rc=2
+  else
+    # Without PCRE only the hooks that fail open go on (emails and names still count); the commit
+    # check, scan and allow-entry stop rather than pass what they didn't check (Snag #136).
+    case "$MODE" in write|prompt) ;; *) echo "data-guard.sh: grep has no -P (PCRE), so phone numbers can't be checked" >&2; rc=2 ;; esac
+  fi
+  if [[ -s "$TMP/names_ci" ]]; then g "${args[@]}" -i -w -F -f "$TMP/names_ci" -- "$@" >> "$TMP/raw_name" || rc=2; fi
+  if [[ -s "$TMP/names_cs" ]]; then g "${args[@]}" -w -F -f "$TMP/names_cs" -- "$@" >> "$TMP/raw_name" || rc=2; fi
   (( rc == 0 )) || return 2
-  local file kind rest line raw norm
-  while IFS=$'\t' read -r file kind rest; do
-    line="${rest%%:*}"; raw="${rest#*:}"
-    norm=$(normalise "$kind" "$raw") || continue
-    [[ "$label" == "-" ]] || file=$label
-    printf '%s\t%s\t%s\t%s\n' "$file" "$line" "$kind" "$norm"
-  done < "$TMP/raw" | sort -u -t$'\t' -k1,1 -k2,2n -k3,3 -k4,4
+  # grep -Z ends the file name with a NUL, so a path holding a tab or a colon is read whole (Snag #138).
+  # A tab in a path is shown as \t: the finds below are tab-separated.
+  local kind file rest line raw norm
+  for kind in email phone name; do
+    while IFS= read -r -d '' file && IFS= read -r rest; do
+      line="${rest%%:*}"; raw="${rest#*:}"
+      norm=$(normalise "$kind" "$raw") || continue
+      [[ "$label" == "-" ]] || file=$label
+      file="${file//$'\t'/\\t}"
+      printf '%s\t%s\t%s\t%s\n' "$file" "$line" "$kind" "$norm"
+    done < "$TMP/raw_$kind"
+  done | sort -u -t$'\t' -k1,1 -k2,2n -k3,3 -k4,4
 }
 
 # find_any <label> <file>…  -> like find_in, for files that may be binary (staged, scan, allow-entry).
@@ -183,30 +217,79 @@ find_in() {
 # whose value is a hash of its bytes, so an allow line covers that content only.
 find_any() {
   local label=$1; shift
-  local list f name text=() rc=0
+  local f name text=() rc=0
   declare -A isbin=()
-  list=$(g -l -a -P -e '\x00' -- "$@") || return 2   # files holding a NUL byte anywhere
-  while IFS= read -r f; do [[ -n "$f" ]] && isbin["$f"]=1; done <<< "$list"
+  # Files holding a NUL byte anywhere, read NUL-separated so a path with a newline is kept whole.
+  g -l -Z -a -P -e '\x00' -- "$@" > "$TMP/binlist" || return 2
+  while IFS= read -r -d '' f; do isbin["$f"]=1; done < "$TMP/binlist"
   for f in "$@"; do [[ -n "${isbin[$f]:-}" ]] || text+=("$f"); done
   if (( ${#text[@]} )); then find_in "$label" "${text[@]}" || return 2; fi
   for f in "${!isbin[@]}"; do
     name=$f; [[ "$label" == "-" ]] || name=$label
-    if is_utf16 "$f" && iconv -f UTF-16 -t UTF-8 "$f" > "$TMP/utf8" 2>/dev/null \
-       && ! command grep -q -a -P '\x00' "$TMP/utf8"; then
+    name="${name//$'\t'/\\t}"   # finds are tab-separated, as in find_in
+    if is_utf16 "$f" && iconv -f UTF-16 -t UTF-8 "$f" > "$TMP/utf8" 2>/dev/null && ! has_nul "$TMP/utf8"; then
       find_in "$name" "$TMP/utf8" || rc=2
       continue
     fi
     local ext="${name##*.}"; ext="${ext,,}"
-    [[ "$name" == *.* && "$IMAGE_EXTS" == *" $ext "* ]] && continue
+    # A font passes unread only when its first bytes say it is one; a renamed file is binary.
+    [[ "$name" == *.* && "$FONT_EXTS" == *" $ext "* ]] && is_font "$f" && continue
+    if [[ "$name" == *.* && "$IMAGE_EXTS" == *" $ext "* ]]; then
+      image_metadata "$name" "$f" || rc=2
+      continue
+    fi
     printf '%s\t0\tbinary\t%s\n' "$name" "$(sha256sum < "$f" | cut -c1-16)"
   done
   return "$rc"
 }
 
+is_font() {   # wOFF, wOF2, TrueType (00 01 00 00 or "true") or OpenType ("OTTO") at byte 0
+  local magic; magic=$(head -c4 -- "$1" | od -An -tx1 | tr -d ' \n')
+  [[ "$magic" == 774f4646 || "$magic" == 774f4632 || "$magic" == 00010000 || "$magic" == 74727565 || "$magic" == 4f54544f ]]
+}
+
+# image_metadata <name> <file>: checks the text an image carries like any text, with line 0 (describe
+# says "in the image metadata"): every property identify prints for every frame (PNG text chunks,
+# JPEG and GIF comments, EXIF), IPTC (By-line, Contact…) and XMP, plain or compressed. Without
+# identify and convert, or when either can't read it, an image is an "image" find (its bytes hashed, like a binary file), so the
+# commit stops until it's checked or allowed. identify's own error is shown, not hidden (Snag #137).
+image_metadata() {
+  local name=$1 f=$2 coder
+  if ! command -v "$IDENTIFY" >/dev/null 2>&1 || ! command -v "$CONVERT" >/dev/null 2>&1; then
+    image_not_checked "$name" "$f" "no ImageMagick"; return 0
+  fi
+  if ! "$IDENTIFY" -format '%[*]\n' -- "$f" > "$TMP/meta" 2> "$TMP/im_err"; then
+    # Not readable as an image (broken, or not an image at all): not checked, like a binary file.
+    image_not_checked "$name" "$f" "identify: $(head -1 "$TMP/im_err" | sed 's/.*: //')"; return 0
+  fi
+  [[ -s "$TMP/im_err" ]] && echo "data-guard.sh: identify warned on $name, so parts of it may not be read: $(head -1 "$TMP/im_err")" >&2
+  # IPTC and XMP, on every image (a PNG keeps them compressed, so no marker shows they're there).
+  # convert says "no 8BIM / APP1 data is available" or "no IPTC / XMP profile available" when there are
+  # none; any other error means not checked.
+  local absent='no (8BIM|APP1) data is available|no (IPTC|XMP) profile available'
+  for coder in iptctext xmp; do
+    if ! "$CONVERT" "$f[0]" "$coder:-" >> "$TMP/meta" 2> "$TMP/im_err" \
+       && ! command grep -q -E "$absent" "$TMP/im_err"; then
+      image_not_checked "$name" "$f" "convert $coder: $(head -1 "$TMP/im_err" | sed 's/.*: //')"; return 0
+    fi
+  done
+  tr '\000' '\n' < "$f" | sed -n '/<x:xmpmeta/,/x:xmpmeta>/p' >> "$TMP/meta"
+  find_in "$name" "$TMP/meta" | awk -F'\t' -v OFS='\t' '{ $2 = 0; print }'
+}
+
+image_not_checked() {   # image_not_checked <name> <file> <why>: an "image" find, its bytes hashed
+  echo "data-guard.sh: $1 isn't checked ($3)" >&2
+  printf '%s\t0\timage\t%s\n' "$1" "$(sha256sum < "$2" | cut -c1-16)"
+}
+
 is_utf16() { local bom; bom=$(head -c2 -- "$1" | od -An -tx1 | tr -d ' \n'); [[ "$bom" == fffe || "$bom" == feff ]]; }
 
 # describe <path> <line> <kind>: how a find is shown. Never the value.
-describe() { if [[ "$3" == binary ]]; then printf '%s: %s' "$1" "${KIND_LABEL[$3]}"; else printf '%s:%s: %s' "$1" "$2" "${KIND_LABEL[$3]}"; fi; }
+describe() {
+  if [[ "$3" == binary || "$3" == image ]]; then printf '%s: %s' "$1" "${KIND_LABEL[$3]}"
+  elif [[ "$2" == 0 ]]; then printf '%s: %s in the image metadata' "$1" "${KIND_LABEL[$3]}"
+  else printf '%s:%s: %s' "$1" "$2" "${KIND_LABEL[$3]}"; fi
+}
 
 # normalise <kind> <raw>: prints the value in a comparable form, or fails when it's an exception.
 normalise() {
@@ -228,11 +311,14 @@ normalise() {
       if [[ "$raw" == +* ]]; then
         v="${v:2}"                       # drop the 61 or 46
         [[ "$v" == 0* ]] || v="0$v"      # "+46 (0)8 …" already has its 0
+      elif [[ "$v" == 0061* || "$v" == 0046* ]]; then
+        v="${v:4}"                       # drop the 0061 or 0046
+        [[ "$v" == 0* ]] || v="0$v"
       fi
       local p; for p in "${FAKE_PHONE_PREFIXES[@]}"; do [[ "$v" == "$p"* ]] && return 1; done
       ;;
     name) v="${raw,,}" ;;
-    binary) v=$raw ;;
+    binary|image) v=$raw ;;
     *) return 1 ;;
   esac
   printf '%s' "$v"
@@ -247,7 +333,7 @@ keep_new() {
     while IFS=$'\t' read -r f l k v; do old["$k"$'\t'"$v"]=1; done < "$oldf"
   fi
   while IFS=$'\t' read -r f l k v; do
-    [[ "$k" != binary && -n "${old["$k"$'\t'"$v"]:-}" ]] && continue
+    [[ "$k" != binary && "$k" != image && -n "${old["$k"$'\t'"$v"]:-}" ]] && continue
     printf '%s\t%s\t%s\t%s\n' "$f" "$l" "$k" "$v" || return 2
   done
 }
@@ -450,6 +536,7 @@ mode_allow_entry() {
   load_names "$root"
   local f l k v
   find_any "$rel" "$file" > "$TMP/entry" || { echo "data-guard.sh: the check itself failed on $file" >&2; exit 2; }
+  [[ -s "$TMP/entry" ]] && echo "# Allow lines are for made-up values only: the hash can be reversed for a phone number, so an allow line for a real value would publish it. Replace a real value instead."
   while IFS=$'\t' read -r f l k v; do
     printf '# %s\n%s\t%s\t%s\tREASON?\n' "$(describe "$rel" "$l" "$k")" "$rel" "$k" "$(value_hash "$k" "$v")"
   done < "$TMP/entry"
