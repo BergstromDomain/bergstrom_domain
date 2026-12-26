@@ -1,30 +1,27 @@
-# Intent: Core Snags group 8 (sign-in, sign-up and System Admin self-actions)
+# Intent: Core Snags group 10 (shared code and reference data)
 
-* **Updated:** 2026-12-26
-* **Plan doc:** `docs/context-prompts/archive/BergstromDomain_Change_Sign_In_Group_8.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
-* **Branch:** `feature/main-core-snags-sign-in` (merged PR #221, 2026-12-26)
+* **Updated:** 2026-12-27
+* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Change_Shared_Code_Group_10.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
+* **Branch:** `feature/main-core-snags-shared-code`
 
 ## Goal
-The server refuses what the pages already hide, and the session and password routes list only real actions (Snags #119, #125, #126, #128, #132).
+A name saved at the same moment as an identical one gets "has already been taken" instead of a 500; comments load their authors' images together; the migration's duplicate guard is specced (Snags #150, #170, #151).
 
 ## Why now
-* Next group in Nik's round 2 order. A System Admin can lock out the last System Admin or delete an active account with one POST.
+* Next group in Nik's round 2 order. A 500 on a normal admin save leaves the admin unsure what was saved.
 
 ## In scope
-* `resource :session` and `resources :passwords` limited to their actions.
-* Signed-in users redirected home from Sign Up ("You're already signed in.").
-* SystemAdmin::UsersController: no self-suspend, no own role change (panel hidden on your own page), Reject only for pending users, an unknown role gets a message.
-* Specs: Suspend rollback, sign-in and password-reset rate limits, DELETE /session as Gary.
-* User Guide: Sam's page, own role.
+* A model concern overriding `save` that turns RecordNotUnique into `:taken` on the field (name, title, icon, code; slug → its source field), in a savepoint; in the seven reference-data models and Dossier::NamedReferenceData.
+* `_comments_panel` preloads each author's profile image; eager-loading guards for Show Blog Post, Show Recipe and Show Snag.
+* A spec for the case-insensitive index migration's duplicate check.
 
 ## Out of scope
-* A signed-in user on Sign In (stays as today, Q-B3).
-* Settings self-suspend; group 9's spec gaps.
+* `save!` (imports, seeds) keeps raising. Other models' unique indexes.
 
 ## Done when
-* The TEST DESIGN cases in the plan doc pass; local CI green; Snags #119, #125, #126, #128, #132 closed after the merge.
+* The TEST DESIGN / Group 10 cases pass; local CI green; Snags #150, #151, #170 closed after the merge.
 
 ## Constraints
-* **Permissions:** the plan doc's PERMISSIONS table: nobody gains; Rita can still act on Sam.
+* **Permissions:** none change.
 * **Data:** no migration.
 * **Privacy:** none.
