@@ -50,6 +50,13 @@ never read or written for this work: every test uses a made-up list in a throwaw
   `ubuntu-latest` may not ship ImageMagick, so the CI `data_guard` job installs it (`apt-get install
   imagemagick`). Fonts stay unread (vendor files whose name tables hold the foundry's own contacts);
   the header says so.
+* **Review round 1 (2026-12-27):** silent-failure-hunter found the image check only read images whose
+  bytes held certain markers, so GIF comments, JPEG IPTC and WebP EXIF passed unread. Now every image is
+  read (all frames, plus IPTC and XMP via convert); an image ImageMagick can't read, or any image without
+  ImageMagick, is "not checked"; fonts pass only with a real font signature; binary paths are read
+  NUL-separated. That made `spec/fixtures/files/test_image.webp` (a 45-byte stub) unreadable, so it was
+  replaced with a real 1×1 WebP. pr-test-analyzer found protect-files.sh let other spellings of a
+  protected path through (`docs//private/…`, `a/../`): it now also checks the resolved path.
 
 ## Why
 * A guard that switches itself off without a word is worse than none: it looks on.

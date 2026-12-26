@@ -42,10 +42,10 @@
 # Matching runs under LC_ALL=C, so no file is skipped for an odd byte; the cost is that a
 # listed name with a non-ASCII letter (Å, Ä, Ö) is matched in its listed case only. A binary file
 # (a NUL byte) can't be read as text: UTF-16 text is converted and read; an image's metadata (PNG
-# text chunks, JPEG comments, EXIF, XMP) is read with ImageMagick's identify and checked like text
-# (without identify, an image holding metadata stops a commit as not checked); fonts pass unread
-# (vendor files whose name tables hold the foundry's own contacts); any other binary file stops a
-# commit (and is reported by scan) unless it has an allow line.
+# text chunks, JPEG and GIF comments, EXIF, IPTC, XMP) is read with ImageMagick and checked like text
+# (without ImageMagick, every image stops a commit as not checked); a real font (by its first bytes)
+# passes unread (vendor files whose name tables hold the foundry's own contacts); any other binary
+# file stops a commit (and is reported by scan) unless it has an allow line.
 #
 # Phone numbers need grep -P (PCRE). Without it the write and prompt hooks still check emails and
 # names and only skip phone numbers (session-context.sh says so); the commit check and scan stop.
@@ -93,14 +93,15 @@ PHONE_RE="$PRE(?:$(IFS='|'; printf '%s' "${PHONE_ALTS[*]}"))$POST"
 FILE_TLDS=" js mjs css scss map png jpg jpeg gif svg webp ico rb erb haml yml yaml json md txt html htm xml sh py ts tsx "
 
 declare -A KIND_LABEL=([email]="email address" [phone]="phone number" [name]="name from the private list"
-                       [binary]="binary file, not checked" [image]="image metadata, not checked (no identify)")
+                       [binary]="binary file, not checked" [image]="image metadata, not checked")
 # Images: their metadata is read (see the header). Fonts pass unread.
 IMAGE_EXTS=" png jpg jpeg gif webp ico "
 FONT_EXTS=" woff woff2 ttf otf "
 
-# ImageMagick's identify reads image metadata. DATA_GUARD_IDENTIFY names another command (the tests
-# point it at one that doesn't exist, to check what happens without it).
+# ImageMagick's identify and convert read image metadata. DATA_GUARD_IDENTIFY / DATA_GUARD_CONVERT name
+# other commands (the tests point them at ones that don't exist, to check what happens without them).
 IDENTIFY="${DATA_GUARD_IDENTIFY:-identify}"
+CONVERT="${DATA_GUARD_CONVERT:-convert}"
 
 # grep -P (PCRE) is needed for phone numbers only.
 PCRE_OK=1
@@ -200,7 +201,8 @@ find_in() {
     while IFS= read -r -d '' file && IFS= read -r rest; do
       line="${rest%%:*}"; raw="${rest#*:}"
       norm=$(normalise "$kind" "$raw") || continue
-      if [[ "$label" == "-" ]]; then file="${file//$'\t'/\\t}"; else file=$label; fi
+      [[ "$label" == "-" ]] || file=$label
+      file="${file//$'\t'/\\t}"
       printf '%s\t%s\t%s\t%s\n' "$file" "$line" "$kind" "$norm"
     done < "$TMP/raw_$kind"
   done | sort -u -t$'\t' -k1,1 -k2,2n -k3,3 -k4,4
@@ -213,23 +215,25 @@ find_in() {
 # whose value is a hash of its bytes, so an allow line covers that content only.
 find_any() {
   local label=$1; shift
-  local list f name text=() rc=0
+  local f name text=() rc=0
   declare -A isbin=()
-  list=$(g -l -a -P -e '\x00' -- "$@") || return 2   # files holding a NUL byte anywhere
-  while IFS= read -r f; do [[ -n "$f" ]] && isbin["$f"]=1; done <<< "$list"
+  # Files holding a NUL byte anywhere, read NUL-separated so a path with a newline is kept whole.
+  g -l -Z -a -P -e '\x00' -- "$@" > "$TMP/binlist" || return 2
+  while IFS= read -r -d '' f; do isbin["$f"]=1; done < "$TMP/binlist"
   for f in "$@"; do [[ -n "${isbin[$f]:-}" ]] || text+=("$f"); done
   if (( ${#text[@]} )); then find_in "$label" "${text[@]}" || return 2; fi
   for f in "${!isbin[@]}"; do
     name=$f; [[ "$label" == "-" ]] || name=$label
-    if is_utf16 "$f" && iconv -f UTF-16 -t UTF-8 "$f" > "$TMP/utf8" 2>/dev/null \
-       && ! command grep -q -a -P '\x00' "$TMP/utf8"; then
+    name="${name//$'\t'/\\t}"   # finds are tab-separated, as in find_in
+    if is_utf16 "$f" && iconv -f UTF-16 -t UTF-8 "$f" > "$TMP/utf8" 2>/dev/null && ! has_nul "$TMP/utf8"; then
       find_in "$name" "$TMP/utf8" || rc=2
       continue
     fi
     local ext="${name##*.}"; ext="${ext,,}"
-    [[ "$name" == *.* && "$FONT_EXTS" == *" $ext "* ]] && continue
+    # A font passes unread only when its first bytes say it is one; a renamed file is binary.
+    [[ "$name" == *.* && "$FONT_EXTS" == *" $ext "* ]] && is_font "$f" && continue
     if [[ "$name" == *.* && "$IMAGE_EXTS" == *" $ext "* ]]; then
-      image_metadata "$name" "$f" "$ext" || rc=2
+      image_metadata "$name" "$f" || rc=2
       continue
     fi
     printf '%s\t0\tbinary\t%s\n' "$name" "$(sha256sum < "$f" | cut -c1-16)"
@@ -237,22 +241,34 @@ find_any() {
   return "$rc"
 }
 
-# image_metadata <name> <file> <ext>: checks the text an image carries (PNG tEXt/iTXt/zTXt, JPEG
-# comments, EXIF, XMP) like any text, with line 0 (describe says "in the image metadata"). An image
-# with no metadata markers passes unread. Without identify, an image with markers is an "image" find
-# (its bytes hashed, like a binary file), so the commit stops until it's checked or allowed (Snag #137).
+is_font() {   # wOFF, wOF2, TrueType (00 01 00 00 or "true") or OpenType ("OTTO") at byte 0
+  local magic; magic=$(head -c4 -- "$1" | od -An -tx1 | tr -d ' \n')
+  [[ "$magic" == 774f4646 || "$magic" == 774f4632 || "$magic" == 00010000 || "$magic" == 74727565 || "$magic" == 4f54544f ]]
+}
+
+# image_metadata <name> <file>: checks the text an image carries like any text, with line 0 (describe
+# says "in the image metadata"): every property identify prints for every frame (PNG text chunks,
+# JPEG and GIF comments, EXIF), IPTC (By-line, Contact…) and XMP, plain or compressed. Without
+# identify and convert, or when identify can't read it, an image is an "image" find (its bytes hashed, like a binary file), so the
+# commit stops until it's checked or allowed. identify's own error is shown, not hidden (Snag #137).
 image_metadata() {
-  local name=$1 f=$2 ext=$3
-  command grep -q -a -E 'tEXt|iTXt|zTXt|eXIf|Exif|xmpmeta' -- "$f" 2>/dev/null \
-    || { [[ "$ext" == jpg || "$ext" == jpeg ]] && command grep -q -a $'\xff\xfe' -- "$f" 2>/dev/null; } \
-    || return 0
-  if ! command -v "$IDENTIFY" >/dev/null 2>&1; then
+  local name=$1 f=$2 has
+  if ! command -v "$IDENTIFY" >/dev/null 2>&1 || ! command -v "$CONVERT" >/dev/null 2>&1; then
     printf '%s\t0\timage\t%s\n' "$name" "$(sha256sum < "$f" | cut -c1-16)"
     return 0
   fi
-  { "$IDENTIFY" -format '%[*]\n' "$f[0]" 2>/dev/null || return 2
-    tr '\000' '\n' < "$f" | sed -n '/<x:xmpmeta/,/x:xmpmeta>/p'
-  } > "$TMP/meta" || return 2
+  if ! "$IDENTIFY" -format '%[*]\n' -- "$f" > "$TMP/meta" 2> "$TMP/identify_err"; then
+    # Not readable as an image (broken, or not an image at all): not checked, like a binary file.
+    echo "data-guard.sh: identify can't read $name ($(head -1 "$TMP/identify_err" | sed 's/.*: //')), so it isn't checked" >&2
+    printf '%s\t0\timage\t%s\n' "$name" "$(sha256sum < "$f" | cut -c1-16)"
+    return 0
+  fi
+  has=$(g -a -o -E 'Photoshop 3\.0|8BIM|XML:com\.adobe\.xmp|xmpmeta|xpacket' -- "$f" | sort -u) || return 2
+  [[ "$has" == *8BIM* || "$has" == *Photoshop* ]] && "$CONVERT" "$f[0]" iptctext:- >> "$TMP/meta" 2>/dev/null
+  if [[ "$has" == *xmp* || "$has" == *xpacket* ]]; then
+    "$CONVERT" "$f[0]" xmp:- >> "$TMP/meta" 2>/dev/null
+    tr '\000' '\n' < "$f" | sed -n '/<x:xmpmeta/,/x:xmpmeta>/p' >> "$TMP/meta"
+  fi
   find_in "$name" "$TMP/meta" | awk -F'\t' -v OFS='\t' '{ $2 = 0; print }'
 }
 

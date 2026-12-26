@@ -249,7 +249,7 @@ git -C "$d" reset -q --hard
 check "50. any other binary file stops the commit as not checked" exit1 \
   "$(printf 'a\0b %s\n' "$REAL_MAIL" > "$d/spec/cv.docx"; git -C "$d" add -A; staged "$d")" "spec/cv.docx: binary file, not checked"
 git -C "$d" reset -q --hard
-check "51. an image passes" exit0 "$(printf '\x89PNG\r\n\x1a\n\0\0' > "$d/logo.png"; git -C "$d" add -A; staged "$d")"
+check "51. an image passes" exit0 "$(convert -size 4x4 xc:red -strip "$d/logo.png"; git -C "$d" add -A; staged "$d")"
 git -C "$d" reset -q --hard
 ENTRY=$(printf 'a\0b\n' > "$d/spec/cv.docx"; cd "$d" && "$GUARD" allow-entry spec/cv.docx)
 check "52. allow-entry prints a binary line" exit0 "0
@@ -404,7 +404,7 @@ check "98. made-up ranges in the new forms still allowed" allow \
 
 # Known misses, pinned: a change here must be deliberate (Snag #140)
 check "99. known miss: an address at a ccTLD that is also a file extension (.py) passes" allow \
-  "$(write_hook "$d/spec/p_spec.rb" "$(mail studio agency.py)")"
+  "$(write_hook "$d/spec/p_spec.rb" "$(mail studio madeup-agency.py)")"
 check "100. known miss: a listed two-word name split over a line break passes" allow \
   "$(write_hook "$d/app.rb" $'Zorblatt\nIndustries')"
 check "101. known false alarm: a zero-padded 10-digit ID starting 04 is denied" deny \
@@ -421,25 +421,34 @@ check "103. no PCRE: the write hook still denies a listed name" deny \
   "$(write_json "$d/app.rb" "client: Quexford" | PATH="$NOPCRE:$PATH" "$GUARD" write)" "name from the private list"
 out=$(cd "$d" && echo ok >> spec/a_spec.rb && git add -A && PATH="$NOPCRE:$PATH" "$GUARD" staged 2>&1); code=$?
 check "104. no PCRE: the commit check stops and says why" exit1 "$code
+$out" "-P is not supported"
+check "104b. ...with the commit check's own stop line" exit1 "$code
 $out" "the check itself failed"
 git -C "$d" reset -q --hard
-check "105. no PCRE: session start says phone numbers aren't checked on writes" exit0 "0
-$(printf '{"cwd":"%s"}' "$d" | PATH="$NOPCRE:$PATH" "$HOOKS/session-context.sh")" "phone numbers aren't checked"
-check "106. with PCRE: no such line" exit0 "0
-$(ctx "$d")" "" "PCRE"
+out=$(printf '{"cwd":"%s"}' "$d" | PATH="$NOPCRE:$PATH" "$HOOKS/session-context.sh"); code=$?
+check "105. no PCRE: session start says phone numbers aren't checked on writes" exit0 "$code
+$out" "phone numbers aren't checked"
+out=$(ctx "$d"); code=$?
+check "106. with PCRE: no such line" exit0 "$code
+$out" "# Session context" "PCRE"
+check "106b. no PCRE: a phone number isn't checked on writes (the documented trade-off)" allow \
+  "$(write_json "$d/spec/n_spec.rb" "call $AU_MOBILE" | PATH="$NOPCRE:$PATH" "$GUARD" write)"
+check "106c. no PCRE: the prompt hook still notes an email" note \
+  "$(prompt_json "$d" "mail $REAL_MAIL" | PATH="$NOPCRE:$PATH" "$GUARD" prompt)" "email address"
 
-# Image metadata (Snag #137)
+# Image metadata (Snag #137). The cases make images with ImageMagick 6's convert.
+command -v convert >/dev/null || { FAIL=$((FAIL + 1)); echo "FAIL  ImageMagick's convert is missing: cases 107-112 and 123-128 can't run"; }
 convert -size 4x4 xc:red -set comment "made for client Quexford" "$d/logo.png"
 check "107. a listed name in a PNG's text stops the commit" exit1 \
   "$(git -C "$d" add -A; staged "$d")" "logo.png: name from the private list in the image metadata"
 git -C "$d" reset -q --hard; rm -f "$d/logo.png"
-convert -size 4x4 xc:blue -set comment "owner $REAL_MAIL" "$d/photo.jpg"
+convert -size 4x4 xc:blue -strip -set comment "owner $REAL_MAIL" "$d/photo.jpg"
 { convert -size 4x4 xc:green png:-; printf '<x:xmpmeta xmlns:x="adobe:ns:meta/"><dc:creator>%s</dc:creator></x:xmpmeta>' "$REAL_MAIL2"; } > "$d/xmp.png"
 git -C "$d" add -A; git -C "$d" commit -q -m images
 out=$(scan "$d")
 check "108. scan reports an email in a JPEG comment" exit1 "$out" "photo.jpg: email address in the image metadata"
 check "109. scan reports an email in an XMP packet" exit1 "$out" "xmp.png: email address in the image metadata"
-out=$(cd "$d" && DATA_GUARD_IDENTIFY=no-such-identify "$GUARD" scan 2>&1); code=$?
+out=$(cd "$d" && DATA_GUARD_IDENTIFY=no-such-identify "$GUARD" scan 2>&1); code=$?   # every image, not checked
 check "110. without identify, an image with metadata is reported as not checked" exit1 "$code
 $out" "photo.jpg: image metadata, not checked"
 git -C "$d" rm -q photo.jpg xmp.png; git -C "$d" commit -q -m gone
@@ -485,6 +494,78 @@ rm -f "$d/spec/al2_spec.rb"
 lk() { if [[ -n "$(leaks "$2")" ]]; then PASS=$((PASS + 1)); echo "PASS  $1"; else FAIL=$((FAIL + 1)); echo "FAIL  $1"; fi; }
 lk "121. the leak check catches a name in another case" "found quexford here"
 lk "122. the leak check catches a phone number written as digits only" "x ${AU_MOBILE//[^0-9]/} y"
+
+# ── Core Snags group 11, review round 1 ─────────────────────────────────────────────────────
+d=$(new_repo r1)
+# jpeg_with_exif <out> <artist>: a JPEG with an EXIF block (Model, DateTime, Artist), written by hand
+jpeg_with_exif() {
+  convert -size 4x4 xc:blue -strip "$WORK/base.jpg"
+  python3 - "$WORK/base.jpg" "$1" "$2" <<'PY'
+import struct, sys
+src, out, artist = sys.argv[1:4]
+entries = [(0x0110, b"Camera X100\0"), (0x0132, b"2026:12:27 10:30:00\0"), (0x013B, artist.encode() + b"\0")]
+off = 8 + 2 + len(entries) * 12 + 4
+body = data = b""
+for tag, val in entries:
+    body += struct.pack("<HHII", tag, 2, len(val), off + len(data)); data += val
+tiff = b"II*\0" + struct.pack("<I", 8) + struct.pack("<H", len(entries)) + body + struct.pack("<I", 0) + data
+app1 = b"Exif\0\0" + tiff
+j = open(src, "rb").read()
+open(out, "wb").write(j[:2] + b"\xff\xe1" + struct.pack(">H", len(app1) + 2) + app1 + j[2:])
+PY
+}
+jpeg_with_exif "$d/exif.jpg" "Studio Quexford"
+check "123. a listed name in a JPEG's EXIF Artist stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "exif.jpg: name from the private list in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/exif.jpg"
+jpeg_with_exif "$d/camera.jpg" "Studio"
+check "124. an ordinary photo's EXIF (camera, date and time) passes" exit0 "$(git -C "$d" add -A; staged "$d")"
+git -C "$d" reset -q --hard; rm -f "$d/camera.jpg"
+convert -size 4x4 xc:red -strip -set comment "drawn by Quexford" "$d/anim.gif"
+check "125. a listed name in a GIF comment stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "anim.gif: name from the private list in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/anim.gif"
+printf '2#80#By-line="%s"\n' "$REAL_MAIL" > "$WORK/iptc.txt"
+convert -size 4x4 xc:blue -strip "$WORK/iptc_base.jpg"; convert "$WORK/iptc_base.jpg" -profile "8BIMTEXT:$WORK/iptc.txt" "$d/byline.jpg"
+check "126. an email in a JPEG's IPTC By-line stops the commit" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "byline.jpg: email address in the image metadata"
+git -C "$d" reset -q --hard; rm -f "$d/byline.jpg"
+printf 'RIFF\0\0\0\0WEBPVP8 broken' > "$d/broken.webp"
+check "127. an image ImageMagick can't read stops the commit as not checked, saying why" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "broken.webp: image metadata, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/broken.webp"
+convert -size 4x4 xc:red -strip "$d/bare.png"
+out=$(git -C "$d" add -A; cd "$d" && DATA_GUARD_CONVERT=no-such-convert "$GUARD" staged 2>&1); code=$?
+check "128. without convert, even a bare image stops the commit as not checked" exit1 "$code
+$out" "bare.png: image metadata, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/bare.png"
+
+# Fonts: only a real font passes unread
+{ printf 'wOFF\0\0'; printf 'designer %s\n' "$REAL_MAIL"; } > "$d/brand.woff"
+check "129. a real font (by its first bytes) passes unread" exit0 "$(git -C "$d" add -A; staged "$d")"
+git -C "$d" reset -q --hard; rm -f "$d/brand.woff"
+{ printf 'PK\3\4\0\0'; printf 'x %s\n' "$REAL_MAIL"; } > "$d/renamed.ttf"
+check "130. an archive renamed to .ttf stops the commit as binary" exit1 \
+  "$(git -C "$d" add -A; staged "$d")" "renamed.ttf: binary file, not checked"
+git -C "$d" reset -q --hard; rm -f "$d/renamed.ttf"
+
+# Paths and phone forms
+printf 'x %s\n' "$REAL_MAIL" > "$d/spec/a"$'\t'"c_spec.rb"
+check "131. a staged path holding a tab is named" exit1 "$(git -C "$d" add -A; staged "$d")" 'spec/a\tc_spec.rb:1: email address'
+git -C "$d" reset -q --hard; rm -f "$d/spec/a"$'\t'"c_spec.rb"
+printf 'x %s\n' "$REAL_MAIL" > "$d/spec/a:b_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m colon
+check "132. a tracked path holding a colon is named whole in scan" exit1 "$(scan "$d")" "spec/a:b_spec.rb:1: email address"
+git -C "$d" rm -q -- "spec/a:b_spec.rb"; git -C "$d" commit -q -m uncolon
+check "133. dotted numbers that aren't phone numbers pass: an address, a version, a date" allow \
+  "$(write_hook "$d/spec/p_spec.rb" "host 10.0.0.1, version 1.04.123.456, on 08.12.2026")"
+check "134. a dotted AU landline denied" deny "$(write_hook "$d/spec/p_spec.rb" "call $(phone 07.3 123.4 567)")" "phone number"
+check "135. a made-up 0046 number passes" allow "$(write_hook "$d/spec/p_spec.rb" "ring 0046 70 174 06 12")"
+printf 'old: %s\n' "$AU_MOBILE_INTL" > "$d/spec/same_spec.rb"; git -C "$d" add -A; git -C "$d" commit -q -m same
+check "136. the same number already in the file, written as 0061, counts as old" allow \
+  "$(edit_hook "$d/spec/same_spec.rb" "old:" "again: $(phone "0061 4" "12 3" "45 679") old:")"
+ENTRY=$(cd "$d" && printf 'nothing here\n' > spec/clean_spec.rb && "$GUARD" allow-entry spec/clean_spec.rb)
+check "137. allow-entry prints nothing for a clean file, not even the warning" allow "$ENTRY" "" "made-up values"
+rm -f "$d/spec/clean_spec.rb"
 
 echo; echo "$PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]]

@@ -17,10 +17,12 @@ PASS=0; FAIL=0
 NAMES="docs/private/data-guard-names.txt"
 ALLOW=".claude/hooks/data-guard-allow.txt"
 
-hook() {   # hook <tool> <file_path>: prints deny or allow
-  local out
-  out=$(jq -n --arg t "$1" --arg f "$2" '{tool_name:$t, tool_input:{file_path:$f, content:"x"}}' | "$HOOKS/protect-files.sh")
-  if [[ "$out" == *'"permissionDecision": "deny"'* ]]; then echo deny; else echo allow; fi
+hook() {   # hook <tool> <file_path>: prints deny, allow (exit 0, no output) or error (anything else)
+  local out code
+  out=$(jq -n --arg t "$1" --arg f "$2" '{tool_name:$t, tool_input:{file_path:$f, content:"x"}}' | "$HOOKS/protect-files.sh"); code=$?
+  if [[ "$out" == *'"permissionDecision": "deny"'* ]]; then echo deny
+  elif (( code == 0 )) && [[ -z "$out" ]]; then echo allow
+  else echo "error (exit $code)"; fi
 }
 expect() { # expect <name> <want> <got>
   if [[ "$2" == "$3" ]]; then PASS=$((PASS + 1)); echo "PASS  $1"
@@ -43,7 +45,14 @@ expect "data-guard.sh itself allowed" allow "$(hook Edit ".claude/hooks/data-gua
 expect "a file named like the allow file elsewhere allowed" allow "$(hook Write "spec/fixtures/data-guard-allow.txt.example")"
 expect "a file named like the list elsewhere allowed" allow "$(hook Write "docs/data-guard-names.md")"
 
-# 3) The hookify rule: shell writes blocked, reading and allow-entry let through
+# 3) Alternative Paths: another spelling of the same path is refused too (the hook resolves it)
+expect "the name list as docs//private/… denied" deny "$(hook Write "docs//private/data-guard-names.txt")"
+expect "the name list through private/../private denied" deny "$(hook Write "docs/private/../private/data-guard-names.txt")"
+expect "the allow file through ./ and hooks/../hooks denied" deny "$(hook Edit "./.claude/hooks/../hooks/data-guard-allow.txt")"
+expect "a secret through a/../ denied" deny "$(hook Write "config/../config/master.key")"
+
+# 4) Edge Cases: the hookify rule (shell writes blocked; reading the allow file and allow-entry let
+# through). The rule is only about writes: reading the name list is refused by Nik's rule, not here.
 rule_out=$(python3 - "$ROOT/.claude/hookify.block-protected-files-shell-write.local.md" <<'PY'
 import re, sys
 rule = open(sys.argv[1]).read().splitlines()
@@ -54,10 +63,9 @@ block = []
 for f in (names, allow):
     block += [f"echo x > {f}", f"echo x >> {f}", f"printf 'x' | tee {f}", f"printf 'x' | tee -a {f}",
               f"sed -i 's/a/b/' {f}", f"cp /tmp/list {f}", f"mv /tmp/list {f}", f"rm {f}",
-              f"echo x > ./{f}", f'echo x > "/home/someone/repo/{f}"']
-passes = []
-for f in (names, allow):
-    passes += [f"cat {f}", f"grep -c x {f}", f"wc -l {f}", f"git check-ignore {f}"]
+              f"echo x > ./{f}", f'echo x > "/home/someone/repo/{f}"', f"truncate -s 0 {f}",
+              f"install -m 644 /tmp/list {f}", f"ln -sf /tmp/list {f}", f"perl -pi -e 's/a/b/' {f}"]
+passes = [f"cat {allow}", f"grep -c x {allow}", f"wc -l {allow}", f"git check-ignore {names}"]
 passes += [".claude/hooks/data-guard.sh allow-entry spec/a_spec.rb", "echo x > docs/private/notes.md",
            "echo x > .claude/hooks/data-guard.sh.bak"]
 ok = bad = 0
