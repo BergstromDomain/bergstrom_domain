@@ -35,7 +35,7 @@ because they share the files.
 6. Download writes a yearless date as `-MM-DD`; Import accepts a row with all three event columns empty as a person-only row (Q4: creates the person, or finds them). A row with only some event columns filled is still refused.
 7. Event Date's Today / This Week / This Month / This Year match on the anniversary (day and month) across the **whole** period, so yearless events match and a birthday later this month shows. SQL mode's `date` field keeps comparing the full date. Proposal: 29 February matches only when the period contains it (a This Year filter in a non-leap year doesn't show it).
 8. The Classification filter and SQL `classification` are the event's Visibility; a new SQL field `person_classification` is the person's. A person-only row has no event classification, so it doesn't match a Classification filter. User Guide updated.
-9. Import matches only the importer's own people and events (Q6 Option A), so a re-import of your own download still finds your records. Built: full names and titles are unique on the site, so a row naming another user's person or event is refused ("Full name has already been taken" / "Title has already been taken") rather than creating a duplicate. User Guide's Import page says so.
+9. Import matches only the importer's own people and events (Q6 Option A), so a re-import of your own download still finds your records. Built: full names and titles are unique on the site, so a row naming another user's person or event is refused with "<name> belongs to another user, so this row wasn't imported" (or "An event called '<title>' belongs to another user, …") rather than creating a duplicate. User Guide's Import page says so.
 
 ## Why
 Clearing Occasions' open items before the first deployment (Nik, 2026-12-27/28). #2 and #3 are new features and stay open for after it (Q3).
@@ -57,7 +57,7 @@ No persona gains an action. Uno and Ulrika lose the New Person and Create An Eve
 | O3 | Alternative Paths | Charlie and Adam see all of the person's events | Charlie, Adam | all listed | request · same |
 | O4 | Negative Path | Create Event's People dropdown leaves out Chris's Restricted person | Charlie | option absent; own and Unrestricted present | request · spec/requests/events_spec.rb |
 | O5 | Edge Cases | Saving an event that already has a person the editor can't see keeps that person; adding another such person is dropped | Charlie | still linked / not added | request · same |
-| O6 | Negative Path | Uno on New Person and Create An Event is redirected with Not authorised. | Uno | redirect, alert | request · people_spec.rb / events_spec.rb |
+| O6 | Negative Path | Uno on New Person and Create An Event is redirected with the alert create already gives ("You do not have permission to create people." / "… events.") | Uno | redirect, alert | request · people_spec.rb / events_spec.rb |
 | O7 | Happy Path | 29 February with no year saves; 30 February with no year doesn't | — | valid / "Date is not valid" | model · spec/models/event_spec.rb |
 | O8 | Happy Path | Unmute removes the mute and says so; with no mute it says "wasn't muted" | Uno | notice; mute gone | request · people and events |
 | O9 | Happy Path | Download writes a yearless date as `-MM-DD` and a person without events as a row with empty event columns | Charlie | CSV cells | service · spec/services/export_service_spec.rb |

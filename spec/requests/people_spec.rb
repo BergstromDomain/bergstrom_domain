@@ -34,6 +34,7 @@ RSpec.describe "People", type: :request do
       sign_in_as(uno)
 
       expect { delete unmute_person_path(person) }.to change { uno.person_mutes.count }.by(-1)
+      expect(response).to redirect_to(people_path)
       expect(flash[:notice]).to eq("Paula Public unmuted.")
     end
   end
@@ -66,6 +67,17 @@ RSpec.describe "People", type: :request do
       expect(event_titles).not_to include("Paula's Secret Day")
     end
 
+    it "Refuses Chris, whose Occasions create right is revoked, the New Person form" do
+      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
+      create(:app_permission, user: chris, app_name: "event_tracker", can_create: false)
+      sign_in_as(chris)
+
+      get new_person_path
+
+      expect(response).to redirect_to(people_path)
+      expect(flash[:alert]).to eq("You do not have permission to create people.")
+    end
+
     it "Refuses Uno the New Person form up front" do
       sign_in_as(uno)
 
@@ -93,7 +105,10 @@ RSpec.describe "People", type: :request do
     it "Still shows Charlie the New Person form" do
       sign_in_as(charlie)
       get new_person_path
+
       expect(response).to have_http_status(:ok)
+      expect(flash[:alert]).to be_nil
+      expect(page_html.at_css("[data-testid='new-panel-main']")).to be_present
     end
   end
 

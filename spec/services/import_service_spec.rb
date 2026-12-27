@@ -107,6 +107,20 @@ RSpec.describe ImportService do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Refuses a person-only row naming another user's person, leaving that person alone" do
+      chris = create(:user, :content_creator)
+      chris_kirk = create(:person, :restricted, user: chris, first_name: "Kirk", last_name: "Hammett")
+      csv = csv_file(<<~CSV)
+        First name,Last name,Event type,Event title,Event date
+        Kirk,Hammett,,,
+      CSV
+
+      result = ImportService.new(user, csv).import
+
+      expect(result.errors).to eq([ { row: 2, message: "Kirk Hammett belongs to another user, so this row wasn't imported" } ])
+      expect(Person.where(first_name: "Kirk")).to eq([ chris_kirk ])
+    end
+
     it "Still refuses a row with an event title but no event type" do
       csv = csv_file(<<~CSV)
         First name,Last name,Event type,Event title,Event date
@@ -135,11 +149,11 @@ RSpec.describe ImportService do
       result = ImportService.new(user, csv).import
 
       expect(result.failed_count).to eq(1)
-      expect(result.errors.first[:message]).to eq("Title has already been taken")
+      expect(result.errors.first[:message]).to eq("An event called 'James's Birthday' belongs to another user, so this row wasn't imported")
       expect(chris_event.reload.people).to match_array(chris_people)
     end
 
-    # Full names are unique across the site, so the row is refused rather than reusing Chris's person.
+    # Full names are unique across the site, so the row is refused, saying why, rather than reusing Chris's person.
     it "Refuses a row naming another user's person, leaving that person and the event list alone" do
       create(:event_type, name: "Birthday")
       chris = create(:user, :content_creator)
@@ -151,7 +165,7 @@ RSpec.describe ImportService do
 
       result = ImportService.new(user, csv).import
 
-      expect(result.errors).to eq([ { row: 2, message: "Full name has already been taken" } ])
+      expect(result.errors).to eq([ { row: 2, message: "James Hetfield belongs to another user, so this row wasn't imported" } ])
       expect(Event.find_by(title: "James's Birthday")).to be_nil
       expect(chris_james.reload.events).to be_empty
     end
@@ -199,6 +213,18 @@ RSpec.describe ImportService do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    it "Finds the importer's own person on a person-only row, creating nothing" do
+      create(:person, user: user, first_name: "Kirk", last_name: "Hammett")
+      csv = csv_file(<<~CSV)
+        First name,Last name,Event type,Event title,Event date
+        Kirk,Hammett,,,
+      CSV
+
+      result = nil
+      expect { result = ImportService.new(user, csv).import }.not_to change(Person, :count)
+      expect(result).to have_attributes(imported_count: 1, failed_count: 0)
+    end
+
     it "Imports successfully with a blank year, storing year as nil" do
       create(:event_type, name: "Birthday")
       csv = csv_file(<<~CSV)

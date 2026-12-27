@@ -7,6 +7,11 @@
 require "rails_helper"
 
 RSpec.describe "Events", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
+  # Shared Party falls on "today", and the by-day/week/month pages look today up again: one fixed day for both.
+  around { |example| travel_to(Date.new(2026, 6, 10)) { example.run } }
+
   let(:charlie) { create(:user, :content_creator, first_name: "Charlie", last_name: "Content Creator") }
   let(:chris)   { create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator") }
   let(:uno)     { create(:user, first_name: "Uno", last_name: "User") }
@@ -35,6 +40,7 @@ RSpec.describe "Events", type: :request do
       sign_in_as(uno)
 
       expect { delete unmute_event_path(shared) }.to change { uno.event_mutes.count }.by(-1)
+      expect(response).to redirect_to(events_path)
       expect(flash[:notice]).to eq("Shared Party unmuted.")
     end
   end
@@ -61,6 +67,23 @@ RSpec.describe "Events", type: :request do
         expect(browse_people).to eq([ "Paula Public" ])
         expect(response.body).not_to include("Sasha Secret")
       end
+    end
+
+    it "Shows Uno Charlie's Contacts person on the event only once Uno is Charlie's confirmed contact" do
+      cora = create(:person, :contacts, user: charlie, first_name: "Cora", last_name: "Contact")
+      shared.people << cora
+      sign_in_as(uno)
+
+      get event_path(shared)
+      expect(page_html.at_css("[data-testid='event-people']").text).not_to include("Cora Contact")
+      get events_path
+      expect(browse_people).not_to include("Cora Contact")
+
+      create(:contact, user: charlie, contact: uno, status: "confirmed")
+      get event_path(shared)
+      expect(page_html.at_css("[data-testid='event-people']").text).to include("Cora Contact")
+      get events_path
+      expect(browse_people).to include("Cora Contact")
     end
 
     it "Leaves Chris's Restricted Sasha out of Charlie's People list on Create An Event" do
@@ -130,6 +153,16 @@ RSpec.describe "Events", type: :request do
       patch event_path(lonely), params: event_params([ paula.id, sasha.id ], title: "Paula Alone")
 
       expect(lonely.reload.people).to eq([ paula ])
+    end
+
+    it "Refuses Charlie's new event when the only person sent is one Charlie can't see" do
+      sign_in_as(charlie)
+
+      expect { post events_path, params: event_params([ sasha.id ]) }.not_to change(Event, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include("Event must have at least one person")
+      expect(people_options).not_to include("Sasha Secret")
     end
 
     it "Says Uno hadn't muted Shared Party when Unmute finds no mute" do

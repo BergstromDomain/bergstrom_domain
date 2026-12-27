@@ -110,7 +110,7 @@ RSpec.describe "Event Visibility", type: :feature do
   describe "Edge Cases" do
     # Only a user who may create sees the form (Snag #164), so a content creator here.
     it "Defaults to restricted classification when creating a new event" do
-      sign_in_as(create(:user, :content_creator))
+      sign_in_as(create(:user, :content_creator, first_name: "Charlie", last_name: "Content Creator"))
       visit new_event_path
       expect(page).to have_select("Classification", selected: "Restricted — visible only to me")
     end

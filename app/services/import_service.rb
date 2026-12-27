@@ -61,9 +61,12 @@ class ImportService
     person = find_or_initialize_person(first_name, last_name)
     person.save! unless person.persisted?
 
-    # Only the importer's own records are matched (Q6 Option A): another user's event with this title is left
-    # alone, and creating one fails the title's uniqueness check, so the row is refused.
+    # Only the importer's own records are matched (Q6 Option A). Titles are unique on the site, so another
+    # user's event with this title refuses the row, saying why.
     event = Event.where(user: @user).find_by("LOWER(title) = ?", event_title.downcase)
+    if event.nil? && Event.where.not(user: @user).exists?([ "LOWER(title) = ?", event_title.downcase ])
+      raise ImportRowError, "An event called '#{event_title}' belongs to another user, so this row wasn't imported"
+    end
 
     if event
       event.people << person unless event.people.include?(person)
@@ -90,6 +93,11 @@ class ImportService
     full_name = [ first_name, last_name ].reject(&:blank?).join(" ")
     existing  = Person.where(user: @user).find { |p| p.full_name.casecmp?(full_name) }
     return existing if existing
+
+    # Full names are unique on the site: someone else's person by this name refuses the row (Q6 Option A).
+    if full_name.present? && Person.where.not(user: @user).any? { |p| p.full_name.casecmp?(full_name) }
+      raise ImportRowError, "#{full_name} belongs to another user, so this row wasn't imported"
+    end
 
     Person.new(first_name: first_name, last_name: last_name, user: @user, classification: :restricted)
   end
