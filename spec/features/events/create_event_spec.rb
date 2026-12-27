@@ -4,7 +4,7 @@ require "rails_helper"
 RSpec.describe "Create Event", type: :feature do
   let!(:user) { create(:user, :content_creator) }
   let!(:music)    { create(:event_type, name: "Music", description: "Musical events", icon: "music") }
-  let!(:hetfield) { create(:person, first_name: "James", middle_name: nil, last_name: "Hetfield") }
+  let!(:hetfield) { create(:person, :unrestricted, first_name: "James", middle_name: nil, last_name: "Hetfield") }
 
   before do |example|
     sign_in_as(user) unless example.metadata[:js]

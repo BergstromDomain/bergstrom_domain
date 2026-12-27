@@ -1,6 +1,7 @@
 # app/controllers/people_controller.rb
 class PeopleController < ApplicationController
   include Navigable
+  include OccasionsVisibility
 
   allow_unauthenticated_access only: %i[index show]
   before_action :resume_session_if_available, only: %i[index show]
@@ -10,13 +11,7 @@ class PeopleController < ApplicationController
   def index
     @selected_letter = params[:letter].presence&.upcase
 
-    visible = if !authenticated?
-      Person.visible_to_visitors
-    elsif current_user.can_administer?
-      Person.visible_to_admins
-    else
-      Person.visible_to_users(current_user)
-    end.includes(image_attachment: :blob)
+    visible = visible_people_scope.includes(image_attachment: :blob)
 
     if authenticated?
       @selected_classifications = selected_classifications
@@ -32,7 +27,7 @@ class PeopleController < ApplicationController
     scoped = @selected_letter.present? ? visible.by_letter(@selected_letter) : visible
 
     @people = scoped.order(:last_name, :first_name)
-                     .includes(user: { profile_image_attachment: :blob })
+                     .includes(events: :event_type, user: { profile_image_attachment: :blob })
 
     @muted_person_ids = authenticated? ? current_user.person_mutes.pluck(:person_id).to_set : Set.new
   end
@@ -45,6 +40,11 @@ class PeopleController < ApplicationController
   end
 
   def new
+    unless @policy.can_create?
+      redirect_to people_path, alert: "You do not have permission to create people."
+      return
+    end
+
     default_classification = current_user.app_settings_for("event_tracker").default_classification
     @person = Person.new(classification: default_classification)
   end
@@ -116,7 +116,10 @@ class PeopleController < ApplicationController
   def unmute
     return refuse_unreadable_person unless Policy.new(current_user, @person).can_read?
 
-    current_user.person_mutes.find_by(person: @person)&.destroy
+    mute = current_user.person_mutes.find_by(person: @person)
+    return redirect_to people_path, notice: "#{@person.full_name} wasn't muted." if mute.nil?
+
+    mute.destroy!
     redirect_to people_path, notice: "#{@person.full_name} unmuted."
   end
 

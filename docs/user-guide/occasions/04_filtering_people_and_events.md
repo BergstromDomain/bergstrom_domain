@@ -16,8 +16,8 @@ Dropdowns for **First Name**, **Last Name**, **Event Type**, **Event Title**, **
 
 Things worth knowing:
 
-- **Event Date** offers Today, This Week, This Month and This Year. Each runs from the start of that period up to today, and compares the event's full date including its year. An event without a year never matches.
-- **Classification** is the person's Visibility, not the event's.
+- **Event Date** offers Today, This Week, This Month and This Year. Each covers the whole period and matches an event on its day and month, whatever its year, so a birthday later this month shows under This Month, and so does an event without a year. 29 February only shows in a year that has one. A person without events doesn't match an Event Date.
+- **Classification** is the event's Visibility, and the table's Classification column shows it. A person without events has none, so they don't match a Classification. To filter on the person's Visibility, use `person_classification` in SQL mode.
 
 ![Filter People and Events: the Basic dropdowns, and one row per person and event](images/filter_basic.png)
 
@@ -35,7 +35,8 @@ first_name = "James" AND (event_type = "Birthday" OR title CONTAINS "Tour")
 | --- | --- |
 | `first_name`, `last_name` | `last_name = "Bergström"` |
 | `event_type`, `title` | `title CONTAINS "wedding"` |
-| `date` | `date >= "2000-01-01"` |
-| `classification` | `classification = "contacts"` |
+| `date` | `date >= "2000-01-01"` (the full date, year included; an event without a year has none) |
+| `classification` | `classification = "contacts"` (the event's Visibility) |
+| `person_classification` | `person_classification = "unrestricted"` (the person's Visibility) |
 
 Combine conditions with `AND`, `OR` and brackets. `=`, `!=` and `CONTAINS` compare text without regard to case. Dates also take `>`, `<`, `>=` and `<=`. A query that can't be read shows an error under the box explaining what's wrong.

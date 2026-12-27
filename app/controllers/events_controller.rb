@@ -1,6 +1,7 @@
 # app/controllers/events_controller.rb
 class EventsController < ApplicationController
   include Navigable
+  include OccasionsVisibility
 
   allow_unauthenticated_access only: %i[index show by_day by_week by_month]
   before_action :resume_session_if_available, only: %i[index show by_day by_week by_month]
@@ -12,7 +13,7 @@ class EventsController < ApplicationController
     @selected_type_id = params[:event_type_id]&.to_i
     @show_all         = params[:show_all] == "true"
 
-    base = visible_events_base.includes(:event_type, image_attachment: :blob,
+    base = visible_events_scope.includes(:event_type, image_attachment: :blob,
                                          people: { image_attachment: :blob })
 
     base = base.where(month: @selected_month) if @selected_month&.between?(1, 12)
@@ -54,7 +55,7 @@ class EventsController < ApplicationController
     @selected_month = Integer(params[:month], exception: false)
     @selected_month = Date.current.month unless @selected_month&.between?(1, 12)
 
-    scope = visible_events_base.where(month: @selected_month)
+    scope = visible_events_scope.where(month: @selected_month)
     scope = scope.merge(Event.not_muted_for(current_user)) if authenticated?
 
     @events = scope.includes(:event_type, image_attachment: :blob,
@@ -70,6 +71,11 @@ class EventsController < ApplicationController
   end
 
   def new
+    unless @policy.can_create?
+      redirect_to events_path, alert: "You do not have permission to create events."
+      return
+    end
+
     default_classification = current_user.app_settings_for("event_tracker").default_classification
     @event = Event.new(classification: default_classification)
   end
@@ -134,7 +140,10 @@ class EventsController < ApplicationController
   def unmute
     return refuse_unreadable_event unless Policy.new(current_user, @event).can_read?
 
-    current_user.event_mutes.find_by(event: @event)&.destroy
+    mute = current_user.event_mutes.find_by(event: @event)
+    return redirect_to events_path, notice: "#{@event.title} wasn't muted." if mute.nil?
+
+    mute.destroy!
     redirect_to events_path, notice: "#{@event.title} unmuted."
   end
 
@@ -144,14 +153,17 @@ class EventsController < ApplicationController
     redirect_to events_path, alert: "You do not have permission to view that event."
   end
 
-  def visible_events_base
-    if !authenticated?
-      Event.visible_to_visitors
-    elsif current_user.can_administer?
-      Event.visible_to_admins
-    else
-      Event.visible_to_users(current_user)
-    end
+  # The People list on Create An Event: the people the viewer may see, plus any already on the event (Snag #85).
+  def people_choices_for(event)
+    Person.where(id: visible_person_ids.to_a + event.person_ids).order(:last_name, :first_name)
+  end
+  helper_method :people_choices_for
+
+  # Create and update keep only people the viewer may see, or who are already on the event, so a hand-made
+  # request can't link someone else's Restricted person (Snag #85).
+  def allowed_person_ids(ids)
+    allowed = visible_person_ids | (@event&.persisted? ? @event.person_ids.to_set : Set.new)
+    Array(ids).compact_blank.map(&:to_i).select { |id| allowed.include?(id) }
   end
 
   def selected_classifications
@@ -163,7 +175,7 @@ class EventsController < ApplicationController
   end
 
   def events_on_date(date)
-    scope = visible_events_base.where(month: date.month, day: date.day)
+    scope = visible_events_scope.where(month: date.month, day: date.day)
     scope = scope.merge(Event.not_muted_for(current_user)) if authenticated?
 
     scope
@@ -176,7 +188,7 @@ class EventsController < ApplicationController
     day_pairs = (start_date..end_date).map { |d| [ d.month, d.day ] }
 
     scope = day_pairs
-      .map { |month, day| visible_events_base.where(month: month, day: day) }
+      .map { |month, day| visible_events_scope.where(month: month, day: day) }
       .reduce { |combined, condition| combined.or(condition) }
     scope = scope.merge(Event.not_muted_for(current_user)) if authenticated?
 
@@ -209,9 +221,11 @@ class EventsController < ApplicationController
   end
 
   def event_params
-    params.require(:event).permit(
+    permitted = params.require(:event).permit(
       :event_type_id, :title, :description, :day, :month, :year,
       :image, :classification, person_ids: []
     )
+    permitted[:person_ids] = allowed_person_ids(permitted[:person_ids]) if permitted.key?(:person_ids)
+    permitted
   end
 end

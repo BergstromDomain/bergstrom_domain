@@ -79,16 +79,18 @@ RSpec.describe "Download People and Events", type: :feature do
       expect(page.body).to include("Secret")
     end
 
-    it "Only exports people matching the applied Classification filter" do
-      create(:person, :restricted, user: owner, first_name: "Mine")
-      create(:person, :contacts, user: owner, first_name: "Shared")
+    # Classification is the event's Visibility (Snag #89).
+    it "Only exports the rows whose event matches the applied Classification filter" do
+      person = create(:person, :unrestricted, user: owner, first_name: "Paula")
+      create(:event, :restricted, user: owner, title: "Mine", people: [ person ])
+      create(:event, :contacts, user: owner, title: "Shared", people: [ person ])
 
       sign_in_as(owner)
       visit people_events_exports_path(classification: "contacts")
       click_link "Download CSV"
 
       rows = CSV.parse(page.body, headers: true)
-      expect(rows.map { |r| r["First name"] }).to eq([ "Shared" ])
+      expect(rows.map { |r| r["Event title"] }).to eq([ "Shared" ])
     end
   end
 

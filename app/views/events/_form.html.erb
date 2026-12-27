@@ -28,7 +28,7 @@
   <div class="form-group">
     <%= f.label :person_ids, "People" %>
     <%= f.collection_select :person_ids,
-          Person.order(:last_name, :first_name), :id, :full_name,
+          people_choices_for(event), :id, :full_name,
           {},
           { multiple: true,
             class: "form-control #{'form-control--error' if event.errors[:people].any?}" } %>

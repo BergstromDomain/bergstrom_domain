@@ -16,9 +16,12 @@ RSpec.describe "Sign In", type: :feature do
       expect(page).to have_current_path(root_path)
     end
 
+    # A content creator, since New Event refuses users who can't create (Snag #164).
     it "Signs in and redirects to the originally requested URL" do
+      create(:user, :content_creator, first_name: "Charlie", last_name: "Content Creator",
+             email_address: "charlie@example.com")
       visit new_event_path
-      fill_in "Email address", with: "bergstrom@example.com"
+      fill_in "Email address", with: "charlie@example.com"
       fill_in "Password",      with: "password123"
       click_button "Sign In"
       expect(page).to have_current_path(new_event_path)

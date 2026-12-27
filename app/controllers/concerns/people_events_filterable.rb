@@ -8,6 +8,7 @@
 # matches what's on screen).
 module PeopleEventsFilterable
   extend ActiveSupport::Concern
+  include OccasionsVisibility
 
   private
 
@@ -31,6 +32,7 @@ module PeopleEventsFilterable
         PersonEventFilter::EVALUATOR.validate!(ast)
         @rows = rows.select { |row| PersonEventFilter::EVALUATOR.matches?(ast, PersonEventFilter.attributes_for(row)) }
       end
+      @rows = rows_on_anniversaries(@rows) if @mode == "basic"
     rescue Jql::ParseError => e
       @filter_error = e.message
       @rows = []
@@ -56,43 +58,32 @@ module PeopleEventsFilterable
     end
   end
 
-  def visible_people_scope
-    if !authenticated?
-      Person.visible_to_visitors
-    elsif current_user.can_administer?
-      Person.visible_to_admins
-    else
-      Person.visible_to_users(current_user)
-    end
-  end
-
-  def visible_events_scope
-    if !authenticated?
-      Event.visible_to_visitors
-    elsif current_user.can_administer?
-      Event.visible_to_admins
-    else
-      Event.visible_to_users(current_user)
-    end
-  end
-
   def basic_filter_params
     {
       first_name:     params[:first_name].presence,
       last_name:      params[:last_name].presence,
       event_type:     params[:event_type].presence,
       title:          params[:title].presence,
-      date_range:     date_range_for(params[:date]),
       classification: params[:classification].presence
     }
+  end
+
+  # Basic's Event Date: the whole period, matched on the anniversary (Snag #88). SQL mode's date compares the
+  # full date instead.
+  def rows_on_anniversaries(rows)
+    range = date_range_for(params[:date])
+    return rows unless range
+
+    anniversaries = PersonEventFilter.anniversaries(range)
+    rows.select { |row| row.event && PersonEventFilter.anniversary?(row.event, anniversaries) }
   end
 
   def date_range_for(value)
     case value
     when "today"      then Date.current..Date.current
-    when "this_week"  then Date.current.beginning_of_week..Date.current
-    when "this_month" then Date.current.beginning_of_month..Date.current
-    when "this_year"  then Date.current.beginning_of_year..Date.current
+    when "this_week"  then Date.current.all_week
+    when "this_month" then Date.current.all_month
+    when "this_year"  then Date.current.all_year
     end
   end
 

@@ -81,12 +81,13 @@ RSpec.describe ExportService do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
-    it "Leaves the Event date blank for an event with no year" do
+    # The format Import reads, so Download → Import keeps the date (Snag #87).
+    it "Writes the Event date of an event with no year as -MM-DD" do
       person = create(:person, user: charlie)
-      event  = create(:event, :no_year, user: charlie)
+      event  = create(:event, :no_year, user: charlie, day: 3, month: 8)
 
       rows = CSV.parse(described_class.new([ row(person: person, event: event) ]).generate_csv, headers: true)
-      expect(rows.first["Event date"]).to be_nil
+      expect(rows.first["Event date"]).to eq("-08-03")
     end
   end
 

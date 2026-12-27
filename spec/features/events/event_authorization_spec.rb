@@ -93,18 +93,14 @@ RSpec.describe "Event Authorization", type: :feature do
       expect(page).to have_content("You do not have permission to delete that event.")
     end
 
+    # Refused at the form, not on save (Snag #164).
     it "Blocks a content_creator with a revoked create override from creating" do
       create(:app_permission, user: owner, app_name: "event_tracker", can_create: false)
       sign_in_as(owner)
       visit new_event_path
-      select "Music",          from: "Event Type"
-      select "James Hetfield", from: "People"
-      fill_in "Title", with: "Damage Inc"
-      fill_in "Day",   with: "1"
-      fill_in "Month", with: "9"
-      select "Unrestricted",   from: "Classification"
-      click_button "Create Event"
+      expect(page).to have_current_path(events_path)
       expect(page).to have_content("You do not have permission to create events.")
+      expect(page).not_to have_css("form[data-testid='event-form']")
     end
   end
 

@@ -1,23 +1,23 @@
-# Intent: Chronicle snags PR 2 (specs only)
+# Intent: Occasions snags PR 1
 
-* **Updated:** 2026-12-27
-* **Plan doc:** test design in `docs/context-prompts/active/Chronicle_ToDos.md` (TEST DESIGN: refusal specs); PR 1 in `archive/Chronicle_Change_Chronicle_Snags.md` (PR #229)
-* **Branch:** `feature/chronicle-snags-specs`
+* **Updated:** 2026-12-28
+* **Plan doc:** `docs/context-prompts/active/Occasions_Change_Occasions_Snags.md` (test cases O1-O16)
+* **Branch:** `feature/occasions-snags-fixes`
 
 ## Goal
-Prove every Chronicle write and export action refuses the personas its guards turn away, changing nothing (Snag #157), plus the two gaps PR #229's review left.
+Occasions shows each viewer only what they may see, refuses forms they can't save, and its dates, filters and Download → Import agree (Snags #84-#89, #155, #164, #165, plus import matching only the importer's own records).
 
 ## Why now
-* Clearing Chronicle's open items before Nik's manual review and the first deployment.
+* Clearing Occasions' open items before Nik's manual review and the first deployment.
 
 ## In scope
-* `spec/requests/blog_posts_refusals_spec.rb` (one refusal table); R5 and R6 in `spec/requests/blog_posts_spec.rb`; no app code unless a spec finds a bug (then reported first).
+* The fixes in the Change doc's Wanted 1-9; User Guide pages for Filter and Import / Download.
 
 ## Out of scope
-* Comments and likes on blog posts (covered by their own specs); blog imports.
+* #2 and #3 (new features, after the deployment); refusal specs #158 and #163 (PR 2, specs only).
 
 ## Done when
-* R1-R7 pass; local CI green; #157 closed after the merge.
+* O1-O16 pass; local CI green; the snags closed after the merge.
 
 ## Constraints
-* **Permissions / data / privacy:** no behaviour change; personas only.
+* **Permissions / data / privacy:** no persona gains an action; Uno loses forms they couldn't save; nobody sees events or people they can't open. No data changes.

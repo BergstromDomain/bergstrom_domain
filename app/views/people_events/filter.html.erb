@@ -127,7 +127,7 @@
             <td data-testid="filter-row-date">
               <%= row.event ? PersonEventFilter.event_date(row.event)&.strftime("%d-%b-%Y") || "—" : "—" %>
             </td>
-            <td data-testid="filter-row-classification"><%= row.person.classification.capitalize %></td>
+            <td data-testid="filter-row-classification"><%= row.event&.classification&.capitalize || "—" %></td>
           </tr>
         <% end %>
       </tbody>

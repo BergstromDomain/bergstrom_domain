@@ -23,8 +23,9 @@ Choose **Download CSV Template** for a file with the right headings and one exam
 How each row is handled:
 
 - **Event type** must match an existing Event Type. Capitals don't matter.
-- **Person**: an existing person is reused when their full name is exactly the first and last name given, ignoring capitals. Someone with a middle name won't match. Otherwise a new person is created.
-- **Event**: an event whose title matches an existing event gets this person added to it, and its date is left as it is. Otherwise a new event is created.
+- **Person**: one of *your* people is reused when their full name is exactly the first and last name given, ignoring capitals. Someone with a middle name won't match. Otherwise a new person is created. Full names are unique on the site, so a row naming someone another user already has fails.
+- **Event**: one of *your* events whose title matches gets this person added to it, and its date is left as it is. Otherwise a new event is created. Titles are unique on the site, so a row whose title another user's event already has fails. An import never changes other users' people or events.
+- A row with **Event type**, **Event title** and **Event date** all empty imports just the person.
 - **Event date** is written `YYYY-MM-DD`. Leave out the year, like `-05-12`, when you don't know it.
 - Everything new is created as **Restricted** and owned by you. Change the Visibility afterwards if you want to share it.
 
@@ -36,4 +37,4 @@ Narrow the list with the same Basic or SQL filter as *Filtering People And Event
 
 ![Download People and Events: the filter, then Download CSV](images/download.png)
 
-In the download, an event without a year has an empty **Event date**, and a person with no events has empty event columns.
+In the download, an event without a year has an **Event date** like `-05-12`, and a person with no events has empty event columns, so the file imports back as it is.

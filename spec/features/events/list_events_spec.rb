@@ -5,8 +5,8 @@ RSpec.describe "List Events", type: :feature do
   let!(:user)     { create(:user) }
   let!(:music)    { create(:event_type, name: "Music",  description: "Musical events", icon: "music") }
   let!(:sport)    { create(:event_type, name: "Sport",  description: "Sport events",   icon: "trophy") }
-  let!(:hetfield) { create(:person, first_name: "James", middle_name: nil, last_name: "Hetfield") }
-  let!(:ulrich)   { create(:person, first_name: "Lars",  middle_name: nil, last_name: "Ulrich") }
+  let!(:hetfield) { create(:person, :unrestricted, first_name: "James", middle_name: nil, last_name: "Hetfield") }
+  let!(:ulrich)   { create(:person, :unrestricted, first_name: "Lars",  middle_name: nil, last_name: "Ulrich") }
 
   let!(:master) do
     e = create(:event, :unrestricted, title: "Master of Puppets",

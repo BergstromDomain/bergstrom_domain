@@ -13,6 +13,8 @@ Chronicle items live in Snag (app Chronicle).
 
 ## TEST DESIGN: refusal specs (Snag #157, specs only)
 
+**Done 2026-12-28 (PR #230).** Built: `new` joined the table; writes go at an Unrestricted post; the AppPermission override cases are Snag #188.
+
 Every Chronicle write and export action, refused for each persona the guards turn away, checking that
 nothing changed. One table in `spec/requests/blog_posts_refusals_spec.rb`, in the pattern of
 `spec/requests/system_admin/users_spec.rb` (a `requests` hash of lambdas, a "covers every action"

@@ -14,7 +14,8 @@ class PersonEventFilter
     event_type:     :string,
     title:          :string,
     date:           :date,
-    classification: :string
+    classification: :string,
+    person_classification: :string
   }.freeze
 
   EVALUATOR = Jql::Evaluator.new(FIELD_SCHEMA)
@@ -26,7 +27,9 @@ class PersonEventFilter
       event_type:     row.event&.event_type&.name,
       title:          row.event&.title,
       date:           row.event && event_date(row.event),
-      classification: row.person.classification
+      # The event's Visibility; the person's is its own field (Snag #89).
+      classification: row.event&.classification,
+      person_classification: row.person.classification
     }
   end
 
@@ -38,21 +41,26 @@ class PersonEventFilter
     nil
   end
 
+  # The [month, day] pairs of a period, so an event matches Basic's Event Date on its anniversary in any year,
+  # or with no year (Snag #88). 29 February only matches a period that has one.
+  def self.anniversaries(range)
+    range.to_set { |date| [ date.month, date.day ] }
+  end
+
+  def self.anniversary?(event, anniversaries)
+    anniversaries.include?([ event.month, event.day ])
+  end
+
   # Builds an AND of whichever filters are present; returns nil ("no filter,
-  # show everything") when every argument is blank.
-  def self.basic_ast(first_name: nil, last_name: nil, event_type: nil, title: nil, date_range: nil,
-    classification: nil)
+  # show everything") when every argument is blank. Event Date isn't here:
+  # it matches anniversaries, which PeopleEventsFilterable applies after.
+  def self.basic_ast(first_name: nil, last_name: nil, event_type: nil, title: nil, classification: nil)
     conditions = []
     conditions << string_comparison(:first_name, first_name) if first_name.present?
     conditions << string_comparison(:last_name, last_name) if last_name.present?
     conditions << string_comparison(:event_type, event_type) if event_type.present?
     conditions << string_comparison(:title, title) if title.present?
     conditions << string_comparison(:classification, classification) if classification.present?
-
-    if date_range
-      conditions << date_comparison(:date, ">=", date_range.first)
-      conditions << date_comparison(:date, "<=", date_range.last)
-    end
 
     conditions.reduce { |left, right| Jql::Parser::And.new(left: left, right: right) }
   end
@@ -72,11 +80,6 @@ class PersonEventFilter
     Jql::Parser::Comparison.new(field: field, operator: "=", value: value, value_type: :string)
   end
   private_class_method :string_comparison
-
-  def self.date_comparison(field, operator, date)
-    Jql::Parser::Comparison.new(field: field, operator: operator, value: date.iso8601, value_type: :string)
-  end
-  private_class_method :date_comparison
 
   def self.sort_key(value)
     value.is_a?(String) ? value.downcase : value

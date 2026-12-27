@@ -87,7 +87,7 @@
             </td>
             <td class="group-start" data-testid="person-event-types">
               <div class="person-icon-group">
-                <% person.events.includes(:event_type).map(&:event_type).uniq.each do |event_type| %>
+                <% visible_events_of(person).map(&:event_type).uniq.each do |event_type| %>
                   <%= link_to events_path(event_type_id: event_type.id),
                         class: "person-icon-link",
                         title: event_type.name do %>
