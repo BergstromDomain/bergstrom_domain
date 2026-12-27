@@ -116,9 +116,11 @@ module BlogPostFilterable
     main_authors = posts.map(&:user).uniq
     co_authors   = User.where(id: BlogPostAuthor.where(blog_post_id: posts.map(&:id)).select(:user_id))
                        .where.not(id: main_authors.map(&:id))
-    # The chosen author stays in the list even with no visible posts, so the select doesn't fall back to
-    # "All Authors" beside an empty table.
-    @author_options = (main_authors + co_authors.to_a + [ filter_author ].compact).uniq
+    # The viewer's own name stays in the list when they filter by themselves (My Posts) with nothing
+    # visible yet, so the select doesn't fall back to "All Authors". Only their own: any other id would let
+    # a visitor read any user's name by trying ids.
+    own_choice = filter_author if authenticated? && filter_author == current_user
+    @author_options = (main_authors + co_authors.to_a + [ own_choice ].compact).uniq
                         .sort_by { |user| [ user.last_name.downcase, user.first_name.downcase ] }
   end
 end

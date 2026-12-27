@@ -45,6 +45,17 @@ RSpec.describe "Blog Posts", type: :request do
       expect(post_record.body).to eq("The original body.")
     end
 
+    # Any other id is not echoed back, so nobody can read users' names by trying author ids.
+    it "Doesn't show Gary or Uno the name of a user who has no posts they can see" do
+      pat = create(:user, first_name: "Pat", last_name: "Pending", status: "pending")
+      get filter_blog_posts_path(author_id: pat.id)
+      expect(response.body).not_to include("Pat Pending")
+
+      sign_in_as(uno)
+      get filter_blog_posts_path(author_id: chris.id)
+      expect(response.body).not_to include("Chris Content Creator")
+    end
+
     it "Shows Uno none of Charlie and Chris's draft or Restricted posts when filtering by Chris" do
       draft = create(:blog_post, user: charlie, title: "Draft Together")
       restricted = create(:blog_post, :restricted, :published, user: charlie, title: "Restricted Together")
@@ -55,8 +66,8 @@ RSpec.describe "Blog Posts", type: :request do
       expect(titles_in(response.body)).to be_empty
       get filter_blog_posts_path(author_id: chris.id, published: "draft")
       expect(titles_in(response.body)).to be_empty
-      # Chris stays selected (as chosen), but no author of the hidden posts is offered otherwise.
-      expect(Nokogiri::HTML(response.body).css("select[name='author_id'] option").map(&:text)).not_to include("Charlie Content Creator")
+      options = Nokogiri::HTML(response.body).css("select[name='author_id'] option").map(&:text)
+      expect(options).not_to include("Charlie Content Creator", "Chris Content Creator")
     end
   end
 
@@ -85,10 +96,10 @@ RSpec.describe "Blog Posts", type: :request do
       expect(titles_in(response.body)).to eq([ "Charlie's Main" ])
     end
 
-    # The chosen author stays selected even when none of their posts is visible, rather than "All Authors".
-    it "Keeps an author with no visible posts selected in the Author list" do
-      sign_in_as(uno)
-      get filter_blog_posts_path(author_id: chris.id)
+    # My Posts with nothing in it yet: the viewer's own name stays selected rather than "All Authors".
+    it "Keeps Chris selected in the Author list on Chris's own empty My Draft Posts" do
+      sign_in_as(chris)
+      get filter_blog_posts_path(author_id: chris.id, published: "draft")
       selected = Nokogiri::HTML(response.body).at_css("select[name='author_id'] option[selected]")
       expect(selected&.text).to eq("Chris Content Creator")
     end
