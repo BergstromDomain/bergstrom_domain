@@ -43,9 +43,10 @@ RSpec.describe "Comment Blog Post", type: :feature do
 
       set_trix("[data-testid='comment-body-field']", "A great post!")
 
-      click_button "Post"
+      # A native click on Post was dropped about once in 15 runs (the text stayed in the editor).
+      js_click("comment-submit-top")
 
-      expect(page).to have_selector("[data-testid='comment-body']", text: "A great post!")
+      expect(page).to have_selector("[data-testid='comment-body']", text: "A great post!", wait: 10)
       expect(page).to have_selector("[data-testid='comments-count']", text: "1 comment in 1 thread", wait: 10)
     end
 
