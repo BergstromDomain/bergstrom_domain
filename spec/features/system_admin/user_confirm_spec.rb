@@ -21,13 +21,17 @@ RSpec.describe "User Management confirmations", type: :feature, js: true do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
-    it "Suspends Uno when Sam confirms Suspend" do
+    it "Suspends Uno and ends Uno's sessions when Sam confirms Suspend" do
+      uno.sessions.create!
       open_dialog(uno, "suspend-button", "Suspend Uno User?")
 
       js_click("confirm-dialog-confirm")
 
+      expect(page).to have_css("[data-testid='flash-notice']", text: "Uno User has been suspended.")
+      expect(page).to have_current_path(system_admin_user_path(uno))
       expect(page).to have_css("[data-testid='user-status']", text: /suspended/i)
       expect(uno.reload).to be_suspended
+      expect(uno.sessions).to be_empty
     end
   end
 
@@ -51,6 +55,19 @@ RSpec.describe "User Management confirmations", type: :feature, js: true do
       expect(page).to have_no_css("[data-testid='confirm-dialog'][open]", visible: :all)
       expect(page).to have_current_path(system_admin_user_path(uno))
       expect(uno.reload).to be_active
+    end
+  end
+
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Removes Pat's registration when Sam confirms Reject" do
+      open_dialog(pat, "reject-button", "Reject and permanently delete this registration?")
+
+      js_click("confirm-dialog-confirm")
+
+      expect(page).to have_css("[data-testid='flash-notice']", text: "Registration rejected and user removed.")
+      expect(page).to have_current_path(system_admin_users_path)
+      expect(User.exists?(pat.id)).to be false
     end
   end
 end

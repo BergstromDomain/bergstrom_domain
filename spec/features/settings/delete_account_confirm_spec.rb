@@ -26,6 +26,7 @@ RSpec.describe "Delete Account confirmation", type: :feature, js: true do
       js_click("confirm-dialog-confirm")
 
       expect(page).to have_current_path(root_path)
+      expect(page).to have_css("[data-testid='flash-notice']", text: "Your account has been suspended.")
       expect(page).to have_no_css("[data-testid='user-thumbnail-dropdown']")
       expect(uno.reload).to be_suspended
       expect(uno.sessions).to be_empty

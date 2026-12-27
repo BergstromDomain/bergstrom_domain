@@ -41,11 +41,13 @@ RSpec.describe "Settings", type: :request do
   describe "Negative Path" do
     # A blank password is ignored by has_secure_password, so without its own check Change Password said
     # "Password updated." and changed nothing (group 13).
-    { "a confirmation" => "newpassword456", "no confirmation" => "" }.each do |label, confirmation|
+    # Spaces only count as blank too: a password of spaces is refused, not saved.
+    { "a confirmation" => [ "", "newpassword456" ], "no confirmation" => [ "", "" ],
+      "spaces only" => [ "   ", "   " ] }.each do |label, (password, confirmation)|
       it "Refuses a blank new password with #{label}, keeping Uno's password" do
         sign_in_as(uno)
         digest = uno.reload.password_digest
-        patch settings_password_path, params: { current_password: "password123", password: "", password_confirmation: confirmation }
+        patch settings_password_path, params: { current_password: "password123", password: password, password_confirmation: confirmation }
         expect(response).to have_http_status(:unprocessable_entity)
         expect(response.body).to include("Password can&#39;t be blank")
         expect(uno.reload.password_digest).to eq(digest)

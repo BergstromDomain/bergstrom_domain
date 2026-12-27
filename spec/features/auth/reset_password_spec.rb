@@ -56,18 +56,7 @@ RSpec.describe "Reset Password", type: :feature do
       click_button "Reset Password"
       expect(page).to have_selector("[data-testid='flash-alert']")
     end
-  end
 
-  # 3) Alternative Paths ───────────────────────────────────────────────────────
-  describe "Alternative Paths" do
-    it "Shows an error for an invalid token" do
-      visit edit_password_path("invalidtoken")
-      expect(page).to have_selector("[data-testid='flash-alert']")
-    end
-  end
-
-  # 4) Edge Cases ─────────────────────────────────────────────────────────────
-  describe "Edge Cases" do
     it "Shows an alert when the new password is blank, and keeps the old one" do
       visit edit_password_path(token)
       fill_in "Confirm password", with: "newpassword456"
@@ -75,6 +64,14 @@ RSpec.describe "Reset Password", type: :feature do
       expect(page).to have_current_path(edit_password_path(token))
       expect(page).to have_selector("[data-testid='flash-alert']", text: "Enter a new password.")
       expect(user.reload.authenticate("password123")).to be_truthy
+    end
+  end
+
+  # 3) Alternative Paths ───────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    it "Shows an error for an invalid token" do
+      visit edit_password_path("invalidtoken")
+      expect(page).to have_selector("[data-testid='flash-alert']")
     end
   end
 end

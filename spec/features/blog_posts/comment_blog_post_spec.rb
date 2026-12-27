@@ -10,14 +10,6 @@ RSpec.describe "Comment Blog Post", type: :feature do
     create(:blog_post, :unrestricted, :published, user: owner, **attrs)
   end
 
-  def sign_in_and_settle(user, attempts: 3)
-    attempts.times do
-      sign_in_as(user)
-      return if page.has_css?("[data-testid='user-thumbnail-dropdown']", wait: 3)
-    end
-    raise "sign_in_and_settle: could not sign in as #{user.email_address} after #{attempts} attempts"
-  end
-
   # Sets a Trix editor's content by driving Trix's own document API
   # (editor.setSelectedRange + editor.insertString) via execute_script, rather
   # than Capybara's `.set()`, which drives a contenteditable element through
@@ -146,7 +138,7 @@ RSpec.describe "Comment Blog Post", type: :feature do
       expect(Comment.exists?(comment.id)).to be false
     end
 
-    # Pending until group 13 (Snag #153): it failed only on CI, the editor showing empty instead of
+    # Was pending until group 13 (Snag #153): it failed only on CI, the editor showing empty instead of
     # "Original text", and five fixes didn't find why. CI now keeps a failing js spec's screenshot, HTML
     # and console in its "screenshots" artifact, so a failure here can be diagnosed rather than parked.
     it "Lets the author edit their own comment in place", js: true do
@@ -155,7 +147,7 @@ RSpec.describe "Comment Blog Post", type: :feature do
       sign_in_and_settle(reader)
       visit blog_post_path(post)
 
-      find("[data-testid='edit-link-#{comment.id}']").click
+      js_click("edit-link-#{comment.id}")
       # Unlike a brand-new/empty comment or reply editor, this one loads with
       # existing rich-text content — wait for Trix's own async parse of that
       # initial document to finish rendering before overwriting it, or set_trix's
