@@ -157,11 +157,17 @@ RSpec.describe "Snag", type: :feature do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Is public: a guest sees it without signing in" do
-      visit snag_path
-      expect(page).to have_current_path(snag_path)
-      expect(page).to have_selector("h1.page-title", text: "Snag")
-      expect(page).to have_link("Sign In", href: new_session_path)
+    # Snag #92: replaces a guest example that repeated the Happy Path.
+    it "Sends Uno, signed out, from Report A Snag's address to sign in, then on to the report form" do
+      visit new_snag_snag_path
+      expect(page).to have_current_path(new_session_path)
+
+      fill_in "Email address", with: uno.email_address
+      fill_in "Password",      with: "password123"
+      click_button "Sign In"
+
+      expect(page).to have_current_path(new_snag_snag_path)
+      expect(page).to have_selector("[data-testid='snag-form']")
     end
 
     it "Shows the left nav's My Snags link to an app user" do

@@ -6,17 +6,6 @@ RSpec.describe "Report A Snag", type: :feature do
   let(:charlie) { create(:user, :content_creator) }
   let(:adam)    { create(:user, :admin) }
 
-  # Trix is driven through its own API (see spec/features/blog_posts/comment_blog_post_spec.rb).
-  def set_trix(selector, text)
-    field = find(selector, visible: true, wait: 10)
-    page.execute_script(<<~JS, field["id"], text)
-      const editor = document.getElementById(arguments[0]).editor
-      editor.setSelectedRange([0, editor.getDocument().toString().length])
-      editor.insertString(arguments[1])
-    JS
-    expect(page).to have_field(field["input"], type: :hidden, with: /#{Regexp.escape(text)}/, wait: 10)
-  end
-
   def fill_in_report(summary: "The Save button does nothing")
     fill_in "Summary", with: summary
     set_trix("[data-testid='snag-description-field']", "I clicked Save on a recipe and nothing happened.")
@@ -105,15 +94,23 @@ RSpec.describe "Report A Snag", type: :feature do
       fill_in_report
       expect(page).to have_css("[data-testid='snag-submit'][data-turbo-submits-with='Reporting…']")
 
+      # Snag #94: what stops the second report must be the disabled button. Turbo disables it when the
+      # submission starts (turbo:submit-start), not on the click itself, so the second click is sent from
+      # that event: the button is checked there, and a click on a disabled button does nothing.
       page.execute_script(<<~JS)
         const button = document.querySelector("[data-testid='snag-submit']")
-        button.click()
+        document.addEventListener("turbo:submit-start", () => {
+          window.snagInFlight = { disabled: button.disabled, label: button.textContent.trim() }
+          button.click()
+        }, { once: true })
         button.click()
       JS
       expect(page).to have_selector("[data-testid='flash-success']", text: "has been successfully reported", wait: 10)
       expect(page).to have_current_path(snag_snag_path(Snag.first), wait: 10)
       expect(page).to have_selector("[data-testid='snag-details']")
       expect(Snag.count).to eq(1)
+      # Turbo Drive keeps the window across the visit, so what the event saw is still there.
+      expect(page.evaluate_script("window.snagInFlight")).to eq("disabled" => true, "label" => "Reporting…")
     end
 
     it "Shows no Delete button, even to an admin" do

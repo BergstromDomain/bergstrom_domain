@@ -207,6 +207,15 @@ RSpec.describe "Snags", type: :request do
       expect(flash[:alert]).to eq("Not authorised.")
     end
 
+    # Snag #99: the admin fields are for edits; the server ignores them on create, and the form leaves them out.
+    it "Leaves Status, Priority and Fixed In off Adam's Report A Snag form" do
+      sign_in_as(adam)
+      get new_snag_snag_path
+      form = Nokogiri::HTML(response.body).at_css("[data-testid='snag-form']")
+      expect(form).to be_present
+      expect(form.css("[name='snag[status]'], [name='snag[priority]'], [name='snag[fixed_in]']")).to be_empty
+    end
+
     it "Hides another user's snag (404)" do
       snag = create(:snag, user: uno)
       sign_in_as(ulrika)

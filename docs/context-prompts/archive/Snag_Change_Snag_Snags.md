@@ -5,14 +5,16 @@
 * Source: Review: silent-failure-hunter and persona-permission-auditor, PRs #183-#186 (Snags #93, #96, #101, #103)
 * Changes: `docs/context-prompts/active/Snag_App.md` Blocks 1, 2 and 4 (PRs #183, #185)
 * Size: Medium: one PR
-* Status: Proposed
-* Done in:
+* Status: Done
+* Done in: PR #227
 
 A Change alters behaviour that was designed and built on purpose; nothing is broken (that's a
 Defect). File it as `active/<Brand>_Change_<Name>.md`; when done, add `**Done YYYY-MM-DD (PR #N).**`
 and move it to `archive/`.
 
 ---
+
+**Done 2026-12-27 (PR #227).** Also built: the read check runs before the "kept as its history" refusal, so a former admin's delete is a 404 too; a System Admin with the same override still sees Report A Snag. Follow-ups: Snags #185, #186.
 
 ## Today
 1. **#93:** the Snag landing page (`app/views/pages/snag.html.erb:9-17`) shows Report A Snag to a signed-in user who may create, Sign In To Report A Snag to a guest, and nothing at all to a signed-in user whose Snag AppPermission turns creating off.
