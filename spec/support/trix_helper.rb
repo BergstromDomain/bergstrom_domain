@@ -18,5 +18,8 @@ module TrixHelper
       editor.insertString(arguments[1])
     JS
     expect(page).to have_field(field["input"], type: :hidden, with: /#{Regexp.escape(text)}/, wait: 10)
+    # The whole document, not only a match: text added to the old content instead of replacing it fails here.
+    expect(page.evaluate_script("document.getElementById(arguments[0]).editor.getDocument().toString()", field["id"]))
+      .to eq("#{text}\n")
   end
 end

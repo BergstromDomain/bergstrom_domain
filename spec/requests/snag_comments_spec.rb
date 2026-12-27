@@ -7,6 +7,7 @@ RSpec.describe "Snag comments", type: :request do
   let(:uno)     { create(:user) }
   let(:ulrika)  { create(:user) }
   let(:charlie) { create(:user, :content_creator) }
+  let(:chris)   { create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator") }
   let(:adam)    { create(:user, :admin) }
   let(:sam)     { create(:user, :system_admin) }
   let(:snag)    { create(:snag, user: uno) }
@@ -123,7 +124,6 @@ RSpec.describe "Snag comments", type: :request do
     end
 
     it "Refuses Chris a comment on a Recipe Chris can't read" do
-      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
       recipe = create(:recipe, :restricted, :published, user: charlie)
       sign_in_as(chris)
 
@@ -132,8 +132,9 @@ RSpec.describe "Snag comments", type: :request do
       expect(flash[:alert]).to eq("Not authorised.")
     end
 
+    # On a post Uno can read, so the only reason for the refusal is that Uno isn't the author.
     it "Refuses Uno deleting someone else's Blog Post comment" do
-      comment = create(:comment, user: charlie)
+      comment = create(:comment, user: charlie, commentable: create(:blog_post, :unrestricted, :published, user: charlie))
       sign_in_as(uno)
 
       expect { delete comment_path(comment) }.not_to change(Comment, :count)
@@ -143,7 +144,8 @@ RSpec.describe "Snag comments", type: :request do
 
     # Snag #186: more refused cases.
     it "Refuses Uno editing someone else's Blog Post comment" do
-      comment = create(:comment, user: charlie, body: "Charlie's words")
+      comment = create(:comment, user: charlie, body: "Charlie's words",
+                                 commentable: create(:blog_post, :unrestricted, :published, user: charlie))
       sign_in_as(uno)
 
       patch comment_path(comment), params: comment_params("Uno's words")
@@ -154,7 +156,6 @@ RSpec.describe "Snag comments", type: :request do
     end
 
     it "Doesn't find a comment on Uno's snag when Chris, not the reporter, edits or deletes it" do
-      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
       comment = create(:comment, commentable: snag, user: uno, body: "Original words")
       sign_in_as(chris)
 

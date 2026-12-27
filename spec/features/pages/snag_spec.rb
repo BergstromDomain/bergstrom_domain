@@ -159,11 +159,10 @@ RSpec.describe "Snag", type: :feature do
   describe "Edge Cases" do
     # Snag #92: replaces a guest example that repeated the Happy Path.
     it "Sends Uno, signed out, from Report A Snag's address to sign in, then on to the report form" do
-      create(:user, first_name: "Uno", last_name: "User", email_address: "uno.user@example.com", password: "password123")
       visit new_snag_snag_path
       expect(page).to have_current_path(new_session_path)
 
-      fill_in "Email address", with: "uno.user@example.com"
+      fill_in "Email address", with: uno.email_address
       fill_in "Password",      with: "password123"
       click_button "Sign In"
 

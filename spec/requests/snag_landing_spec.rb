@@ -17,11 +17,15 @@ RSpec.describe "Snag landing page", type: :request do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
-    it "Shows Uno, signed in, the Report A Snag button and the Actions heading" do
-      sign_in_as(create(:user, first_name: "Uno", last_name: "User"))
+    # The contrast with Pat and Sue below: the same kind of open session, on an active account, is kept.
+    it "Keeps Uno's open session and shows Uno the Report A Snag button" do
+      uno = create(:user, first_name: "Uno", last_name: "User")
+      open_session_for(uno)
+
       get snag_path
+
       expect(landing.at_css("[data-testid='snag-landing-report']")).to be_present
-      expect(landing.at_css("[data-testid='left-nav-actions-h2']")).to be_present
+      expect(uno.sessions.count).to eq(1)
     end
   end
 

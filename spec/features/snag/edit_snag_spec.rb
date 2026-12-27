@@ -17,11 +17,14 @@ RSpec.describe "Edit A Snag", type: :feature do
 
       # Snag #185: in a busy run fill_in's clear and keystrokes didn't all reach the field (it ended as
       # "The Save button does nothingng a recipe loses the ph"; the page rendered once, nothing replaced it).
-      # Replacing a non-empty field is set through the DOM, as set_trix does for Trix, then checked.
+      # Replacing a non-empty field is set through the DOM, as set_trix does for Trix, sending the input and
+      # change events fill_in would. Nothing on the form listens to Summary today; the real check is the
+      # rendered summary after Save, below.
       field = find_field("Summary")
       page.execute_script(<<~JS, field, "Saving a recipe loses the photo")
         arguments[0].value = arguments[1]
         arguments[0].dispatchEvent(new Event("input", { bubbles: true }))
+        arguments[0].dispatchEvent(new Event("change", { bubbles: true }))
       JS
       expect(page).to have_field("Summary", with: "Saving a recipe loses the photo")
       set_trix("[data-testid='snag-description-field']", "The photo disappears after I press Save.")
