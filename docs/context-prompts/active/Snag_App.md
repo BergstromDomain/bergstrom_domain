@@ -1029,3 +1029,28 @@ Question 2 below (own app or a footer feature) is answered: its own app in the P
 Personal app; 3 (may guests report) answered: signed-in users only, sign-up report in Phase 2; 4 (see
 others' reports) answered: only your own; 5 (manual-testing and review findings) is Q-B6 and Phase 2;
 6 (screenshots) is Q-D2.
+
+## Snag snags specs (PR 2, specs only; Snags #90, #92, #94, #97, #99, #100, #102, #108, #186)
+
+### Scope
+Review findings left from Blocks 0-5 and PR #227. Specs only: no behaviour changes, so every case should pass first time; a case that fails has found a bug, which is reported, not hidden. #91 waits for Snag's first guide page; #112 (the ToDo importer's dry-run lines) is proposed Won't Do like #110 and #111, since no more ToDo files will be imported.
+
+### Cases
+| ID | Snag | Section | Test | Persona | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| S1 | #90 | Negative Path | Ends Pat's and Sue's open sessions on the Snag landing page and shows them the guest view | Pat, Sue (session made while not active) | Sign In To Report A Snag; no Report A Snag, no Actions heading; no sessions left | request · spec/requests/snag_landing_spec.rb (new) |
+| S2 | #92 | Edge Cases | Replaces "Is public: a guest sees it" (a repeat of Happy Path) with: Report A Snag's address sends a signed-out visitor to sign in, and signing in lands on the report form | Uno, signed out | sign-in page; after signing in, New Snag form | feature · spec/features/pages/snag_spec.rb |
+| S3 | #94 | Edge Cases | The double-submit example also checks the button is disabled while the report is in flight | Uno | `snag-submit` disabled after the first click, before the toast | feature js · spec/features/snag/report_snag_spec.rb |
+| S4 | #97 | — | `set_trix` moves to spec/support/trix_helper.rb; the five copies go | — | the five files pass unchanged | spec/support |
+| S5 | #99 | Negative Path | Adam's Report A Snag form has no Status, Priority or Fixed In | Adam | no such fields in GET /snag/snags/new | request · spec/requests/snags_spec.rb |
+| S6 | #100 | — | "Refuses a Fixed In over 100 characters" moves from Edge Cases to Negative Path | — | same example | model · spec/models/snag_spec.rb |
+| S7 | #102 | Negative Path | Refuses an app user commenting on a Blog Post they can't read | Uno | redirect with "Not authorised."; no comment | request · spec/requests/snag_comments_spec.rb |
+| S8 | #102 | Negative Path | Refuses a content creator commenting on a Recipe they can't read | Chris | as S7 | request · same |
+| S9 | #102 | Negative Path | Refuses an app user deleting someone else's Blog Post comment | Uno | "Not authorised."; comment kept | request · same |
+| S10 | #108 | Alternative Paths | From a recipe's footer link, changes App to Snag and sends the report | Charlie | the snag saved with app Snag and the recipe's page | feature js · spec/features/snag/report_from_anywhere_spec.rb |
+| S11 | #186 | Negative Path | Refuses Chris (not the reporter) editing and deleting a comment on Uno's snag | Chris | 404; comment kept | request · snag_comments_spec.rb |
+| S12 | #186 | Negative Path | Refuses Uno editing Adam's comment on Uno's own snag | Uno | 404; comment unchanged | request · same |
+| S13 | #186 | Negative Path | Refuses an app user editing someone else's Blog Post comment | Uno | "Not authorised."; comment unchanged | request · same |
+| S14 | #186 | Negative Path | Refuses Sam deleting a comment on a snag | Sam | "kept as its history"; comment kept | request · same |
+
+Not specced (#186's last point): a comment's author can still edit or delete their comment on a Blog Post or Recipe they can no longer read. Behaviour unchanged since before the Snag app; decide separately whether it should change.
