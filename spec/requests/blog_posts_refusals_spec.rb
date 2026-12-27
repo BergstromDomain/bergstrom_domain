@@ -3,6 +3,7 @@
 # Every Chronicle write and export action, refused for each persona its guards turn away, changing nothing
 # (Snag #157). One table, in the pattern of spec/requests/system_admin/users_spec.rb: a lambda per action,
 # an example that the table covers them all, and a check that no post, co-author row or file came of it.
+# Blog imports are out of scope here: spec/features/blog_posts/import_blog_posts_spec.rb covers who may import.
 # Charlie owns a published Unrestricted post (the writes go at it, so Uno and Chris can read what they're
 # refused: the write guards refuse them, not the read check), a published Restricted post (show and pdf), a
 # draft and a soft-deleted post. Chris is a content creator who wrote none of them; Curtis is Charlie's confirmed

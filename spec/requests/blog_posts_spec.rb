@@ -78,6 +78,7 @@ RSpec.describe "Blog Posts", type: :request do
       options = Nokogiri::HTML(response.body).css("select[name='author_id'] option").map(&:text)
       expect(options).not_to include("Charlie Content Creator", "Chris Content Creator")
     end
+
     # A Restricted post is for its authors: another content creator, not one of them, can neither open it
     # nor find it by filtering on its co-author.
     it "Refuses Curtis a Restricted post Charlie and Chris co-wrote, listing only Chris's public post when Curtis filters by Chris" do
