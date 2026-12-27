@@ -36,8 +36,11 @@ class CommentsController < ApplicationController
 
   def destroy
     commentable = @comment.commentable
-    @comment.destroy
-    redirect_to commentable, notice: "Comment deleted."
+    if @comment.destroy
+      redirect_to commentable, notice: "Comment deleted."
+    else
+      redirect_to commentable, alert: "The comment couldn't be deleted."
+    end
   end
 
   private
@@ -66,6 +69,8 @@ class CommentsController < ApplicationController
   def commentable_home_path
     case @commentable
     when Recipe then cookbook_path
+    # Not reached today (someone else's snag is a 404 before the Policy check), but kept so a refusal on a
+    # snag never lands on Chronicle (Snag #104).
     when Snag   then mine_snag_snags_path
     else chronicle_path
     end
@@ -76,6 +81,11 @@ class CommentsController < ApplicationController
   end
 
   def require_comment_owner_or_admin!
+    # On a snag the author must still be able to open it: a former admin's comment on someone else's
+    # snag is a 404 like the snag itself (Snag #101).
+    if @comment.commentable.is_a?(Snag) && !Policy.new(current_user, @comment.commentable).can_read?
+      return render_not_found
+    end
     return if @comment.user_id == current_user.id || current_user.can_administer?
     # Sending them to someone else's snag would tell them it exists (Snag_App.md, Q-P2).
     return render_not_found if @comment.commentable.is_a?(Snag)

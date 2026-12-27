@@ -89,10 +89,12 @@ class SnagsController < ApplicationController
     redirect_to snag_path, alert: "Not authorised."
   end
 
+  # Someone else's snag is already a 404 (set_snag), so the only person refused here is the reporter whose
+  # snag has left New: tell them why (Snag #96).
   def require_snag_update!
     return if Policy.new(current_user, @snag).can_update?
 
-    redirect_to snag_snag_path(@snag), alert: "Not authorised."
+    redirect_to snag_snag_path(@snag), alert: "You can change a snag only while it's New."
   end
 
   def set_snag

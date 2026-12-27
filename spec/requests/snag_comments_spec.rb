@@ -87,6 +87,31 @@ RSpec.describe "Snag comments", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
+    # Snag #101: being the author isn't enough on a snag; the author must still be able to open it.
+    it "Doesn't find Ulrika's old comment on Uno's snag when Ulrika edits it after losing the admin role" do
+      ulrika.update!(role: :admin)
+      comment = create(:comment, commentable: snag, user: ulrika, body: "Written while an admin")
+      ulrika.update!(role: :app_user)
+      sign_in_as(ulrika)
+
+      patch comment_path(comment), params: comment_params("Changed after the role went")
+
+      expect(response).to have_http_status(:not_found)
+      expect(comment.reload.body.to_plain_text).to eq("Written while an admin")
+    end
+
+    # The read check runs before the "kept as its history" refusal, whose redirect would show the snag exists.
+    it "Doesn't find Ulrika's old comment on Uno's snag when Ulrika deletes it after losing the admin role" do
+      ulrika.update!(role: :admin)
+      comment = create(:comment, commentable: snag, user: ulrika, body: "Written while an admin")
+      ulrika.update!(role: :app_user)
+      sign_in_as(ulrika)
+
+      expect { delete comment_path(comment) }.not_to change(Comment, :count)
+      expect(response).to have_http_status(:not_found)
+      expect(flash[:alert]).to be_nil
+    end
+
     it "Sends Gary to sign in when he edits or deletes a comment" do
       comment = create(:comment, commentable: snag, user: uno, body: "Original words")
 
@@ -159,6 +184,16 @@ RSpec.describe "Snag comments", type: :request do
       expect(comment.reload.body.to_plain_text).to eq("No typo now")
     end
 
+    it "Lets Adam edit Adam's own comment on Uno's snag" do
+      comment = create(:comment, commentable: snag, user: adam, body: "Lookin at it")
+      sign_in_as(adam)
+
+      patch comment_path(comment), params: comment_params("Looking at it")
+
+      expect(response).to redirect_to(snag_snag_path(snag))
+      expect(comment.reload.body.to_plain_text).to eq("Looking at it")
+    end
+
     it "Lets the reporter comment on their own closed snag" do
       snag.update!(status: :done)
       sign_in_as(uno)
@@ -191,6 +226,21 @@ RSpec.describe "Snag comments", type: :request do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
+    # Snag #103: a delete that fails says so instead of "Comment deleted.".
+    # The stub follows set_comment's Comment.find(params[:id]); if that look-up changes, the real delete runs and
+    # this fails loudly.
+    it "Says the comment couldn't be deleted when the delete fails, and keeps it" do
+      comment = create(:comment, user: charlie)
+      allow(Comment).to receive(:find).with(comment.id.to_s).and_return(comment)
+      allow(comment).to receive(:destroy).and_return(false)
+      sign_in_as(charlie)
+
+      expect { delete comment_path(comment) }.not_to change(Comment, :count)
+      expect(response).to redirect_to(blog_post_path(comment.commentable))
+      expect(flash[:alert]).to eq("The comment couldn't be deleted.")
+      expect(flash[:notice]).to be_nil
+    end
+
     it "Doesn't find a snag that doesn't exist, even for an admin" do
       sign_in_as(adam)
 

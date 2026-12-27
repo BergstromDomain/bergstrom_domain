@@ -76,6 +76,31 @@ RSpec.describe "Snag", type: :feature do
       end
     end
 
+    # Snag #93: no button without a reason.
+    it "Tells Uno that reporting is turned off when Uno's Snag permission refuses creating" do
+      create(:app_permission, user: uno, app_name: "snag", can_create: false)
+      sign_in_as(uno)
+      visit snag_path
+
+      within("[data-testid='snag-landing-actions']") do
+        expect(page).to have_css("[data-testid='snag-landing-reporting-off']", text: "Reporting is turned off for your account.")
+        expect(page).to have_no_link("Report A Snag")
+      end
+    end
+
+    # A System Admin creates whatever the override says (Policy#can_create?), so never sees the message.
+    it "Still shows Sam Report A Snag with the same override, without the turned-off message" do
+      sam = create(:user, :system_admin)
+      create(:app_permission, user: sam, app_name: "snag", can_create: false)
+      sign_in_as(sam)
+      visit snag_path
+
+      within("[data-testid='snag-landing-actions']") do
+        expect(page).to have_link("Report A Snag", href: new_snag_snag_path)
+        expect(page).to have_no_css("[data-testid='snag-landing-reporting-off']")
+      end
+    end
+
     it "Doesn't show Gary the Report A Snag button or the Actions section" do
       visit snag_path
       expect(page).not_to have_link(href: new_snag_snag_path)
