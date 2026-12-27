@@ -10,14 +10,6 @@ RSpec.describe "Comment Blog Post", type: :feature do
     create(:blog_post, :unrestricted, :published, user: owner, **attrs)
   end
 
-  def sign_in_and_settle(user, attempts: 3)
-    attempts.times do
-      sign_in_as(user)
-      return if page.has_css?("[data-testid='user-thumbnail-dropdown']", wait: 3)
-    end
-    raise "sign_in_and_settle: could not sign in as #{user.email_address} after #{attempts} attempts"
-  end
-
   # Sets a Trix editor's content by driving Trix's own document API
   # (editor.setSelectedRange + editor.insertString) via execute_script, rather
   # than Capybara's `.set()`, which drives a contenteditable element through
@@ -51,9 +43,10 @@ RSpec.describe "Comment Blog Post", type: :feature do
 
       set_trix("[data-testid='comment-body-field']", "A great post!")
 
-      click_button "Post"
+      # A native click on Post was dropped about once in 15 runs (the text stayed in the editor).
+      js_click("comment-submit-top")
 
-      expect(page).to have_selector("[data-testid='comment-body']", text: "A great post!")
+      expect(page).to have_selector("[data-testid='comment-body']", text: "A great post!", wait: 10)
       expect(page).to have_selector("[data-testid='comments-count']", text: "1 comment in 1 thread", wait: 10)
     end
 
@@ -146,23 +139,16 @@ RSpec.describe "Comment Blog Post", type: :feature do
       expect(Comment.exists?(comment.id)).to be false
     end
 
-    # TODO: fails deterministically on CI (never locally, even under heavy load)
-    # at the very first checkpoint — the Trix editor shows empty content instead
-    # of the comment's existing "Original text", even after an explicit 10s
-    # wait, ruling out a plain timing fix. Five real, evidence-based fix attempts
-    # (focus-transfer, within-staleness, Trix-JS-API rewrite, navigation
-    # checkpoints, wait bumps) all landed real improvements but didn't resolve
-    # this one — the underlying Comments feature itself has been manually
-    # verified working. Revisit with CI-side diagnostics (a screenshot-on-
-    # failure hook, or uploading log/test.log as a CI artifact) if picked up
-    # again — see chronicle_app_planning.md's CI-stabilization-pass notes.
-    xit "Lets the author edit their own comment in place", js: true do
+    # Was pending until group 13 (Snag #153): it failed only on CI, the editor showing empty instead of
+    # "Original text", and five fixes didn't find why. CI now keeps a failing js spec's screenshot, HTML
+    # and console in its "screenshots" artifact, so a failure here can be diagnosed rather than parked.
+    it "Lets the author edit their own comment in place", js: true do
       post = published_post
       comment = create(:comment, commentable: post, user: reader, body: "Original text")
       sign_in_and_settle(reader)
       visit blog_post_path(post)
 
-      find("[data-testid='edit-link-#{comment.id}']").click
+      js_click("edit-link-#{comment.id}")
       # Unlike a brand-new/empty comment or reply editor, this one loads with
       # existing rich-text content — wait for Trix's own async parse of that
       # initial document to finish rendering before overwriting it, or set_trix's

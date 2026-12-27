@@ -588,7 +588,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum by (app) (\n  label_replace(\n    label_replace(\n      last_over_time(rspec_examples_passed{branch=\"main\", commit_sha=\"\"}[$__range]) + last_over_time(rspec_examples_failed{branch=\"main\", commit_sha=\"\"}[$__range]),\n      \"app\", \"Occasions\", \"app\", \"Event_Tracker\"\n    ),\n    \"app\", \"Chronicle\", \"app\", \"Blog_Posts\"\n  )\n)",
+                        "expr": "sum by (app) (\n  label_replace(\n    label_replace(\n      label_replace(\n      last_over_time(rspec_examples_passed{branch=\"main\", commit_sha=\"\"}[$__range]) + last_over_time(rspec_examples_failed{branch=\"main\", commit_sha=\"\"}[$__range]),\n      \"app\", \"Occasions\", \"app\", \"Event_Tracker\"\n    ),\n    \"app\", \"Chronicle\", \"app\", \"Blog_Posts\"\n    ),\n    \"app\", \"Cookbook\", \"app\", \"Recipes\"\n  )\n)",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -612,7 +612,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum by (app) (\n  label_replace(\n    label_replace(\n      last_over_time(rspec_examples_passed{branch=\"$branch\", commit_sha=\"\"}[$__range]) + last_over_time(rspec_examples_failed{branch=\"$branch\", commit_sha=\"\"}[$__range]),\n      \"app\", \"Occasions\", \"app\", \"Event_Tracker\"\n    ),\n    \"app\", \"Chronicle\", \"app\", \"Blog_Posts\"\n  )\n)",
+                        "expr": "sum by (app) (\n  label_replace(\n    label_replace(\n      label_replace(\n      last_over_time(rspec_examples_passed{branch=\"$branch\", commit_sha=\"\"}[$__range]) + last_over_time(rspec_examples_failed{branch=\"$branch\", commit_sha=\"\"}[$__range]),\n      \"app\", \"Occasions\", \"app\", \"Event_Tracker\"\n    ),\n    \"app\", \"Chronicle\", \"app\", \"Blog_Posts\"\n    ),\n    \"app\", \"Cookbook\", \"app\", \"Recipes\"\n  )\n)",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",

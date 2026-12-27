@@ -96,7 +96,7 @@ credentials, Nik's D3) and #79 (waits for a second Professional app).
 | 9 | Done 2026-12-27 (PR #222): specs only, 20 new examples; test design under TEST DESIGN / Group 9 in this doc; follow-up Snag #176 |
 | 10 | Done 2026-12-27 (PR #223): UniqueRaceSafe turns a racing duplicate into "has already been taken"; comment images preloaded; migration guard specced; plan in archive/BergstromDomain_Change_Shared_Code_Group_10.md; follow-ups Snags #177, #178 |
 | 11 | Done 2026-12-27 (PR #224): data guard keeps checking without PCRE, reads image metadata, NUL-safe paths, more phone forms; protect-files resolves paths; plan in archive/Claude_Change_Data_Guard_Group_11.md; follow-ups Snags #179-#182 |
-| 12 | — |
+| 12 | Done 2026-12-27 (PR #225): committed tests for hook9_wired.py, the recorder without cwd, the older preflight refusals and check_scaffold; Block 0 eval builds Logbook; hunter-load-error eval; test design under TEST DESIGN / Group 12 in this doc |
 | 13 | — |
 
 # TEST DESIGN
@@ -281,3 +281,54 @@ E1 and E2 are judged by their eval runs.
 - `hook9_wired.py` sits in `deploy-readiness/evals/_fixtures/` with `common.sh` (the seed removes the evals folder from the eval worktree only after the check runs).
 - E1 relies on the repo's own `docs/design/landing-pages/Logbook_Landingpage_Wide.png`; the plan is copied into the case so later edits to it don't change the eval.
 - `Claude_ToDos.md`'s line about Docket as new-app-scaffold's worked example is closed if the skill no longer names Docket that way (checked in the build).
+
+## Group 13: odds and ends (the 9 pending specs, a carousel spec, the dashboard's Cookbook label)
+
+### Scope
+Snag #153 (the 9 `xit` specs), #117 (the carousel's drag-then-Enter case), #159 (the test dashboard shows Recipes, not Cookbook). Switching the pending specs back on found one defect: Delete Account, Reject and Suspend never ask for confirmation (`turbo_confirm` with `turbo: false`); see `BergstromDomain_Defect_Confirm_Skipped.md`. Its fix (dropping `turbo: false` from those three buttons) is the only behaviour change. Most of the other pending specs were parked behind the old "sign_in_as doesn't work under js" problem that `sign_in_and_settle` has since fixed; the four image uploads never needed js. A blank new password on Reset Password is already refused ("Passwords did not match."), so that spec only needs switching on.
+
+### Persona × action matrix (only the cells this group adds)
+| Action | Uno | Pat | Charlie | Sam |
+|---|---|---|---|---|
+| Delete Account: Cancel / Confirm | stays active / suspended, signed out | — | — | — |
+| Reject: Cancel | — | registration kept | — | stays on Pat's page |
+| Suspend: Cancel / Confirm | stays active / suspended | — | — | stays on Uno's page / sees Uno suspended |
+| Event and person image upload | — | — | image shown | — |
+| Contacts search and connect (js) | request sent / empty state | — | — | — |
+| Comment edit in place (js) | the reader edits their own | — | — | — |
+
+### Happy Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| P1 | "Creates an event with an image and displays it on the show page": rack_test, signed in by the `before` | Charlie | Music, Hetfield | fill the form, attach test_image.jpg, Create Event | success toast; the show page's main panel has an `img` whose src is the event's blob | feature · spec/features/events/create_event_spec.rb |
+| P2 | "Attaches the image and shows it on the show page" (event), rack_test | Charlie | his event | attach, Update Event | show page; main panel `img`; `event.image.attached?` | feature · spec/features/events/edit_event_spec.rb |
+| P3 | "Creates a person with an image and displays it on the show page", rack_test | Charlie | — | fill, attach, Create Person | success toast; main panel `img` | feature · spec/features/people/create_person_spec.rb |
+| P4 | "Attaches the image and shows it on the show page" (person), rack_test | Charlie | his person | attach, Update Person | show page; main panel `img`; `person.image.attached?` | feature · spec/features/people/edit_person_spec.rb |
+| P5 | "Searches for a user by name and sends them a request" (js, `sign_in_and_settle`) | Uno | Ulrika | type "Ulrika", click Connect in the results | success toast; Ulrika in the outgoing pending list; a pending Contact uno→ulrika | feature · spec/features/contacts/contacts_management_spec.rb |
+| P6 | "Lets the author edit their own comment in place" (js), switched on with today's helpers | the reader | a published post with the reader's comment | Edit, replace the text, Update | the comment shows "Updated text"; the record's body changed | feature · spec/features/blog_posts/comment_blog_post_spec.rb |
+| D1 | Suspends the account and signs Uno out when Delete Account is confirmed in the dialog (js) | Uno | — | Delete Account, Confirm | Home; Uno suspended; no sessions | feature · spec/features/settings/delete_account_confirm_spec.rb |
+| D2 | Suspends Uno when Sam confirms Suspend in the dialog (js) | Sam | Uno active | Uno's page, Suspend, Confirm | Uno suspended, shown on the page | feature · spec/features/system_admin/user_confirm_spec.rb |
+
+### Negative Path
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| P7 | "Shows no results when searching for a name that doesn't match anyone" (js) | Uno | — | type "Nobody" | empty-state-search in the results frame | feature · contacts_management_spec.rb |
+| P8 | "Shows an alert when the new password is blank": switched on, and asserts the message and that the old password still works | — | a reset token | confirm only, Reset Password | back on the form, flash alert "Enter a new password."; `authenticate("password123")` still true (build: it failed, a second defect, see B1) | feature · spec/features/auth/reset_password_spec.rb |
+| B1 | Refuses a blank new password on Reset Password, with and without a confirmation (added in the build: BergstromDomain_Defect_Blank_Password.md) | Uno | a reset token, one session | PUT a blank password | back to the form, "Enter a new password."; digest and session kept | request · spec/requests/passwords_spec.rb |
+| B2 | Refuses a blank new password on Change Password, with and without a confirmation (added in the build) | Uno | signed in | PATCH /settings/password, current password right | 422, "Password can't be blank"; digest unchanged | request · spec/requests/settings_spec.rb |
+| D3 | Keeps Uno's account when Delete Account is cancelled in the dialog (replaces the xit in show_settings_spec) | Uno | — | Delete Account, Cancel | dialog closed; still on Settings; Uno active, session kept | feature · delete_account_confirm_spec.rb |
+| D4 | Keeps Pat's registration when Sam cancels Reject | Sam | Pat pending, email verified | Pat's page, Reject, Cancel | still on Pat's page; Pat exists, pending | feature · user_confirm_spec.rb |
+| D5 | Keeps Uno active when Sam cancels Suspend | Sam | Uno active | Uno's page, Suspend, Cancel | Uno active | feature · user_confirm_spec.rb |
+
+### Edge Cases
+| ID | Test | Persona | Setup | Steps | Expected | Level · file |
+|---|---|---|---|---|---|---|
+| C1 | Opens the front app with Enter after a drag that ended below the ring (#117) | Gary | home page, ring ready | drag left by a card's width and down off the ring, release; Enter on the front link | Cookbook's page (the drag turned the ring and wasn't left armed) | feature js · spec/features/pages/home_carousel_spec.rb |
+| D6 | No view has `turbo_confirm` together with `turbo: false` (proposal; a source scan like the other view guards) | — | — | scan app/views | none found | spec · spec/views/turbo_confirm_guard_spec.rb |
+| G1 | Every dashboard query that renames Event_Tracker also renames Recipes to Cookbook (#159); the JSON parses | — | — | read grafana/dashboards/test_results_dashboard.json | both `expr`s map Recipes → Cookbook | spec · spec/config/test_results_dashboard_spec.rb |
+
+### Assumptions
+- P6 has failed in CI for a reason never found (its comment lists five attempts). It's switched on and the file run three times; if it still fails, it stays pending, and I bring you the evidence rather than a sixth guess.
+- The image specs drop `js: true` (rack_test uploads files), which also removes `make_visible:`.
+- G1 only fixes the JSON in the repo: Nik re-imports the dashboard into Grafana Cloud.
+- Totals: 16 cases planned: 8 Happy, 5 Negative, 0 Alternative (no other route to these actions), 3 Edge; B1 and B2 (4 examples) added in the build for the blank-password defect P8 found. P1-P8 are eight of the pending specs switched back on; the ninth (show_settings_spec's cancelled deletion) becomes D3.

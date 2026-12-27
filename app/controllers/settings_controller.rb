@@ -33,7 +33,11 @@ class SettingsController < ApplicationController
 
   def update_password
     if Current.user.authenticate(params[:current_password])
-      if Current.user.update(
+      # has_secure_password ignores a blank password, so update would succeed without changing it.
+      if params[:password].blank?
+        @password_errors = ActiveModel::Errors.new(Current.user).tap { |e| e.add(:password, :blank) }
+        render :show, status: :unprocessable_entity
+      elsif Current.user.update(
            password: params[:password],
            password_confirmation: params[:password_confirmation]
          )

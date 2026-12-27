@@ -21,6 +21,31 @@ RSpec.describe "Passwords", type: :request do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    # A blank password is ignored by has_secure_password, so without its own check the reset said
+    # "Password has been reset." and ended every session while the password stayed the same (group 13).
+    # Spaces only count as blank too: a password of spaces is refused, not saved.
+    { "a confirmation" => [ "", "newpassword456" ], "no confirmation" => [ "", "" ],
+      "spaces only" => [ "   ", "   " ] }.each do |label, (password, confirmation)|
+      it "Refuses a blank new password with #{label}, keeping Uno's password and sessions" do
+        uno.sessions.create!
+        digest = uno.password_digest
+        token = uno.password_reset_token
+        put password_path(token), params: { password: password, password_confirmation: confirmation }
+        expect(response).to redirect_to(edit_password_path(token))
+        expect(flash[:alert]).to eq("Enter a new password.")
+        expect(uno.reload.password_digest).to eq(digest)
+        expect(uno.sessions.count).to eq(1)
+      end
+    end
+
+    it "Refuses a new password sent with an invalid reset token, changing nothing" do
+      digest = uno.password_digest
+      put password_path("invalidtoken"), params: { password: "newpassword456", password_confirmation: "newpassword456" }
+      expect(response).to redirect_to(new_password_path)
+      expect(flash[:alert]).to eq("Password reset link is invalid or has expired.")
+      expect(uno.reload.password_digest).to eq(digest)
+    end
+
     # The reset has no index, show or destroy action, so they aren't routed (a request for one already
     # gave a 404, which is why this checks the routes, not a response).
     { "GET /passwords" => [ "/passwords", :get ], "GET /passwords/:token" => [ "/passwords/abc", :get ],

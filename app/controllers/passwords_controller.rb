@@ -18,8 +18,11 @@ class PasswordsController < ApplicationController
   def edit
   end
 
+  # has_secure_password ignores a blank password, so update would succeed without changing it.
   def update
-    if @user.update(params.permit(:password, :password_confirmation))
+    if params[:password].blank?
+      redirect_to edit_password_path(params[:token]), alert: "Enter a new password."
+    elsif @user.update(params.permit(:password, :password_confirmation))
       @user.sessions.destroy_all
       redirect_to new_session_path, notice: "Password has been reset."
     else

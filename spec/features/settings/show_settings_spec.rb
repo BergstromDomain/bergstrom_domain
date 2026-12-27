@@ -220,10 +220,6 @@ RSpec.describe "Show Settings", type: :feature do
     end
   end
 
-  describe "Edge Cases" do
-    xit "Returns to the 'User Settings' page if the user cancels the deletion confirmation" do
-      # Requires JS driver — data-turbo-confirm dialog cannot be cancelled in Rack test driver.
-      # Revisit when JS driver session isolation issue is resolved (Post #19+).
-    end
-  end
+  # Cancelling (and confirming) Delete Account in the Confirm Dialog needs js:
+  # spec/features/settings/delete_account_confirm_spec.rb.
 end
