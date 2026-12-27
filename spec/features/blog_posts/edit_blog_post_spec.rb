@@ -42,15 +42,18 @@ RSpec.describe "Edit Blog Post", type: :feature do
       expect(post.title).to eq("New Title")
     end
 
-    it "Reverts a published post to Draft after any edit" do
+    # Snag #52 (Option A): an edit keeps a published post published, as in Cookbook; Unpublish is the way back.
+    it "Keeps a published post published after an edit" do
       category = create(:blog_category)
       post = create(:blog_post, :published, user: owner, blog_category: category, body: "Content.")
+      published_at = post.published_at
       sign_in_as(owner)
       visit edit_blog_post_path(post)
       fill_title("Edited Title")
       click_button "Update Blog Post"
 
-      expect(post.reload.published_at).to be_nil
+      expect(page).to have_css("[data-testid='flash-success']", text: "Edited Title has been successfully updated")
+      expect(post.reload.published_at).to be_within(1.second).of(published_at)
     end
 
     it "Pre-populates the form with the post's current values" do

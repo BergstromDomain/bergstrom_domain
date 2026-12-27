@@ -24,6 +24,7 @@ RSpec.describe BlogPostFilter do
           author:    "Ada Lovelace",
           created:   post.created_at,
           comments:  1,
+          reactions: post.like_score,
           smiles:    post.like_score,
           published: true
         )
@@ -106,12 +107,25 @@ RSpec.describe BlogPostFilter do
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
     describe ".sort" do
-      it "Sorts by Smiles using the computed like_score, not a stored column" do
+      it "Sorts by Reactions using the computed like_score, not a stored column" do
         low = create(:blog_post, user: owner, title: "Low")
         high = create(:blog_post, user: owner, title: "High")
         create(:like, likeable: high, user: owner, face: "grinning")
 
-        expect(described_class.sort([ low, high ], :smiles, "desc").first).to eq(high)
+        expect(described_class.sort([ low, high ], :reactions, "desc").first).to eq(high)
+      end
+
+      # Snag #46: SQL mode names the score "reactions"; "smiles" still works for queries written before.
+      it "Accepts reactions in SQL mode and still smiles" do
+        row = { category: "C", subject: nil, topic: nil, title: "X", author: "A B", created: Time.current,
+                comments: 0, reactions: 4.0, smiles: 4.0, published: true }
+        low_row = row.merge(reactions: 3.0, smiles: 3.0)
+        %w[reactions smiles].each do |field|
+          ast = Jql::Parser.parse("#{field} >= 4")
+          described_class::EVALUATOR.validate!(ast)
+          expect(described_class::EVALUATOR.matches?(ast, row)).to be true
+          expect(described_class::EVALUATOR.matches?(ast, low_row)).to be false
+        end
       end
     end
   end

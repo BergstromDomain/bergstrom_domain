@@ -46,6 +46,21 @@ RSpec.describe "Eager loading", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    # Snag #171: with images, Browse must load the attachment and blob only, not each blob's variant records
+    # and preview image (with_attached_blog_image did).
+    it "Loads a Browse Blog Posts preview panel with images without unused eager loads" do
+      category = create(:blog_category)
+      2.times do
+        post = create(:blog_post, :published, :unrestricted, blog_category: category)
+        post.blog_image.attach(fixture_file_upload("test_image.jpg", "image/jpeg"))
+      end
+
+      without_n_plus_one_queries { get blog_posts_path(category_id: category.slug) }
+
+      expect(response).to have_http_status(:ok)
+      expect(Nokogiri::HTML(response.body).css("[data-testid='browse-post-card'] img").size).to eq(2)
+    end
+
     it "Loads Filter Recipes without N+1 queries" do
       create_list(:recipe, 2, :published, cuisines: create_list(:cuisine, 2))
 

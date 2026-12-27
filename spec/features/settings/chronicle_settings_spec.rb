@@ -16,7 +16,7 @@ RSpec.describe "Chronicle Settings", type: :feature do
       visit chronicle_settings_path
       expect(page).to have_select("Start Page", options: [
         "Chronicle", "Browse Blog Posts", "Filter Blog Posts",
-        "My Published Posts", "My Unpublished Posts", "Blog Categories"
+        "My Published Posts", "My Draft Posts", "Blog Categories"
       ])
     end
 
@@ -41,6 +41,19 @@ RSpec.describe "Chronicle Settings", type: :feature do
 
       expect(page).to have_current_path(chronicle_settings_path)
       expect(uno.app_settings_for("blog_posts").start_page).to eq("blog_categories")
+    end
+
+    # Snag #50: the label changed; the stored value didn't, so saved start pages keep working.
+    it "Saves 'My Draft Posts' as the Start Page under its old stored value" do
+      sign_in_as(uno)
+      visit chronicle_settings_path
+
+      select "My Draft Posts", from: "Start Page"
+      click_button "Save Chronicle Settings"
+
+      expect(uno.app_settings_for("blog_posts").start_page).to eq("my_unpublished_posts")
+      visit chronicle_settings_path
+      expect(page).to have_select("Start Page", selected: "My Draft Posts")
     end
 
     it "Updates 'Default Classification' with a new value" do

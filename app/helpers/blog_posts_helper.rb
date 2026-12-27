@@ -7,7 +7,7 @@ module BlogPostsHelper
     "title"    => "Blog Title",
     "author"   => "Author",
     "created"  => "Created",
-    "smiles"   => "Smiles"
+    "reactions" => "Reactions"
   }.freeze
 
   # A sortable column header link for the Filter results table — preserves
@@ -22,7 +22,7 @@ module BlogPostsHelper
       data: { testid: "sort-#{column}" }
   end
 
-  # A plain-text teaser for Browse's cards and Filter's Summary column — strips
+  # A plain-text teaser for Browse's cards — strips
   # the rendered Markdown down to plain text (including any syntax-highlighting
   # spans) before truncating, so the preview never shows raw HTML/markup.
   def blog_post_teaser(post)

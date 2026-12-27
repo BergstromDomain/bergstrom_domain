@@ -304,6 +304,24 @@ RSpec.describe BlogPost, type: :model do
         expect(BlogPost.visible_to_users(other)).to include(draft_unrestricted)
       end
 
+      # Authors see their own posts whatever the classification, as Policy#owner? lets them open them (Snag #49).
+      it "includes a published Restricted or Contacts post the user co-wrote, and still not for a non-author" do
+        co_author = create(:user, :content_creator)
+        published_restricted.blog_post_authors.create!(user: co_author)
+        published_contacts.blog_post_authors.create!(user: co_author)
+
+        expect(BlogPost.visible_to_users(co_author)).to include(published_restricted, published_contacts)
+        expect(BlogPost.visible_to_users(other)).not_to include(published_restricted, published_contacts)
+      end
+
+      it "excludes a soft-deleted post the user co-wrote" do
+        co_author = create(:user, :content_creator)
+        published_restricted.blog_post_authors.create!(user: co_author)
+        published_restricted.update!(deleted_at: Time.current)
+
+        expect(BlogPost.visible_to_users(co_author)).not_to include(published_restricted)
+      end
+
       it "excludes a soft-deleted post even though it would otherwise be visible" do
         published_unrestricted.update!(deleted_at: Time.current)
         expect(BlogPost.visible_to_users(other)).not_to include(published_unrestricted)

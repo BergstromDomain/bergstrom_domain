@@ -22,9 +22,9 @@ Each card shows the post's image (or its Category's icon), title, where it's fil
 
 ## Filter Blog Posts
 
-Narrows the list with a table you can sort by clicking its column headers.
+Narrows the list with a table you can sort by clicking its column headers: Blog Title, Category, Subject, Topic, Author, Published, Reactions and Created.
 
-**Basic** offers dropdowns for Category, Subject, Topic, Author, Created (Today, This Week, This Month or This Year) and Published (All, Published Only or Drafts Only). Choices are combined with AND.
+**Basic** offers dropdowns for Category, Subject, Topic, Author, Created (Today, This Week, This Month or This Year) and Published (All, Published Only or Drafts Only). Choices are combined with AND. Author finds every post the person wrote or co-wrote.
 
 ![Filter Blog Posts: the Basic dropdowns, and the results table](images/filter_basic.png)
 
@@ -42,12 +42,12 @@ category = "Technology" AND (topic = "Ruby On Rails" OR comments > 5)
 | `title`, `author` | `title CONTAINS "rails"` |
 | `created` | `created >= "2026-01-01"` |
 | `comments` | `comments > 5` |
-| `smiles` (the reaction score) | `smiles >= 4` |
+| `reactions` (the reaction score; `smiles` also works) | `reactions >= 4` |
 | `published` | `published = "false"` |
 
 Combine conditions with `AND`, `OR` and brackets. `=`, `!=` and `CONTAINS` compare text without regard to case. `author` is the post's main author.
 
-**My Published Posts** and **My Draft Posts** in the left nav open Filter Blog Posts already narrowed to posts where you're the main author.
+**My Published Posts** and **My Draft Posts** in the left nav open Filter Blog Posts already narrowed to posts you wrote or co-wrote.
 
 ## Reading a post
 

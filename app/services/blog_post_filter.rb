@@ -8,6 +8,8 @@ class BlogPostFilter
     author:    :string,
     created:   :date,
     comments:  :integer,
+    reactions: :decimal,
+    # The old name for reactions (Snag #46), kept so SQL queries written before still work.
     smiles:    :decimal,
     published: :boolean
   }.freeze
@@ -23,6 +25,7 @@ class BlogPostFilter
       author:    "#{post.user.first_name} #{post.user.last_name}",
       created:   post.created_at,
       comments:  post.comments_count,
+      reactions: post.like_score,
       smiles:    post.like_score,
       published: post.published?
     }

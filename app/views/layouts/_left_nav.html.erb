@@ -275,6 +275,14 @@
         </h2>
 
         <div class="left-nav-section__body"<%= ' aria-hidden="true"'.html_safe if left_nav_section_collapsed?('actions') %>>
+        <%# Fits no group, so it sits loose under Actions, before New (Snag #47). %>
+        <% if current_user&.can_administer? %>
+          <%= link_to deleted_blog_posts_path, **left_nav_link_attrs(deleted_blog_posts_path) do %>
+            <%= lucide_icon("trash-2", size: 15) %>
+            <span>Deleted Posts</span>
+          <% end %>
+        <% end %>
+
         <% if blog_post_policy.can_create? || current_user&.can_administer? %>
           <h3 class="left-nav-h3" data-testid="left-nav-new-h3">
             New
@@ -292,10 +300,6 @@
           <%= link_to new_blog_category_path, **left_nav_link_attrs(new_blog_category_path) do %>
             <%= lucide_icon("box", size: 15) %>
             <span>Create A Blog Category</span>
-          <% end %>
-          <%= link_to deleted_blog_posts_path, **left_nav_link_attrs(deleted_blog_posts_path) do %>
-            <%= lucide_icon("trash-2", size: 15) %>
-            <span>Deleted Posts</span>
           <% end %>
         <% end %>
 
