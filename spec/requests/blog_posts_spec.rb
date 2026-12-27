@@ -80,8 +80,9 @@ RSpec.describe "Blog Posts", type: :request do
     end
     # A Restricted post is for its authors: another content creator, not one of them, can neither open it
     # nor find it by filtering on its co-author.
-    it "Refuses Curtis a Restricted post Charlie and Chris co-wrote, and doesn't list it when Curtis filters by Chris" do
+    it "Refuses Curtis a Restricted post Charlie and Chris co-wrote, listing only Chris's public post when Curtis filters by Chris" do
       record = co_written_restricted
+      create(:blog_post, :unrestricted, :published, user: chris, title: "Chris in Public")
       sign_in_as(curtis)
 
       get blog_post_path(record)
@@ -89,7 +90,7 @@ RSpec.describe "Blog Posts", type: :request do
       expect(flash[:alert]).to eq("You do not have permission to view that blog post.")
 
       get filter_blog_posts_path(author_id: chris.id, published: "published")
-      expect(titles_in(response.body)).to be_empty
+      expect(titles_in(response.body)).to eq([ "Chris in Public" ])
     end
   end
 
