@@ -91,7 +91,7 @@ group :test do
   gem "database_cleaner-active_record"
 end
 
-gem "ferrum", "~> 0.20.2"
+gem "ferrum", "~> 1.0.0"
 
 # Pagination for long lists (Snag's All Snags and My Snags first)
 gem "pagy"
