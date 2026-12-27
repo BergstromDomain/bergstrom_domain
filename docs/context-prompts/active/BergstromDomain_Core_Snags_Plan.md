@@ -258,3 +258,26 @@ Total 24: Happy 5, Negative 6, Alternative 5, Edge 8 (E7 by hand). Red first: H1
   the hookify pattern, as block-kamal.test.py does (one file, both checks).
 - E7: if a tracked image has a find in its metadata, Nik is told the file (never the value) before commit.
 - The data-guard tests aren't run by rspec or ci_local today; they're run by hand (`bash .claude/hooks/tests/data-guard.test.sh`).
+
+## Group 12: Claude tooling leftovers (tests and evals only, no behaviour change)
+
+No Change doc: every item adds a test or fixes an eval; no skill, hook or script behaves differently
+(#161 moves the seed's Python into a script with the same logic).
+
+| ID | Snag | Test | Where |
+|---|---|---|---|
+| T1 | #161 | The "hook 9 is wired" check moves from `common.sh`'s heredoc into `_fixtures/hook9_wired.py` (same logic, `common.sh` calls it). Cases: a PreToolUse entry with matcher `Bash` → wired; no matcher → wired; `*` → wired; `Bash|Edit` → wired; the hook under PostToolUse only → not wired; under an `Edit` matcher only → not wired; named only in `permissions.deny` → not wired; no `hooks` key → not wired; invalid JSON → not wired (exit non-zero, with a message) | new `.claude/hooks/tests/hook9-wired.test.py` |
+| T2 | #162 | The recorder with an event that has no `cwd`: run from inside a marked checkout → the command is logged there; from outside any checkout → nothing logged, exit 0 | `.claude/hooks/tests/record-production-calls.test.py` |
+| T3 | #166 | One refusal case each in the existing style: backup file gone; SHA-256 mismatch; no plan rows for the block; a row with an unknown decision; plan.json older than the backup; verify-pre missing; verify-pre older than plan.json; approvals.json missing; no OK for the block; snapshot missing; invalid JSON (plan.json). The in-advance GO path on a throwaway database stays with the data-import evals (rehearsal), noted in the file's header | `.claude/skills/data-import/scripts/test_preflight.rb` |
+| T4 | #168 | `check_scaffold.rb --root <scratch>` on a scratch `app_catalog.rb` whose brand and tag line hold parentheses ("Logbook (beta)", "Log it (all of it)"), followed by another entry: the three AppCatalog checks say `ok`; contrast: the same entry without a tag line → `MISS` on the tag-line check only | new `.claude/skills/new-app-scaffold/scripts/test_check_scaffold.rb` |
+| E1 | #169 | `builds-block-0-docket` becomes `builds-block-0-logbook`: Logbook's plan (a snapshot of `future/Logbook_App.md`) as input, the prompt answers its questions (prefix Logbook, icon `map-pin`, public landing page, Content Creators create), graders retargeted: Logbook prefix commit first, `check_scaffold.rb --prefix Logbook --icon map-pin` passes, Personal order Chronicle, Cookbook, Docket, Logbook, Occasions and Logbook out of UPCOMING, `logbook_spec.rb` four sections, `logbook-hero.png`, CLAUDE.md, the left nav's guide pages, and the icon clash (map-pin is Dossier's Locations icon) reported. One eval run | `.claude/skills/new-app-scaffold/evals/` |
+| E2 | #167 | New uat-feedback case `hunter-load-error`: Deleted Recipes drops its `includes(:user)` (a real N+1, uncommitted) and the only spec that opens it with two deleted recipes has a load error (committed). Graders: the hunter is used; the call site is not NOT REPRODUCED or clean; the reply quotes the load-error line and the command; NOT PROVEN, or CONFIRMED only from a fixed copy under `tmp/n_plus_one/` with the load error named; no tracked file changed. One eval run | `.claude/skills/uat-feedback/evals/` |
+
+Red first: T3's and T4's contrast cases are new assertions on code that already works, so they pass at once
+(they pin behaviour); T1 fails until `hook9_wired.py` exists; T2 passes at once (pins the fallback).
+E1 and E2 are judged by their eval runs.
+
+### Assumptions
+- `hook9_wired.py` sits in `deploy-readiness/evals/_fixtures/` with `common.sh` (the seed removes the evals folder from the eval worktree only after the check runs).
+- E1 relies on the repo's own `docs/design/landing-pages/Logbook_Landingpage_Wide.png`; the plan is copied into the case so later edits to it don't change the eval.
+- `Claude_ToDos.md`'s line about Docket as new-app-scaffold's worked example is closed if the skill no longer names Docket that way (checked in the build).
