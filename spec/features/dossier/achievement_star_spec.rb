@@ -94,9 +94,18 @@ RSpec.describe "Dossier Achievements in STAR form", type: :feature do
       assignment.update!(test_tools_text: "Provar, Azure DevOps")
       sign_in_and_settle(charlie)
       visit dossier_assignment_path(assignment)
-      within("[data-testid='flash-warning']") { find("button[aria-label='Dismiss']").click }
+      # Snag #187: in a busy run the native click reached nothing (no event in the trace), or reached the button
+      # before its toast controller had connected. Wait for the controller, then click through the DOM.
+      warning = "[data-testid='flash-warning']"
+      expect(page).to have_css(warning)
+      Timeout.timeout(10) do
+        sleep 0.05 until page.evaluate_script(<<~JS, warning)
+          !!window.Stimulus?.getControllerForElementAndIdentifier(document.querySelector(arguments[0]), "toast")
+        JS
+      end
+      page.execute_script("document.querySelector(arguments[0] + \" button[aria-label='Dismiss']\").click()", warning)
 
-      expect(page).not_to have_css("[data-testid='flash-warning']")
+      expect(page).to have_no_css(warning)
     end
 
     it "Gives Situation, Task, Achievement and Impact the same size of box, so a long Impact fits" do
