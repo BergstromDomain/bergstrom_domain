@@ -27,15 +27,15 @@ because they share the files.
 9. **Found while reading #87 (see Q6):** import matches people and events across all users: `find_or_initialize_person` searches `Person.all` (`import_service.rb:83`) and the event look-up is `Event.find_by("LOWER(title) = ?")` (`:57`). Importing a row can attach the importer's person to another user's event, or put another user's Restricted person in the importer's event.
 
 ## Wanted
-1. A person's page and the People list's icons show only the events the viewer can see (the same `visible_to_*` scopes as Browse Events).
-2. The People dropdown lists only the people the viewer can see. Proposal: on Edit, people already on the event stay in the list, so saving doesn't silently drop them.
+1. A person's page and the People list's icons show only the events the viewer can see (the same `visible_to_*` scopes as Browse Events). Built: the mirror case too: an event's page and Browse Events (all, by day, week and month) show only the people the viewer can see, and so does each event's People column on a person's page. The scopes live in a new `OccasionsVisibility` concern, which PeopleEventsFilterable now uses as well.
+2. The People dropdown lists only the people the viewer can see. Built: Edit Event has no People dropdown (it shows the event's people and sends them in a hidden field), so the rule went to the server instead: create and update drop any person id the viewer can't see unless that person is already on the event.
 3. New Person and Create An Event check `can_create?` and redirect with "Not authorised." as `create` does.
 4. 29 February with no year is valid (checked against a leap year, 2000); 30 February still isn't.
 5. Unmute uses `destroy!`; Proposal: when nothing was muted, the notice says "<name> wasn't muted."
 6. Download writes a yearless date as `-MM-DD`; Import accepts a row with all three event columns empty as a person-only row (Q4: creates the person, or finds them). A row with only some event columns filled is still refused.
 7. Event Date's Today / This Week / This Month / This Year match on the anniversary (day and month) across the **whole** period, so yearless events match and a birthday later this month shows. SQL mode's `date` field keeps comparing the full date. Proposal: 29 February matches only when the period contains it (a This Year filter in a non-leap year doesn't show it).
 8. The Classification filter and SQL `classification` are the event's Visibility; a new SQL field `person_classification` is the person's. A person-only row has no event classification, so it doesn't match a Classification filter. User Guide updated.
-9. Import matches only the importer's own people and events (Q6 Option A); anything else is created as the importer's, so a re-import of your own download still finds your records. User Guide's Import page says so.
+9. Import matches only the importer's own people and events (Q6 Option A), so a re-import of your own download still finds your records. Built: full names and titles are unique on the site, so a row naming another user's person or event is refused ("Full name has already been taken" / "Title has already been taken") rather than creating a duplicate. User Guide's Import page says so.
 
 ## Why
 Clearing Occasions' open items before the first deployment (Nik, 2026-12-27/28). #2 and #3 are new features and stay open for after it (Q3).
@@ -56,7 +56,7 @@ No persona gains an action. Uno and Ulrika lose the New Person and Create An Eve
 | O2 | Negative Path | Uno sees a Contacts event on the person page only when a confirmed contact of its owner | Uno | absent, then present after confirming | request · same |
 | O3 | Alternative Paths | Charlie and Adam see all of the person's events | Charlie, Adam | all listed | request · same |
 | O4 | Negative Path | Create Event's People dropdown leaves out Chris's Restricted person | Charlie | option absent; own and Unrestricted present | request · spec/requests/events_spec.rb |
-| O5 | Edge Cases | Editing an event that already has a person the editor can't see keeps that person on save | Adam made it; Charlie edits | still linked | request · same |
+| O5 | Edge Cases | Saving an event that already has a person the editor can't see keeps that person; adding another such person is dropped | Charlie | still linked / not added | request · same |
 | O6 | Negative Path | Uno on New Person and Create An Event is redirected with Not authorised. | Uno | redirect, alert | request · people_spec.rb / events_spec.rb |
 | O7 | Happy Path | 29 February with no year saves; 30 February with no year doesn't | — | valid / "Date is not valid" | model · spec/models/event_spec.rb |
 | O8 | Happy Path | Unmute removes the mute and says so; with no mute it says "wasn't muted" | Uno | notice; mute gone | request · people and events |

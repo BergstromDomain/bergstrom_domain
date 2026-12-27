@@ -23,7 +23,8 @@ RSpec.describe PersonEventFilter do
           event_type:     "Birthday",
           title:          "James's Birthday",
           date:           Date.new(2026, 3, 15),
-          classification: "unrestricted"
+          classification: "contacts",
+          person_classification: "unrestricted"
         )
       end
 
@@ -36,6 +37,8 @@ RSpec.describe PersonEventFilter do
         expect(attrs[:event_type]).to be_nil
         expect(attrs[:title]).to be_nil
         expect(attrs[:date]).to be_nil
+        expect(attrs[:classification]).to be_nil
+        expect(attrs[:person_classification]).to eq("contacts")
       end
     end
 
@@ -62,13 +65,13 @@ RSpec.describe PersonEventFilter do
         expect(described_class::EVALUATOR.matches?(ast, base.merge(event_type: "Anniversary"))).to be false
       end
 
-      it "Filters by the Date range boundaries" do
-        range = Date.new(2026, 1, 1)..Date.new(2026, 1, 31)
-        ast = described_class.basic_ast(date_range: range)
-        base = { first_name: "X", last_name: "Y", event_type: "Z", title: "X", classification: "restricted" }
+      # Event Date matches the anniversary, whatever the year (Snag #88); basic_ast leaves dates to .anniversary?.
+      it "Matches an event whose day and month fall in the period, in any year or none" do
+        january = described_class.anniversaries(Date.new(2026, 1, 1)..Date.new(2026, 1, 31))
 
-        expect(described_class::EVALUATOR.matches?(ast, base.merge(date: Date.new(2026, 1, 15)))).to be true
-        expect(described_class::EVALUATOR.matches?(ast, base.merge(date: Date.new(2026, 2, 1)))).to be false
+        expect(described_class.anniversary?(build(:event, day: 15, month: 1, year: 1963), january)).to be true
+        expect(described_class.anniversary?(build(:event, :no_year, day: 31, month: 1), january)).to be true
+        expect(described_class.anniversary?(build(:event, day: 1, month: 2, year: 2026), january)).to be false
       end
 
       it "Builds an AST that matches only on the given Classification" do
@@ -105,6 +108,24 @@ RSpec.describe PersonEventFilter do
 
   # 3) Alternative Paths ───────────────────────────────────────────────────────
   describe "Alternative Paths" do
+    # Snag #89: Classification is the event's; the person's is its own SQL field.
+    it "Matches person_classification on the person's Visibility in SQL mode" do
+      ast = Jql::Parser.parse('person_classification = "unrestricted"')
+      described_class::EVALUATOR.validate!(ast)
+      base = { first_name: "X", last_name: "Y", event_type: "Z", title: "X", classification: "restricted" }
+
+      expect(described_class::EVALUATOR.matches?(ast, base.merge(person_classification: "unrestricted"))).to be true
+      expect(described_class::EVALUATOR.matches?(ast, base.merge(person_classification: "restricted"))).to be false
+    end
+
+    it "Keeps SQL mode's date comparing the full date, year included" do
+      ast = Jql::Parser.parse('date >= "2026-01-01"')
+      base = { first_name: "X", last_name: "Y", event_type: "Z", title: "X", classification: "restricted" }
+
+      expect(described_class::EVALUATOR.matches?(ast, base.merge(date: Date.new(2026, 3, 15)))).to be true
+      expect(described_class::EVALUATOR.matches?(ast, base.merge(date: Date.new(1963, 3, 15)))).to be false
+    end
+
     describe ".attributes_for" do
       it "Returns nil for date when the event's date is incomplete (no year)" do
         person = create(:person, user: owner)
@@ -126,6 +147,25 @@ RSpec.describe PersonEventFilter do
 
         expect(described_class.sort([ undated, dated ], :date, "asc").last).to eq(undated)
         expect(described_class.sort([ undated, dated ], :date, "desc").last).to eq(undated)
+      end
+    end
+
+    describe ".anniversary?" do
+      it "Matches 31 December and 1 January in a week that crosses New Year" do
+        week = described_class.anniversaries(Date.new(2026, 12, 28)..Date.new(2027, 1, 3))
+
+        expect(described_class.anniversary?(build(:event, day: 31, month: 12, year: 1980), week)).to be true
+        expect(described_class.anniversary?(build(:event, :no_year, day: 1, month: 1), week)).to be true
+        expect(described_class.anniversary?(build(:event, day: 4, month: 1, year: 1980), week)).to be false
+      end
+
+      it "Doesn't match 29 February in a year without one" do
+        year_2027 = described_class.anniversaries(Date.new(2027, 1, 1)..Date.new(2027, 12, 31))
+        year_2028 = described_class.anniversaries(Date.new(2028, 1, 1)..Date.new(2028, 12, 31))
+        leap_day = build(:event, :no_year, day: 29, month: 2)
+
+        expect(described_class.anniversary?(leap_day, year_2027)).to be false
+        expect(described_class.anniversary?(leap_day, year_2028)).to be true
       end
     end
   end

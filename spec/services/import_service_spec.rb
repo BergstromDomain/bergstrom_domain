@@ -13,6 +13,27 @@ RSpec.describe ImportService do
 
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
+    # Snag #87: what Download writes, Import reads back: a yearless date and a person without events.
+    it "Imports its own Download back: a yearless event and a person with no events" do
+      birthday = create(:event_type, name: "Birthday")
+      kirk = create(:person, user: user, first_name: "Kirk", last_name: "Hammett")
+      lars = create(:person, user: user, first_name: "Lars", last_name: "Ulrich")
+      event = create(:event, :no_year, user: user, event_type: birthday, title: "Kirk's Birthday", day: 18, month: 11,
+                     people: [ kirk ])
+      rows = [ PersonEventFilter::Row.new(person: kirk, event: event), PersonEventFilter::Row.new(person: lars, event: nil) ]
+      download = ExportService.new(rows).generate_csv
+      [ event, kirk, lars ].each(&:destroy!) # so the import has to make them again
+
+      result = ImportService.new(user, csv_file(download)).import
+
+      expect(result).to have_attributes(imported_count: 2, failed_count: 0)
+      imported = Event.find_by!(title: "Kirk's Birthday")
+      expect(imported).to have_attributes(day: 18, month: 11, year: nil, user: user)
+      expect(imported.people.map(&:first_name)).to eq([ "Kirk" ])
+      imported_lars = Person.find_by!(user: user, first_name: "Lars", last_name: "Ulrich")
+      expect(imported_lars.events).to be_empty
+    end
+
     it "Returns the correct imported_count and failed_count" do
       create(:event_type, name: "Birthday")
       csv = csv_file(<<~CSV)
@@ -86,6 +107,55 @@ RSpec.describe ImportService do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    it "Still refuses a row with an event title but no event type" do
+      csv = csv_file(<<~CSV)
+        First name,Last name,Event type,Event title,Event date
+        James,Hetfield,,James's Birthday,1963-08-03
+      CSV
+
+      result = ImportService.new(user, csv).import
+
+      expect(result.failed_count).to eq(1)
+      expect(result.errors.first[:message]).to eq("Unknown event type ''")
+      expect(Person.where(first_name: "James")).to be_empty
+    end
+
+    # Q6 Option A: an import writes only to the importer's own records.
+    it "Doesn't add the importer's person to another user's event with the same title" do
+      birthday = create(:event_type, name: "Birthday")
+      chris = create(:user, :content_creator)
+      chris_event = create(:event, :restricted, user: chris, event_type: birthday, title: "James's Birthday",
+                           day: 3, month: 8, year: 1963)
+      chris_people = chris_event.people.to_a
+      csv = csv_file(<<~CSV)
+        First name,Last name,Event type,Event title,Event date
+        James,Hetfield,Birthday,James's Birthday,1963-08-03
+      CSV
+
+      result = ImportService.new(user, csv).import
+
+      expect(result.failed_count).to eq(1)
+      expect(result.errors.first[:message]).to eq("Title has already been taken")
+      expect(chris_event.reload.people).to match_array(chris_people)
+    end
+
+    # Full names are unique across the site, so the row is refused rather than reusing Chris's person.
+    it "Refuses a row naming another user's person, leaving that person and the event list alone" do
+      create(:event_type, name: "Birthday")
+      chris = create(:user, :content_creator)
+      chris_james = create(:person, :restricted, user: chris, first_name: "James", last_name: "Hetfield")
+      csv = csv_file(<<~CSV)
+        First name,Last name,Event type,Event title,Event date
+        James,Hetfield,Birthday,James's Birthday,1963-08-03
+      CSV
+
+      result = ImportService.new(user, csv).import
+
+      expect(result.errors).to eq([ { row: 2, message: "Full name has already been taken" } ])
+      expect(Event.find_by(title: "James's Birthday")).to be_nil
+      expect(chris_james.reload.events).to be_empty
+    end
+
     it "Produces a failed row with a meaningful message for an unknown event type" do
       csv = csv_file(<<~CSV)
         First name,Last name,Event type,Event title,Event date

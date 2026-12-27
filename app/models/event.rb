@@ -75,7 +75,8 @@ class Event < ApplicationRecord
 
   def date_must_be_valid
     return unless day.present? && month.present?
-    year_to_check = year.present? ? year : 2001
+    # A yearless date is checked against a leap year, so 29 February is allowed (Snag #86).
+    year_to_check = year.present? ? year : 2000
     Date.new(year_to_check, month, day)
   rescue ArgumentError
     errors.add(:base, "Date is not valid")

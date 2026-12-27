@@ -31,7 +31,8 @@ class ExportService
   private
 
   def format_date(event)
-    return nil unless event.year
+    # A yearless date as -MM-DD, the form ImportService reads, so Download → Import keeps it (Snag #87).
+    return "-#{event.month.to_s.rjust(2, '0')}-#{event.day.to_s.rjust(2, '0')}" unless event.year
 
     "#{event.year}-#{event.month.to_s.rjust(2, '0')}-#{event.day.to_s.rjust(2, '0')}"
   end

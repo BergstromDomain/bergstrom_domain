@@ -332,8 +332,14 @@ RSpec.describe Event, type: :model do
           expect(event.errors[:base]).to include("Date is not valid")
         end
 
-        it "is not valid when February 29 is given without a year" do
+        # A yearless date is a birthday or anniversary, and 29 February is one (Snag #86).
+        it "is valid when February 29 is given without a year" do
           event = build(:event, day: 29, month: 2, year: nil)
+          expect(event).to be_valid
+        end
+
+        it "is not valid when February 30 is given without a year" do
+          event = build(:event, day: 30, month: 2, year: nil)
           expect(event).not_to be_valid
           expect(event.errors[:base]).to include("Date is not valid")
         end

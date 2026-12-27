@@ -49,8 +49,9 @@
   </div>
 </div>
 
-<%# Events panel — only when person has events %>
-<% if @person.events.any? %>
+<%# Events panel — only when person has events the viewer may see (Snag #84) %>
+<% person_events = @person.events.where(id: visible_event_ids.to_a) %>
+<% if person_events.any? %>
   <div class="show-panel" data-testid="show-panel-events">
     <div class="show-panel__section">
       <h2 class="show-panel__heading">Events</h2>
@@ -66,7 +67,7 @@
             </tr>
           </thead>
           <tbody>
-            <% @person.events.includes(:event_type, image_attachment: :blob,
+            <% person_events.includes(:event_type, image_attachment: :blob,
                                         people: { image_attachment: :blob })
                               .order(:month, :day, :title).each do |event| %>
               <tr data-testid="event-row">
@@ -100,7 +101,7 @@
                 </td>
                 <td data-testid="event-people">
                   <div class="person-icon-group">
-                    <% event.people.sort_by { |p| [ p.last_name.to_s.downcase, p.first_name.to_s.downcase ] }.each do |p| %>
+                    <% visible_people_of(event).sort_by { |p| [ p.last_name.to_s.downcase, p.first_name.to_s.downcase ] }.each do |p| %>
                       <%= link_to person_path(p),
                             class: "person-icon-link",
                             title: p.full_name,

@@ -51,11 +51,12 @@
 
   <div class="show-panel__section">
     <h3 class="show-meta-cell__label">
-      <%= @event.people.size == 1 ? "Person" : "People" %>
+      <% event_people = visible_people_of(@event) %>
+      <%= event_people.size == 1 ? "Person" : "People" %>
     </h3>
     <p class="show-meta-cell__value" data-testid="event-people">
       <%= safe_join(
-            @event.people.sort_by { |p| [ p.last_name.to_s.downcase, p.first_name.to_s.downcase ] }.map { |p|
+            event_people.sort_by { |p| [ p.last_name.to_s.downcase, p.first_name.to_s.downcase ] }.map { |p|
               link_to(p.full_name, person_path(p))
             },
             ", "

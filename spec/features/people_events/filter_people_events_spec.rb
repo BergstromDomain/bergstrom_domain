@@ -57,12 +57,16 @@ RSpec.describe "Filter People and Events", type: :feature do
       end
     end
 
-    it "Shows each row's Classification in the results table" do
-      create(:person, :unrestricted, user: owner, first_name: "Public", last_name: "Person")
+    # The event's Visibility (Snag #89); a person without events has none.
+    it "Shows each row's event Classification in the results table" do
+      person = create(:person, :unrestricted, user: owner, first_name: "Public", last_name: "Person")
+      create(:event, :unrestricted, user: owner, title: "Open Day", people: [ person ])
+      create(:person, :unrestricted, user: owner, first_name: "Eventless", last_name: "Person")
 
       visit filter_people_events_path
 
-      expect(page).to have_selector("[data-testid='filter-row-classification']", text: "Unrestricted")
+      expect(page).to have_selector("[data-testid='filter-row']", text: /Open Day.*Unrestricted/)
+      expect(page).to have_selector("[data-testid='filter-row']", text: /Eventless.*—\z/)
     end
   end
 
@@ -105,15 +109,16 @@ RSpec.describe "Filter People and Events", type: :feature do
       expect(page).to have_selector("[data-testid='filter-row']", text: "Secret")
     end
 
-    it "Narrows down to just Contacts-classification people via the Classification filter" do
-      create(:person, :restricted, user: owner, first_name: "Mine")
-      create(:person, :contacts, user: owner, first_name: "Shared")
+    it "Narrows down to just Contacts-classification events via the Classification filter" do
+      person = create(:person, :unrestricted, user: owner, first_name: "Paula")
+      create(:event, :restricted, user: owner, title: "Mine", people: [ person ])
+      create(:event, :contacts, user: owner, title: "Shared", people: [ person ])
 
       sign_in_as(owner)
       visit filter_people_events_path(classification: "contacts")
 
-      expect(page).to have_selector("[data-testid='filter-row']", text: "Shared")
-      expect(page).to have_no_selector("[data-testid='filter-row']", text: "Mine")
+      expect(page).to have_selector("[data-testid='filter-row-title']", text: "Shared")
+      expect(page).to have_no_selector("[data-testid='filter-row-title']", text: "Mine")
     end
 
     it "Sorts by Last Name when a sortable column is clicked" do
@@ -127,9 +132,10 @@ RSpec.describe "Filter People and Events", type: :feature do
     end
 
     it "Sorts by Classification when the Classification column header is clicked" do
-      create(:person, :restricted, user: owner, first_name: "Mine")
-      create(:person, :unrestricted, user: owner, first_name: "Public")
-      create(:person, :contacts, user: owner, first_name: "Shared")
+      person = create(:person, :unrestricted, user: owner, first_name: "Paula")
+      create(:event, :restricted, user: owner, title: "Mine", people: [ person ])
+      create(:event, :unrestricted, user: owner, title: "Public", people: [ person ])
+      create(:event, :contacts, user: owner, title: "Shared", people: [ person ])
 
       sign_in_as(owner)
       visit filter_people_events_path

@@ -4,8 +4,8 @@ require "rails_helper"
 RSpec.describe "Show Event", type: :feature do
   let!(:user)     { create(:user, :content_creator) }
   let!(:music)    { create(:event_type, name: "Music", description: "Musical events", icon: "music") }
-  let!(:hetfield) { create(:person, first_name: "James", middle_name: nil, last_name: "Hetfield") }
-  let!(:ulrich)   { create(:person, first_name: "Lars",  middle_name: nil, last_name: "Ulrich") }
+  let!(:hetfield) { create(:person, :unrestricted, first_name: "James", middle_name: nil, last_name: "Hetfield") }
+  let!(:ulrich)   { create(:person, :unrestricted, first_name: "Lars",  middle_name: nil, last_name: "Ulrich") }
 
   let!(:event) do
     e = create(:event,
