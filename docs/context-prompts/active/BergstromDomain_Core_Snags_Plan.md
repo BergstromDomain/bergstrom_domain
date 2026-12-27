@@ -313,7 +313,9 @@ Snag #153 (the 9 `xit` specs), #117 (the carousel's drag-then-Enter case), #159 
 | ID | Test | Persona | Setup | Steps | Expected | Level · file |
 |---|---|---|---|---|---|---|
 | P7 | "Shows no results when searching for a name that doesn't match anyone" (js) | Uno | — | type "Nobody" | empty-state-search in the results frame | feature · contacts_management_spec.rb |
-| P8 | "Shows an alert when the new password is blank": switched on, and asserts the message and that the old password still works | — | a reset token | confirm only, Reset Password | flash alert "Passwords did not match."; `authenticate("password123")` still true | feature · spec/features/auth/reset_password_spec.rb |
+| P8 | "Shows an alert when the new password is blank": switched on, and asserts the message and that the old password still works | — | a reset token | confirm only, Reset Password | back on the form, flash alert "Enter a new password."; `authenticate("password123")` still true (build: it failed, a second defect, see B1) | feature · spec/features/auth/reset_password_spec.rb |
+| B1 | Refuses a blank new password on Reset Password, with and without a confirmation (added in the build: BergstromDomain_Defect_Blank_Password.md) | Uno | a reset token, one session | PUT a blank password | back to the form, "Enter a new password."; digest and session kept | request · spec/requests/passwords_spec.rb |
+| B2 | Refuses a blank new password on Change Password, with and without a confirmation (added in the build) | Uno | signed in | PATCH /settings/password, current password right | 422, "Password can't be blank"; digest unchanged | request · spec/requests/settings_spec.rb |
 | D3 | Keeps Uno's account when Delete Account is cancelled in the dialog (replaces the xit in show_settings_spec) | Uno | — | Delete Account, Cancel | dialog closed; still on Settings; Uno active, session kept | feature · delete_account_confirm_spec.rb |
 | D4 | Keeps Pat's registration when Sam cancels Reject | Sam | Pat pending, email verified | Pat's page, Reject, Cancel | still on Pat's page; Pat exists, pending | feature · user_confirm_spec.rb |
 | D5 | Keeps Uno active when Sam cancels Suspend | Sam | Uno active | Uno's page, Suspend, Cancel | Uno active | feature · user_confirm_spec.rb |
@@ -329,4 +331,4 @@ Snag #153 (the 9 `xit` specs), #117 (the carousel's drag-then-Enter case), #159 
 - P6 has failed in CI for a reason never found (its comment lists five attempts). It's switched on and the file run three times; if it still fails, it stays pending, and I bring you the evidence rather than a sixth guess.
 - The image specs drop `js: true` (rack_test uploads files), which also removes `make_visible:`.
 - G1 only fixes the JSON in the repo: Nik re-imports the dashboard into Grafana Cloud.
-- Totals: 16 cases: 8 Happy, 5 Negative, 0 Alternative (no other route to these actions), 3 Edge. P1-P8 are eight of the pending specs switched back on; the ninth (show_settings_spec's cancelled deletion) becomes D3.
+- Totals: 16 cases planned: 8 Happy, 5 Negative, 0 Alternative (no other route to these actions), 3 Edge; B1 and B2 (4 examples) added in the build for the blank-password defect P8 found. P1-P8 are eight of the pending specs switched back on; the ninth (show_settings_spec's cancelled deletion) becomes D3.
