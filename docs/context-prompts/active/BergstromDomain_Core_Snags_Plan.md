@@ -96,7 +96,7 @@ credentials, Nik's D3) and #79 (waits for a second Professional app).
 | 9 | Done 2026-12-27 (PR #222): specs only, 20 new examples; test design under TEST DESIGN / Group 9 in this doc; follow-up Snag #176 |
 | 10 | Done 2026-12-27 (PR #223): UniqueRaceSafe turns a racing duplicate into "has already been taken"; comment images preloaded; migration guard specced; plan in archive/BergstromDomain_Change_Shared_Code_Group_10.md; follow-ups Snags #177, #178 |
 | 11 | Done 2026-12-27 (PR #224): data guard keeps checking without PCRE, reads image metadata, NUL-safe paths, more phone forms; protect-files resolves paths; plan in archive/Claude_Change_Data_Guard_Group_11.md; follow-ups Snags #179-#182 |
-| 12 | — |
+| 12 | Done 2026-12-27 (PR #225): committed tests for hook9_wired.py, the recorder without cwd, the older preflight refusals and check_scaffold; Block 0 eval builds Logbook; hunter-load-error eval; test design under TEST DESIGN / Group 12 in this doc |
 | 13 | — |
 
 # TEST DESIGN
