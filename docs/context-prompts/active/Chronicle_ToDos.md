@@ -39,7 +39,7 @@ Expected refusals (from the guards in `blog_posts_controller.rb:9-15,136-154` an
 | R4 | Negative Path | Chris on each action a non-author is refused (not create, convert_format, export index, csv, pdfs) | Chris | Not authorised. / permission alert; nothing changed |
 | R5 | Negative Path | Curtis, not a co-author, can't open a Restricted post Charlie and Chris co-wrote, and Filter by Chris doesn't list it for Curtis | Curtis | permission alert; not listed |
 | R6 | Alternative Paths | Adam filtering by Chris sees the Restricted post Chris co-wrote with Charlie | Adam | listed |
-| R7 | Alternative Paths | Chris can still create, convert a format and download the CSV (the contrast to R4) | Chris | redirect to the new post / 200 / CSV without Charlie's Restricted post |
+| R7 | Alternative Paths | Chris can still create, convert a format and download the CSV (the contrast to R4) | Chris | redirect to Chronicle / 200 / CSV without Charlie's Restricted post |
 
 R5 and R6 close the round 2 gaps from PR #229 (no Alternative Paths section in
 `spec/requests/blog_posts_spec.rb`; no non-co-author case); they go in that file, the rest in the new one.
