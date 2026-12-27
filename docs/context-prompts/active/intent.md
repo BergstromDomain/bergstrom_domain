@@ -1,24 +1,26 @@
-# Intent: Core Snags group 12 (Claude tooling leftovers)
+# Intent: Core Snags group 13 (odds and ends)
 
 * **Updated:** 2026-12-27
-* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Core_Snags_Plan.md` (round 2, TEST DESIGN / Group 12)
-* **Branch:** `feature/main-core-snags-claude-tooling`
+* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Core_Snags_Plan.md` (round 2, TEST DESIGN / Group 13); defect in `BergstromDomain_Defect_Confirm_Skipped.md`
+* **Branch:** `feature/main-core-snags-odds-and-ends`
 
 ## Goal
-The tooling checks that were only tried by hand get committed tests, and the two stale evals test what they claim (Snags #161, #162, #166, #167, #168, #169).
+No pending specs left, the carousel's drag-then-Enter case specced, and the test dashboard labels Cookbook's specs "Cookbook" (Snags #153, #117, #159); Delete Account, Reject and Suspend ask before acting.
 
 ## Why now
-* Next group in Nik's round 2 order. An eval that passes without the skill doing anything proves nothing.
+* Last group of round 2. Switching the pending specs on found that three buttons skip their confirmation, one of them a permanent delete.
 
 ## In scope
-* hook9_wired.py + its test; recorder without cwd; the older preflight refusals; check_scaffold's AppCatalog entry.
-* Block 0 eval retargeted to Logbook; a hunter eval for the load-error NOT PROVEN rule; one run of each.
+* The 9 `xit` specs: switched on, rewritten where the old js sign-in problem parked them.
+* `turbo: false` removed from the three confirm buttons, with js specs for Cancel and Confirm.
+* The carousel spec; the dashboard JSON's Recipes → Cookbook label, with a spec.
 
 ## Out of scope
-* Any change in what a skill, hook or script does.
+* Re-importing the dashboard into Grafana Cloud (Nik's part).
+* Any other change to the settings or User Management pages.
 
 ## Done when
-* The new tests pass; both evals pass their graders; local CI green; the six Snags closed after the merge.
+* `bundle exec rspec` reports 0 pending (bar the BULLET_REPORT-mode skips); the new specs pass; local CI green; Snags #153, #117, #159 closed after the merge.
 
 ## Constraints
-* **Permissions / data / privacy:** none (tooling only, made-up data).
+* **Permissions / data / privacy:** no persona's access changes; made-up test data only.
