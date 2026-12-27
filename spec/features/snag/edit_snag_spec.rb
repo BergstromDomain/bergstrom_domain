@@ -7,17 +7,6 @@ RSpec.describe "Edit A Snag", type: :feature do
   let(:adam) { create(:user, :admin) }
   let(:snag) { create(:snag, user: uno, app: "recipes", kind: :bug) }
 
-  # Trix is driven through its own API (see spec/features/snag/report_snag_spec.rb).
-  def set_trix(selector, text)
-    field = find(selector, visible: true, wait: 10)
-    page.execute_script(<<~JS, field["id"], text)
-      const editor = document.getElementById(arguments[0]).editor
-      editor.setSelectedRange([0, editor.getDocument().toString().length])
-      editor.insertString(arguments[1])
-    JS
-    expect(page).to have_field(field["input"], type: :hidden, with: /#{Regexp.escape(text)}/, wait: 10)
-  end
-
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
     it "Edits their own New snag and lands on its page with a toast", js: true do
@@ -26,7 +15,15 @@ RSpec.describe "Edit A Snag", type: :feature do
       js_click("snag-edit")
       expect(page).to have_selector("h1.page-title", text: "Edit Snag ##{snag.id}", wait: 10)
 
-      fill_in "Summary", with: "Saving a recipe loses the photo"
+      # Snag #185: in a busy run fill_in's clear and keystrokes didn't all reach the field (it ended as
+      # "The Save button does nothingng a recipe loses the ph"; the page rendered once, nothing replaced it).
+      # Replacing a non-empty field is set through the DOM, as set_trix does for Trix, then checked.
+      field = find_field("Summary")
+      page.execute_script(<<~JS, field, "Saving a recipe loses the photo")
+        arguments[0].value = arguments[1]
+        arguments[0].dispatchEvent(new Event("input", { bubbles: true }))
+      JS
+      expect(page).to have_field("Summary", with: "Saving a recipe loses the photo")
       set_trix("[data-testid='snag-description-field']", "The photo disappears after I press Save.")
       select "Dossier", from: "App"
       select "Other", from: "Type"

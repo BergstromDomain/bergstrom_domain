@@ -14,7 +14,7 @@ Close Snag's open spec findings: missing or misfiled examples, the shared Trix h
 * New and moved examples; `set_trix` into spec/support; no app code unless a new spec finds a bug (then reported first).
 
 ## Out of scope
-* #91 (waits for Snag's first guide page); #185 (the edit_snag flake) unless it falls out of the Trix helper work.
+* #91 (waits for Snag's first guide page). #185 (the edit_snag flake) was fixed in the build.
 
 ## Done when
 * The new examples pass; local CI green; the snags closed after the merge.

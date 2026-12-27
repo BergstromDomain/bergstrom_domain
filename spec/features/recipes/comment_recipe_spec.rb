@@ -10,17 +10,6 @@ RSpec.describe "Comment Recipe", type: :feature do
     create(:recipe, :published, :unrestricted, user: charlie, **attrs)
   end
 
-  # See comment_blog_post_spec.rb for why Trix is driven through its own API.
-  def set_trix(selector, text)
-    field = find(selector, visible: true, wait: 10)
-    page.execute_script(<<~JS, field["id"], text)
-      const editor = document.getElementById(arguments[0]).editor
-      editor.setSelectedRange([0, editor.getDocument().toString().length])
-      editor.insertString(arguments[1])
-    JS
-    expect(page).to have_field(field["input"], type: :hidden, with: /#{Regexp.escape(text)}/, wait: 10)
-  end
-
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
     it "Posts a top-level comment and updates both counts", js: true do

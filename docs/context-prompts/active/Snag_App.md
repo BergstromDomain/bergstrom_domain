@@ -1040,7 +1040,7 @@ Review findings left from Blocks 0-5 and PR #227. Specs only: no behaviour chang
 |---|---|---|---|---|---|---|
 | S1 | #90 | Negative Path | Ends Pat's and Sue's open sessions on the Snag landing page and shows them the guest view | Pat, Sue (session made while not active) | Sign In To Report A Snag; no Report A Snag, no Actions heading; no sessions left | request · spec/requests/snag_landing_spec.rb (new) |
 | S2 | #92 | Edge Cases | Replaces "Is public: a guest sees it" (a repeat of Happy Path) with: Report A Snag's address sends a signed-out visitor to sign in, and signing in lands on the report form | Uno, signed out | sign-in page; after signing in, New Snag form | feature · spec/features/pages/snag_spec.rb |
-| S3 | #94 | Edge Cases | The double-submit example also checks the button is disabled while the report is in flight | Uno | `snag-submit` disabled after the first click, before the toast | feature js · spec/features/snag/report_snag_spec.rb |
+| S3 | #94 | Edge Cases | The double-submit example also checks the button is disabled while the report is in flight | Uno | `snag-submit` disabled and "Reporting…" at turbo:submit-start, where the second click is sent (build: Turbo disables it then, not on the click) | feature js · spec/features/snag/report_snag_spec.rb |
 | S4 | #97 | — | `set_trix` moves to spec/support/trix_helper.rb; the five copies go | — | the five files pass unchanged | spec/support |
 | S5 | #99 | Negative Path | Adam's Report A Snag form has no Status, Priority or Fixed In | Adam | no such fields in GET /snag/snags/new | request · spec/requests/snags_spec.rb |
 | S6 | #100 | — | "Refuses a Fixed In over 100 characters" moves from Edge Cases to Negative Path | — | same example | model · spec/models/snag_spec.rb |
@@ -1052,5 +1052,6 @@ Review findings left from Blocks 0-5 and PR #227. Specs only: no behaviour chang
 | S12 | #186 | Negative Path | Refuses Uno editing Adam's comment on Uno's own snag | Uno | 404; comment unchanged | request · same |
 | S13 | #186 | Negative Path | Refuses an app user editing someone else's Blog Post comment | Uno | "Not authorised."; comment unchanged | request · same |
 | S14 | #186 | Negative Path | Refuses Sam deleting a comment on a snag | Sam | "kept as its history"; comment kept | request · same |
+| S15 | #185 | — | (added in the build) The edit example sets the Summary through the DOM and checks it: in a busy run fill_in's keystrokes didn't all reach the field | Uno | the combination that failed every time passes | feature js · spec/features/snag/edit_snag_spec.rb |
 
 Not specced (#186's last point): a comment's author can still edit or delete their comment on a Blog Post or Recipe they can no longer read. Behaviour unchanged since before the Snag app; decide separately whether it should change.

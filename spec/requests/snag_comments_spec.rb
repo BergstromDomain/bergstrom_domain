@@ -112,6 +112,69 @@ RSpec.describe "Snag comments", type: :request do
       expect(flash[:alert]).to be_nil
     end
 
+    # Snag #102: the refused cases that had no spec on Chronicle and Cookbook comments.
+    it "Refuses Uno a comment on a Blog Post Uno can't read" do
+      blog_post = create(:blog_post, :restricted, :published, user: charlie)
+      sign_in_as(uno)
+
+      expect { post blog_post_comments_path(blog_post), params: comment_params("Can I see this?") }.not_to change(Comment, :count)
+      expect(response).to redirect_to(chronicle_path)
+      expect(flash[:alert]).to eq("Not authorised.")
+    end
+
+    it "Refuses Chris a comment on a Recipe Chris can't read" do
+      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
+      recipe = create(:recipe, :restricted, :published, user: charlie)
+      sign_in_as(chris)
+
+      expect { post recipe_comments_path(recipe), params: comment_params("Looks tasty") }.not_to change(Comment, :count)
+      expect(response).to redirect_to(cookbook_path)
+      expect(flash[:alert]).to eq("Not authorised.")
+    end
+
+    it "Refuses Uno deleting someone else's Blog Post comment" do
+      comment = create(:comment, user: charlie)
+      sign_in_as(uno)
+
+      expect { delete comment_path(comment) }.not_to change(Comment, :count)
+      expect(response).to redirect_to(blog_post_path(comment.commentable))
+      expect(flash[:alert]).to eq("Not authorised.")
+    end
+
+    # Snag #186: more refused cases.
+    it "Refuses Uno editing someone else's Blog Post comment" do
+      comment = create(:comment, user: charlie, body: "Charlie's words")
+      sign_in_as(uno)
+
+      patch comment_path(comment), params: comment_params("Uno's words")
+
+      expect(response).to redirect_to(blog_post_path(comment.commentable))
+      expect(flash[:alert]).to eq("Not authorised.")
+      expect(comment.reload.body.to_plain_text).to eq("Charlie's words")
+    end
+
+    it "Doesn't find a comment on Uno's snag when Chris, not the reporter, edits or deletes it" do
+      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
+      comment = create(:comment, commentable: snag, user: uno, body: "Original words")
+      sign_in_as(chris)
+
+      patch comment_path(comment), params: comment_params("Changed by Chris")
+      expect(response).to have_http_status(:not_found)
+      expect { delete comment_path(comment) }.not_to change(Comment, :count)
+      expect(response).to have_http_status(:not_found)
+      expect(comment.reload.body.to_plain_text).to eq("Original words")
+    end
+
+    it "Doesn't find Adam's comment when Uno edits it on Uno's own snag" do
+      comment = create(:comment, commentable: snag, user: adam, body: "Which phone?")
+      sign_in_as(uno)
+
+      patch comment_path(comment), params: comment_params("Changed by Uno")
+
+      expect(response).to have_http_status(:not_found)
+      expect(comment.reload.body.to_plain_text).to eq("Which phone?")
+    end
+
     it "Sends Gary to sign in when he edits or deletes a comment" do
       comment = create(:comment, commentable: snag, user: uno, body: "Original words")
 
@@ -135,6 +198,15 @@ RSpec.describe "Snag comments", type: :request do
 
       it "Refuses an admin" do
         sign_in_as(adam)
+
+        expect { delete comment_path(comment) }.not_to change(Comment, :count)
+        expect(response).to redirect_to(snag_snag_path(snag))
+        expect(flash[:alert]).to eq("Comments on a snag are kept as its history and can't be deleted.")
+      end
+
+      # Snag #186: a System Admin is refused too (the matrix says no one deletes).
+      it "Refuses Sam" do
+        sign_in_as(sam)
 
         expect { delete comment_path(comment) }.not_to change(Comment, :count)
         expect(response).to redirect_to(snag_snag_path(snag))

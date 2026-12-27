@@ -41,6 +41,27 @@ RSpec.describe "Report A Snag From Anywhere", type: :feature do
     end
   end
 
+  # 3) Alternative Paths ──────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    # Snag #108: the chosen App is only a suggestion; the reporter can change it and the snag keeps the page.
+    it "Reports from a recipe's footer link with the App changed to Snag", js: true do
+      recipe = create(:recipe, user: charlie)
+      sign_in_and_settle(charlie)
+      visit recipe_path(recipe)
+      js_click("footer-report-snag")
+      expect(page).to have_select("App", selected: "Cookbook", wait: 10)
+
+      fill_in "Summary", with: "The footer link opens the wrong app"
+      set_trix("[data-testid='snag-description-field']", "I meant to report Snag itself.")
+      select "Snag", from: "App"
+      js_click("snag-submit")
+
+      expect(page).to have_selector("[data-testid='flash-success']", text: "has been successfully reported", wait: 10)
+      snag = Snag.find_by!(summary: "The footer link opens the wrong app")
+      expect(snag).to have_attributes(app: "snag", page_url: recipe_path(recipe), user: charlie)
+    end
+  end
+
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
     it "Shows a dash for Page when the snag has none" do

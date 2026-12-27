@@ -104,6 +104,14 @@ RSpec.describe Snag, type: :model do
       snag.save!
       expect { snag.update_column(:priority, nil) }.to raise_error(ActiveRecord::NotNullViolation)
     end
+
+    it "Refuses a Fixed In over 100 characters" do
+      snag.fixed_in = "a" * 101
+      expect(snag).not_to be_valid
+      expect(snag.errors[:fixed_in]).to be_present
+      snag.fixed_in = "a" * 100
+      expect(snag).to be_valid
+    end
   end
 
   # 3) Alternative Paths ──────────────────────────────────────────────────────
@@ -235,14 +243,6 @@ RSpec.describe Snag, type: :model do
       newer = create(:snag, created_at: moment)
       earliest = create(:snag, created_at: moment - 1.day)
       expect(Snag.newest_first).to eq([ newer, older, earliest ])
-    end
-
-    it "Refuses a Fixed In over 100 characters" do
-      snag.fixed_in = "a" * 101
-      expect(snag).not_to be_valid
-      expect(snag.errors[:fixed_in]).to be_present
-      snag.fixed_in = "a" * 100
-      expect(snag).to be_valid
     end
 
     it "Strips spaces from Fixed In and keeps it optional" do

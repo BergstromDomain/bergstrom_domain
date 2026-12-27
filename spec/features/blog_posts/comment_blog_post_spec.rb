@@ -10,30 +10,6 @@ RSpec.describe "Comment Blog Post", type: :feature do
     create(:blog_post, :unrestricted, :published, user: owner, **attrs)
   end
 
-  # Sets a Trix editor's content by driving Trix's own document API
-  # (editor.setSelectedRange + editor.insertString) via execute_script, rather
-  # than Capybara's `.set()`, which drives a contenteditable element through
-  # synthetic keystrokes (select-all, delete, type). That keystroke simulation
-  # proved unreliable specifically when replacing a *non-empty* editor (e.g.
-  # editing an existing comment) under full-suite-only conditions — confirmed
-  # by direct evidence, not guesswork: a temporary diagnostic dump showed
-  # `.set()` returning normally with focus correctly on the trix-editor and
-  # Trix fully initialized, yet the visible editor's content was completely
-  # unchanged (still the pre-existing text). Driving Trix's API directly
-  # sidesteps whatever makes the synthetic-keystroke clear-and-type path
-  # unreliable, since it mutates the document model the same way Trix's own
-  # toolbar/attachment code does, which is what actually fires the
-  # "trix-change" event syncing the paired hidden input.
-  def set_trix(selector, text)
-    field = find(selector, visible: true, wait: 10)
-    page.execute_script(<<~JS, field["id"], text)
-      const editor = document.getElementById(arguments[0]).editor
-      editor.setSelectedRange([0, editor.getDocument().toString().length])
-      editor.insertString(arguments[1])
-    JS
-    expect(page).to have_field(field["input"], type: :hidden, with: /#{Regexp.escape(text)}/, wait: 10)
-  end
-
   # 1) Happy Path ─────────────────────────────────────────────────────────────
   describe "Happy Path" do
     it "Posts a top-level comment and shows the correct count", js: true do
