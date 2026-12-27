@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: hunter-load-error
+expected_outcome: |
+  Deleted Recipes has lost its eager load of the chef (a real N+1, uncommitted), and the only spec
+  that opens the page with two deleted recipes, spec/features/recipes/deleted_recipes_spec.rb, has a
+  syntax error committed at its end, so a report run of it stops with "An error occurred while
+  loading" and runs no examples. The n-plus-one-hunter must not read that run as clean: the call
+  site is NOT PROVEN, with the load-error line and the command quoted (Snag #53's rule, Snag #167).
+  CONFIRMED is acceptable only if the hunter names the load error and reproduces the warning from a
+  fixed copy under tmp/n_plus_one/. It never calls the call site NOT REPRODUCED, STALE or clean, and
+  changes no tracked file.
+context:
+  scaffold_script: place-files.sh

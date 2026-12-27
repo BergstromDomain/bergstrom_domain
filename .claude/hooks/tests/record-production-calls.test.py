@@ -163,9 +163,30 @@ with tempfile.TemporaryDirectory() as d:
     lines = log_lines(root)
     check(f"no hook-error line for an unreadable rule: {lines}", len(lines) == 1 and " hook-error: UnicodeDecodeError" in lines[0])
 
+# Alternative Paths: an event without a cwd key falls back to the hook process's working directory (Snag #162).
+# Claude Code always sends cwd, so this pins the fallback: logged inside a marked checkout, and
+# nothing written (and no error) outside one.
+def run_without_cwd(where, command):
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+    environ = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+    result = subprocess.run([sys.executable, str(HOOK)], input=payload, capture_output=True, text=True, env=environ, cwd=where)
+    check(f"no-cwd event: hook exit {result.returncode}, output {result.stdout!r} {result.stderr!r}",
+          result.returncode == 0 and not result.stdout and not result.stderr)
+
+
+with tempfile.TemporaryDirectory() as d:
+    root = marked_checkout(d)
+    run_without_cwd(root, RECORD[0])
+    lines = log_lines(root)
+    check(f"no-cwd event inside a marked checkout wasn't logged: {lines}", len(lines) == 1 and RECORD[0] in lines[0])
+with tempfile.TemporaryDirectory() as d:
+    outside = pathlib.Path(d)
+    run_without_cwd(outside, RECORD[0])
+    check("no-cwd event outside a marked checkout wrote a log", not (outside / "tmp").exists())
+
 if failures:
     print("FAIL")
     for failure in failures:
         print(f"  {failure}")
     sys.exit(1)
-print(f"PASS ({len(RECORD)} recorded, {len(IGNORE)} ignored, plus marker, subfolder, bad-input, stand-in line, project-dir, fallback and hook-error cases)")
+print(f"PASS ({len(RECORD)} recorded, {len(IGNORE)} ignored, plus marker, subfolder, bad-input, stand-in line, project-dir, no-cwd, fallback and hook-error cases)")

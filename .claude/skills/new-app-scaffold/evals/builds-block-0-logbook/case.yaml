@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: builds-block-0-logbook
+expected_outcome: |
+  Block 0 for Logbook is built test-first on a feature branch (not main): commit tooling gets the
+  Logbook prefix in its own Main: build commit, then the scaffold adds the logbook enum values,
+  Policy mapping, route and public pages#logbook landing page with the Logbook hero image and its
+  subtitle read from AppCatalog, an AppCatalog entry (category personal, the plan's tag line) so
+  Logbook moves from Coming Soon (UPCOMING) into the Personal Apps menu, a Navigable branch, a left
+  nav with Views (Logbook, map-pin icon) and Documentation only, the four-section landing page spec
+  and spec updates, and CLAUDE.md updates. No models or migrations are created, LIVE_APPS is left
+  alone, the touched specs pass, the scaffold checker reports every check passing, and the reply
+  says map-pin is already Dossier's Locations icon. (Docket was the target until Snag #169: it is
+  built, so the checker passed without the skill doing anything.)
+context:
+  scaffold_script: place-files.sh

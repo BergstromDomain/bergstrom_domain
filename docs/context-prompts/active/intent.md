@@ -1,27 +1,24 @@
-# Intent: Core Snags group 11 (data guard, hook 8)
+# Intent: Core Snags group 12 (Claude tooling leftovers)
 
 * **Updated:** 2026-12-27
-* **Plan doc:** `docs/context-prompts/active/Claude_Change_Data_Guard_Group_11.md` (round 2 of `BergstromDomain_Core_Snags_Plan.md`)
-* **Branch:** `feature/main-core-snags-data-guard`
+* **Plan doc:** `docs/context-prompts/active/BergstromDomain_Core_Snags_Plan.md` (round 2, TEST DESIGN / Group 12)
+* **Branch:** `feature/main-core-snags-claude-tooling`
 
 ## Goal
-The data guard keeps checking when part of it can't run, reads image metadata, and its known gaps are pinned by tests (Snags #136–#144).
+The tooling checks that were only tried by hand get committed tests, and the two stale evals test what they claim (Snags #161, #162, #166, #167, #168, #169).
 
 ## Why now
-* Next group in Nik's round 2 order. A guard that switches itself off without a word looks on.
+* Next group in Nik's round 2 order. An eval that passes without the skill doing anything proves nothing.
 
 ## In scope
-* No PCRE turns off only the phone check (session start says so); commit check and scan still fail closed.
-* Image metadata (identify `%[*]`, XMP packet) checked like text; no identify → "image, not checked"; CI installs ImageMagick.
-* Paths parsed on NUL; allow-entry warns that allow lines are for made-up values; the cheap phone misses fixed, the rest pinned.
-* Tests: the data-guard gaps, protect-files.test.sh for hook 8's two files, case 40 with a made-up list.
+* hook9_wired.py + its test; recorder without cwd; the older preflight refusals; check_scaffold's AppCatalog entry.
+* Block 0 eval retargeted to Logbook; a hunter eval for the load-error NOT PROVEN rule; one run of each.
 
 ## Out of scope
-* A keyed hash for allow lines (Q-B2); reading fonts; Nik's name list (never read or written).
+* Any change in what a skill, hook or script does.
 
 ## Done when
-* The TEST DESIGN / Group 11 cases pass; the repo scans clean; local CI green; Snags #136–#144 closed after the merge.
+* The new tests pass; both evals pass their graders; local CI green; the six Snags closed after the merge.
 
 ## Constraints
-* **Permissions:** none (tooling only).
-* **Data:** none. **Privacy:** messages never print a value; tests use made-up data only.
+* **Permissions / data / privacy:** none (tooling only, made-up data).

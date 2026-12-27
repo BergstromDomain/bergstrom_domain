@@ -5,8 +5,10 @@
 * Source: Review: silent-failure-hunter and pr-test-analyzer, feature/claude-data-guard (Step 3i PR A, PR #191), Snags #136–#144
 * Changes: Step 3i PR A (PR #191): `.claude/hooks/data-guard.sh`, `.claude/hooks/tests/data-guard.test.sh`, `.githooks/pre-commit`, `.claude/hooks/protect-files.sh`, `.claude/hookify.block-protected-files-shell-write.local.md`
 * Size: Medium: one PR
-* Status: Agreed 2026-12-27 (Nik: Q-B1 A, Q-B2 A, Q-B3 A)
-* Done in: [PR #N]
+* Status: Done
+* Done in: PR #224
+
+**Done 2026-12-27 (PR #224).** Built as planned, plus two review rounds (every image read, IPTC/XMP always, protect-files resolves paths). Follow-ups: Snags #179–#182.
 
 A blank `A:` line means "take the default". Nik's name list (`docs/private/data-guard-names.txt`) is
 never read or written for this work: every test uses a made-up list in a throwaway repo.
