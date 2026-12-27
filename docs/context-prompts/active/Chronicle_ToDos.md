@@ -8,30 +8,39 @@ no "resolved" section here, git history already has that record.
 
 ## Open
 
-- [ ] The "Likes" → "Reactions" label rename (`docs/context-prompts/archive/Update_Feature_-_Likes.md`)
-      is still incomplete in Filter Blog Posts (`app/views/blog_posts/filter.html.erb`), which
-      calls the column "Smiles" (header and `filter_sort_link("smiles")`). Browse's cards were
-      fixed on 2026-10-10 (now "Reactions:"). Apply the same name there, including the
-      `smiles` SQL field in `BlogPostFilter::FIELD_SCHEMA` (Cookbook's equivalent is
-      `reactions`), and update `docs/user-guide/chronicle/02_reading_blog_posts.md` to match.
-- [ ] "Deleted Posts" (admin-only, Chronicle's Actions section) sits under the "New" `h3`
-      subgroup in the left nav, but doesn't really belong there. CLAUDE.md's own left-nav
-      convention already says a link that doesn't fit any bucket should stay loose directly
-      under its `.left-nav-h2`, ungrouped, rather than forced into "New" — the implementation
-      doesn't match that documented intent yet.
-- [ ] Reorder the columns in the Filter Blog Posts view (`app/views/blog_posts/filter.html.erb`)
-      — current order flagged as wrong during testing; correct order not yet specified.
-- [ ] My Published Posts / My Draft Posts only show posts where you're the main author:
-      `BlogPostFilterable` turns `author_id` into the primary author's name, matched against
-      `BlogPostFilter`'s `author` (`post.user`). Posts you co-wrote are missing. Match any of
-      the post's authors.
-- [ ] Chronicle Settings' Start Page option says "My Unpublished Posts"
-      (`app/views/settings/chronicle_settings.html.erb`) where the left nav says "My Draft
-      Posts". Use one name.
-- [ ] The Chronicle landing page (`app/views/pages/chronicle.html.erb`, "Write and Format")
-      promises videos, tables and embedded documents, which the editor can't do yet. Reword
-      it, or keep it once those content-format gaps are closed.
-- [ ] Editing a published post turns it back into a draft (`BlogPostsController#update`
-      merges `published_at: nil`), but editing a published Cookbook recipe keeps it published.
-      Decide which behaviour both apps should have; the User Guides currently describe each
-      as it is.
+None: the seven items here were imported as Snags #46-#52 and fixed in PR #229 (2026-12-27). Open
+Chronicle items live in Snag (app Chronicle).
+
+## TEST DESIGN: refusal specs (Snag #157, specs only)
+
+Every Chronicle write and export action, refused for each persona the guards turn away, checking that
+nothing changed. One table in `spec/requests/blog_posts_refusals_spec.rb`, in the pattern of
+`spec/requests/system_admin/users_spec.rb` (a `requests` hash of lambdas, a "covers every action"
+example, `expect_nothing_changed`). Setup: Charlie owns a published Restricted post, a draft and a
+soft-deleted post; Chris is a content creator who isn't an author of any of them.
+
+Expected refusals (from the guards in `blog_posts_controller.rb:9-15,136-154` and
+`blog_exports_controller.rb:7-8,53-59`):
+- Gary: every signed-in action → sign-in page; show and pdf of the Restricted post → Chronicle with
+  "You do not have permission to view that blog post."
+- Uno: Not authorised. → Chronicle (create, convert_format, deleted, restore, exports) or → the post
+  (edit, update, publish, unpublish, destroy); show and pdf → the permission alert.
+- Chris (non-author content creator): edit, update, publish, unpublish, destroy → the post with Not
+  authorised.; deleted, restore, full export → Chronicle with Not authorised.; show and pdf → the
+  permission alert.
+- Nothing changed: post count, Charlie's titles, published_at and deleted_at as before, no co-author
+  rows added, no file sent (no PDF, CSV or zip content type).
+
+| ID | Section | Test | Persona | Expected |
+|---|---|---|---|---|
+| R1 | Negative Path | The table covers every action: create, edit, update, publish, unpublish, destroy, deleted, restore, convert_format, show, pdf, export index, csv, pdfs, full | — | keys equal the list |
+| R2 | Negative Path | Gary on each action | Gary | sign-in page (show/pdf: permission alert); nothing changed |
+| R3 | Negative Path | Uno on each action | Uno | Not authorised. / permission alert; nothing changed |
+| R4 | Negative Path | Chris on each action a non-author is refused (not create, convert_format, export index, csv, pdfs) | Chris | Not authorised. / permission alert; nothing changed |
+| R5 | Negative Path | Curtis, not a co-author, can't open a Restricted post Charlie and Chris co-wrote, and Filter by Chris doesn't list it for Curtis | Curtis | permission alert; not listed |
+| R6 | Alternative Paths | Adam filtering by Chris sees the Restricted post Chris co-wrote with Charlie | Adam | listed |
+| R7 | Alternative Paths | Chris can still create, convert a format and download the CSV (the contrast to R4) | Chris | redirect to Chronicle / 200 / CSV without Charlie's Restricted post |
+
+R5 and R6 close the round 2 gaps from PR #229 (no Alternative Paths section in
+`spec/requests/blog_posts_spec.rb`; no non-co-author case); they go in that file, the rest in the new one.
+No app code changes unless a spec finds a bug, which is then reported first.

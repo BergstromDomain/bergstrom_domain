@@ -1,13 +1,22 @@
 # spec/requests/blog_posts_spec.rb
 #
 # Chronicle Blog Post requests that the feature specs don't reach cheaply: what an edit does to a published
-# post now that it stays published (Snag #52), and which co-written posts the lists show (Snag #49).
+# post now that it stays published (Snag #52), and which co-written posts the lists show, and to whom (Snag #49;
+# the non-author and admin cases from PR #229's review). The refusal table is spec/requests/blog_posts_refusals_spec.rb.
 require "rails_helper"
 
 RSpec.describe "Blog Posts", type: :request do
   let(:charlie) { create(:user, :content_creator, first_name: "Charlie", last_name: "Content Creator") }
   let(:chris)   { create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator") }
   let(:uno)     { create(:user, first_name: "Uno", last_name: "User") }
+  let(:curtis)  { create(:user, :content_creator, first_name: "Curtis", last_name: "Content Creator") }
+  let(:adam)    { create(:user, :admin, first_name: "Adam", last_name: "Admin") }
+
+  def co_written_restricted
+    create(:blog_post, :restricted, :published, user: charlie, title: "Restricted Together").tap do |record|
+      record.blog_post_authors.create!(user: chris)
+    end
+  end
 
   def titles_in(body)
     Nokogiri::HTML(body).css("[data-testid='filter-post-title']").map { |link| link.text.strip }
@@ -68,6 +77,34 @@ RSpec.describe "Blog Posts", type: :request do
       expect(titles_in(response.body)).to be_empty
       options = Nokogiri::HTML(response.body).css("select[name='author_id'] option").map(&:text)
       expect(options).not_to include("Charlie Content Creator", "Chris Content Creator")
+    end
+
+    # A Restricted post is for its authors: another content creator, not one of them, can neither open it
+    # nor find it by filtering on its co-author.
+    it "Refuses Curtis a Restricted post Charlie and Chris co-wrote, listing only Chris's public post when Curtis filters by Chris" do
+      record = co_written_restricted
+      create(:blog_post, :unrestricted, :published, user: chris, title: "Chris in Public")
+      sign_in_as(curtis)
+
+      get blog_post_path(record)
+      expect(response).to redirect_to(chronicle_path)
+      expect(flash[:alert]).to eq("You do not have permission to view that blog post.")
+
+      get filter_blog_posts_path(author_id: chris.id, published: "published")
+      expect(titles_in(response.body)).to eq([ "Chris in Public" ])
+    end
+  end
+
+  # 3) Alternative Paths ───────────────────────────────────────────────────────
+  describe "Alternative Paths" do
+    # An admin sees every post, so the co-author filter gives Adam what it gives Chris.
+    it "Lists the Restricted post Chris co-wrote with Charlie when Adam filters by Chris" do
+      co_written_restricted
+      sign_in_as(adam)
+
+      get filter_blog_posts_path(author_id: chris.id, published: "published")
+
+      expect(titles_in(response.body)).to eq([ "Restricted Together" ])
     end
   end
 
