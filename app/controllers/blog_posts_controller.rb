@@ -18,15 +18,19 @@ class BlogPostsController < ApplicationController
     return unless load_browse_tree(scope: visible_blog_posts_scope, levels: browse_levels,
       root_label: "Chronicle", path_helper: :blog_posts_path)
 
-    @browse_items = @browse_tree.items&.includes(:user, :blog_category, :likes)&.with_attached_blog_image
+    # The card shows the image only: with_attached_blog_image also loaded each blob's variant records and
+    # preview image (Snag #171), as Browse Recipes avoids.
+    @browse_items = @browse_tree.items&.includes(:user, :blog_category, :likes, blog_image_attachment: :blob)
   end
 
-  FILTER_SORT_COLUMNS = %w[category subject topic title author created smiles].freeze
+  FILTER_SORT_COLUMNS = %w[category subject topic title author created reactions].freeze
 
   def filter
     compute_filtered_blog_posts(includes: [ :likes, { blog_image_attachment: :blob }, { user: { profile_image_attachment: :blob } } ])
 
-    @sort      = FILTER_SORT_COLUMNS.include?(params[:sort]) ? params[:sort] : "created"
+    # "smiles" is the reaction column's old name (Snag #46): an old link still sorts by it.
+    sort       = params[:sort] == "smiles" ? "reactions" : params[:sort]
+    @sort      = FILTER_SORT_COLUMNS.include?(sort) ? sort : "created"
     @direction = params[:direction] == "asc" ? "asc" : "desc"
     @posts = BlogPostFilter.sort(@posts, @sort, @direction)
   end
@@ -72,7 +76,8 @@ class BlogPostsController < ApplicationController
 
   def update
     previous_label = @blog_post.to_toast_label
-    if @blog_post.update(blog_post_params.merge(published_at: nil))
+    # An edit keeps a published post published, as in Cookbook; Unpublish is the way back (Snag #52).
+    if @blog_post.update(blog_post_params)
       sync_co_authors
       toast_updated(@blog_post, previous_label: previous_label)
       redirect_to @blog_post

@@ -17,6 +17,16 @@ RSpec.describe "Chronicle", type: :feature do
 
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
+    # Snag #51: the editor does text, images and links, not videos, tables or embedded documents.
+    it "Doesn't promise videos, tables or embedded documents" do
+      visit chronicle_path
+      text = page.text.downcase
+      expect(text).not_to include("video")
+      expect(text).not_to include("tables")
+      expect(text).not_to include("embedded")
+      expect(text).to include("images")
+    end
+
     it "Shows no other app's left nav links" do
       visit chronicle_path
       within("[data-testid='left-nav']") do

@@ -16,7 +16,7 @@ RSpec.describe "Chronicle Settings", type: :feature do
       visit chronicle_settings_path
       expect(page).to have_select("Start Page", options: [
         "Chronicle", "Browse Blog Posts", "Filter Blog Posts",
-        "My Published Posts", "My Unpublished Posts", "Blog Categories"
+        "My Published Posts", "My Draft Posts", "Blog Categories"
       ])
     end
 

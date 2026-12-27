@@ -54,7 +54,26 @@ RSpec.describe "Filter Blog Posts", type: :feature do
       expect(titles).to eq([ "Zebra Rails Tips", "Apple Pie" ])
     end
 
-    it "Displays a thumbnail fallback, a Summary teaser, and a Published icon per row" do
+    # Snag #48: Title first, Summary out of the table.
+    it "Shows the columns in the order Title, Category, Subject, Topic, Author, Published, Reactions, Created" do
+      visit filter_blog_posts_path
+      headers = all("table thead th").map { |th| th.text.gsub(/[▲▼]/, "").strip }.reject(&:empty?)
+      expect(headers).to eq([ "Blog Title", "Category", "Subject", "Topic", "Author", "Published", "Reactions", "Created" ])
+    end
+
+    # Snag #46: the reaction score is "Reactions", as on Browse and in Cookbook.
+    it "Sorts by the Reactions column, highest score first on the second click" do
+      create(:like, likeable: tech_post, user: owner, face: "grinning")
+
+      visit filter_blog_posts_path
+      click_link "Reactions"
+      click_link "Reactions"
+
+      expect(all("[data-testid='filter-post-title']").map(&:text)).to eq([ "Zebra Rails Tips", "Apple Pie" ])
+      expect(page).to have_selector("[data-testid='filter-post-reactions']", count: 2)
+    end
+
+    it "Displays a thumbnail fallback and a Published icon per row, with no Summary column" do
       create(:blog_post, :unrestricted, :published, user: owner, blog_category: technology,
         title: "Published With Icon", body: "B" * 250)
 
@@ -63,7 +82,7 @@ RSpec.describe "Filter Blog Posts", type: :feature do
       row = all("[data-testid='filter-post-row']").find { |r| r.text.include?("Published With Icon") }
       within(row) do
         expect(page).to have_selector(".table-thumbnail-icon svg, .table-thumbnail")
-        expect(page).to have_selector("[data-testid='filter-post-summary']", text: "B" * 197 + "...")
+        expect(page).to have_no_selector("[data-testid='filter-post-summary']")
         expect(page).to have_selector("[data-testid='filter-post-published'] svg")
       end
     end
@@ -129,14 +148,29 @@ RSpec.describe "Filter Blog Posts", type: :feature do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    it "Matches the Author filter only against the main author, not a co-author" do
+    # Snag #49: any of a post's authors, so My Published / My Draft Posts include co-written posts.
+    it "Matches the Author filter against a co-author too, and offers the co-author in the Author list" do
       co_author = create(:user, :content_creator, first_name: "Grace", last_name: "Hopper")
       post = create(:blog_post, :unrestricted, :published, user: owner, title: "Co-Authored Post")
       post.blog_post_authors.create!(user: co_author)
 
       visit filter_blog_posts_path(author_id: co_author.id)
 
-      expect(page).not_to have_content("Co-Authored Post")
+      expect(page).to have_content("Co-Authored Post")
+      expect(page).to have_select("author_id", with_options: [ "Grace Hopper" ])
+      expect(page).to have_selector("[data-testid='filter-post-author']", text: "Ada Lovelace")
+    end
+
+    # An old link or bookmark sorted by "smiles" still sorts by the reaction score.
+    it "Sorts an old sort=smiles link by Reactions" do
+      low = create(:blog_post, :unrestricted, :published, user: owner, title: "Low Score")
+      high = create(:blog_post, :unrestricted, :published, user: owner, title: "High Score")
+      create(:like, likeable: high, user: owner, face: "grinning")
+
+      visit filter_blog_posts_path(sort: "smiles", direction: "desc")
+
+      expect(all("[data-testid='filter-post-title']").map(&:text).first(2)).to eq([ high.title, low.title ])
+      expect(page).to have_link("Reactions ▼")
     end
 
     it "Matches CONTAINS case-insensitively in SQL mode" do
@@ -157,6 +191,32 @@ RSpec.describe "Filter Blog Posts", type: :feature do
 
       expect(page).to have_content("My Own Draft")
       expect(page).not_to have_content("Someone Else's Draft")
+    end
+
+    it "Lists a published post Chris co-wrote with Charlie under Chris's My Published Posts, but not Charlie's own" do
+      charlie = create(:user, :content_creator, first_name: "Charlie", last_name: "Content Creator")
+      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
+      shared = create(:blog_post, :unrestricted, :published, user: charlie, title: "Written Together")
+      shared.blog_post_authors.create!(user: chris)
+      create(:blog_post, :unrestricted, :published, user: charlie, title: "Charlie Alone")
+
+      sign_in_as(chris)
+      visit filter_blog_posts_path(author_id: chris.id, published: "published")
+
+      expect(page).to have_content("Written Together")
+      expect(page).not_to have_content("Charlie Alone")
+    end
+
+    it "Lists a draft Chris co-wrote under Chris's My Draft Posts" do
+      charlie = create(:user, :content_creator, first_name: "Charlie", last_name: "Content Creator")
+      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
+      draft = create(:blog_post, user: charlie, title: "Draft Together")
+      draft.blog_post_authors.create!(user: chris)
+
+      sign_in_as(chris)
+      visit filter_blog_posts_path(author_id: chris.id, published: "draft")
+
+      expect(page).to have_content("Draft Together")
     end
 
     it "Keeps a post with no Subject/Topic filterable via the 'All ...' defaults" do

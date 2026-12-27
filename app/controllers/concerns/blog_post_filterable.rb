@@ -29,12 +29,19 @@ module BlogPostFilterable
           BlogPostFilter.basic_ast(**basic_filter_params)
         end
 
+      # Basic mode's Author matches any of a post's authors, not only the main one, so My Published and
+      # My Draft Posts include co-written posts (Snag #49). SQL mode's `author` is still the main author.
+      if @mode == "basic" && (author = filter_author)
+        written = BlogPostAuthor.where(user_id: author.id, blog_post_id: posts.map(&:id)).pluck(:blog_post_id).to_set
+        @posts = @posts.select { |post| written.include?(post.id) }
+      end
+
       if ast
         BlogPostFilter::EVALUATOR.validate!(ast)
         # The evaluator reads every post's like score, so only a filtered
         # request needs Likes (a no-op when the caller already included them).
         ActiveRecord::Associations::Preloader.new(records: posts, associations: :likes).call
-        @posts = posts.select { |post| BlogPostFilter::EVALUATOR.matches?(ast, BlogPostFilter.attributes_for(post)) }
+        @posts = @posts.select { |post| BlogPostFilter::EVALUATOR.matches?(ast, BlogPostFilter.attributes_for(post)) }
       end
     rescue Jql::ParseError => e
       @filter_error = e.message
@@ -59,13 +66,11 @@ module BlogPostFilterable
 
   def basic_filter_params
     category = params[:category_id].presence && safe_find_category(params[:category_id])
-    author   = params[:author_id].presence && safe_find_author(params[:author_id])
 
     {
       category:      category&.name,
       subject:       params[:subject].presence,
       topic:         params[:topic].presence,
-      author_name:   author && "#{author.first_name} #{author.last_name}",
       created_range: created_range_for(params[:created]),
       published:     published_filter_for(params[:published])
     }
@@ -82,6 +87,10 @@ module BlogPostFilterable
     BlogCategory.friendly.find(id)
   rescue ActiveRecord::RecordNotFound
     nil
+  end
+
+  def filter_author
+    params[:author_id].presence && safe_find_author(params[:author_id])
   end
 
   def safe_find_author(id)
@@ -103,6 +112,11 @@ module BlogPostFilterable
     @category_options = BlogCategory.where(id: posts.filter_map(&:blog_category_id)).order("LOWER(name) ASC")
     @subject_options   = posts.map(&:subject).compact_blank.uniq.sort
     @topic_options     = posts.map(&:topic).compact_blank.uniq.sort
-    @author_options    = posts.map(&:user).uniq.sort_by { |user| [ user.last_name.downcase, user.first_name.downcase ] }
+    # Co-authors too, since the Author filter matches them (Snag #49).
+    main_authors = posts.map(&:user).uniq
+    co_authors   = User.where(id: BlogPostAuthor.where(blog_post_id: posts.map(&:id)).select(:user_id))
+                       .where.not(id: main_authors.map(&:id))
+    @author_options = (main_authors + co_authors.to_a)
+                        .sort_by { |user| [ user.last_name.downcase, user.first_name.downcase ] }
   end
 end

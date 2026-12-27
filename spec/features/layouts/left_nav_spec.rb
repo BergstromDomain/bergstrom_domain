@@ -391,6 +391,12 @@ RSpec.describe "Left Nav", type: :feature do
             expect(page).to have_link("Deleted Posts", href: deleted_blog_posts_path)
           end
         end
+
+        # Snag #47: a link that fits no group sits loose under the Actions heading, before the New group.
+        it "Places Deleted Posts loose under Actions, not under the New group" do
+          body = find("[data-testid='left-nav-actions-h2']").find(:xpath, "following-sibling::div[contains(@class, 'left-nav-section__body')]")
+          expect(body).to have_xpath("./a[.//span[text()='Deleted Posts']][not(preceding-sibling::h3)]")
+        end
       end
 
       context "When 'Gary Guest' clicks 'My Published Posts'" do

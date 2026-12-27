@@ -22,7 +22,7 @@ Content Creators and above can write blog posts. Choose **Actions › New › Cr
 
 **Save Blog Post** keeps the post as a **Draft**, visible only to its authors, with a reminder at the top of its page. When it's ready, choose **Publish** on the post's page. Publishing needs a Body. **Unpublish** turns it back into a draft.
 
-**Editing a published post turns it back into a draft.** Saving with **Update Blog Post** unpublishes it, so choose **Publish** again when you've finished your changes.
+**Editing a published post keeps it published.** Saving with **Update Blog Post** shows your changes straight away; choose **Unpublish** first if you'd rather work on it as a draft.
 
 ## Co-authors
 
