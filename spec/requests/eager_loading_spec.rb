@@ -52,14 +52,13 @@ RSpec.describe "Eager loading", type: :request do
       category = create(:blog_category)
       2.times do
         post = create(:blog_post, :published, :unrestricted, blog_category: category)
-        post.blog_image.attach(io: File.open(Rails.root.join("spec/fixtures/files/test_image.jpg")),
-                               filename: "test_image.jpg", content_type: "image/jpeg")
+        post.blog_image.attach(fixture_file_upload("test_image.jpg", "image/jpeg"))
       end
 
       without_n_plus_one_queries { get blog_posts_path(category_id: category.slug) }
 
       expect(response).to have_http_status(:ok)
-      expect(Nokogiri::HTML(response.body).css("[data-testid='browse-post-card'] img").size).to be >= 2
+      expect(Nokogiri::HTML(response.body).css("[data-testid='browse-post-card'] img").size).to eq(2)
     end
 
     it "Loads Filter Recipes without N+1 queries" do

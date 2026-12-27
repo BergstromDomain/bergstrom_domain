@@ -76,11 +76,14 @@ class BlogPost < ApplicationRecord
   scope :visible_to_visitors, -> { published.kept.where(classification: "unrestricted") }
   scope :visible_to_admins,   -> { kept }
 
+  # A post's authors (the main one and co-authors) see it whatever its classification, as Policy#owner?
+  # already lets them open it; without this, a co-author's Restricted post was missing from their lists
+  # (My Published Posts, Snag #49).
   def self.visible_to_users(user)
-    own_draft_ids = BlogPostAuthor.where(user_id: user.id).select(:blog_post_id)
+    own_post_ids = BlogPostAuthor.where(user_id: user.id).select(:blog_post_id)
 
     super.published.kept
-      .or(kept.draft.where(id: own_draft_ids))
+      .or(kept.where(id: own_post_ids))
   end
 
   def published?

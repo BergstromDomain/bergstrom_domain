@@ -20,11 +20,10 @@ RSpec.describe "Chronicle", type: :feature do
     # Snag #51: the editor does text, images and links, not videos, tables or embedded documents.
     it "Doesn't promise videos, tables or embedded documents" do
       visit chronicle_path
-      text = page.text.downcase
-      expect(text).not_to include("video")
-      expect(text).not_to include("tables")
-      expect(text).not_to include("embedded")
-      expect(text).to include("images")
+      within("[data-testid='app-landing-about-1']") do
+        expect(page).to have_content("formatted editor — text, images and links.")
+        expect(page).to have_no_content(/video|table|embedded/i)
+      end
     end
 
     it "Shows no other app's left nav links" do

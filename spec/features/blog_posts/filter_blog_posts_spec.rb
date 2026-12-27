@@ -62,15 +62,22 @@ RSpec.describe "Filter Blog Posts", type: :feature do
     end
 
     # Snag #46: the reaction score is "Reactions", as on Browse and in Cookbook.
-    it "Sorts by the Reactions column, highest score first on the second click" do
-      create(:like, likeable: tech_post, user: owner, face: "grinning")
+    # Apple Pie (older) scores 5, Zebra Rails Tips scores 1: the default newest-first order is Zebra first,
+    # so only a working Reactions sort puts Apple Pie first.
+    it "Sorts by the Reactions column, lowest first then highest first, showing each score" do
+      create(:like, likeable: food_post, user: owner, face: "grinning")
+      create(:like, likeable: tech_post, user: owner, face: "angry")
 
       visit filter_blog_posts_path
       click_link "Reactions"
-      click_link "Reactions"
-
       expect(all("[data-testid='filter-post-title']").map(&:text)).to eq([ "Zebra Rails Tips", "Apple Pie" ])
-      expect(page).to have_selector("[data-testid='filter-post-reactions']", count: 2)
+      expect(page).to have_link("Reactions ▲")
+
+      click_link "Reactions ▲"
+      expect(all("[data-testid='filter-post-title']").map(&:text)).to eq([ "Apple Pie", "Zebra Rails Tips" ])
+      expect(page).to have_link("Reactions ▼")
+      row = all("[data-testid='filter-post-row']").find { |r| r.text.include?("Apple Pie") }
+      within(row) { expect(page).to have_css("[data-testid='filter-post-reactions']", text: "5.0") }
     end
 
     it "Displays a thumbnail fallback and a Published icon per row, with no Summary column" do
@@ -163,9 +170,11 @@ RSpec.describe "Filter Blog Posts", type: :feature do
 
     # An old link or bookmark sorted by "smiles" still sorts by the reaction score.
     it "Sorts an old sort=smiles link by Reactions" do
-      low = create(:blog_post, :unrestricted, :published, user: owner, title: "Low Score")
+      # High Score is the older post, so the default newest-first order would put Low Score first.
       high = create(:blog_post, :unrestricted, :published, user: owner, title: "High Score")
+      low = create(:blog_post, :unrestricted, :published, user: owner, title: "Low Score")
       create(:like, likeable: high, user: owner, face: "grinning")
+      create(:like, likeable: low, user: owner, face: "angry")
 
       visit filter_blog_posts_path(sort: "smiles", direction: "desc")
 
@@ -213,10 +222,14 @@ RSpec.describe "Filter Blog Posts", type: :feature do
       draft = create(:blog_post, user: charlie, title: "Draft Together")
       draft.blog_post_authors.create!(user: chris)
 
+      published = create(:blog_post, :unrestricted, :published, user: charlie, title: "Published Together")
+      published.blog_post_authors.create!(user: chris)
+
       sign_in_as(chris)
       visit filter_blog_posts_path(author_id: chris.id, published: "draft")
 
       expect(page).to have_content("Draft Together")
+      expect(page).not_to have_content("Published Together")
     end
 
     it "Keeps a post with no Subject/Topic filterable via the 'All ...' defaults" do

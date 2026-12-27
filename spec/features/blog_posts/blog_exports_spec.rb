@@ -55,6 +55,23 @@ RSpec.describe "Blog Exports", type: :feature do
       expect(page.body).to include("Restricted Draft")
     end
 
+    # Snag #49: Download Blog Posts shares Filter's Author filter, so it includes co-written posts too.
+    it "Exports the posts Chris co-wrote when filtered by Chris, but not Charlie's own" do
+      charlie = create(:user, :content_creator, first_name: "Charlie", last_name: "Content Creator")
+      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
+      shared = create(:blog_post, :unrestricted, :published, user: charlie, title: "Written Together")
+      shared.blog_post_authors.create!(user: chris)
+      create(:blog_post, :unrestricted, :published, user: charlie, title: "Charlie Alone")
+
+      sign_in_as(chris)
+      visit blog_exports_path(author_id: chris.id)
+      expect(page).to have_select("author_id", with_options: [ "Chris Content Creator" ])
+      click_link "Download CSV"
+
+      expect(page.body).to include("Written Together")
+      expect(page.body).not_to include("Charlie Alone")
+    end
+
     it "Only exports posts matching the applied Category filter" do
       matching     = create(:blog_category, name: "Science")
       non_matching = create(:blog_category, name: "History")

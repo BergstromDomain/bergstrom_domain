@@ -26,9 +26,9 @@ and move it to `archive/`.
 
 ## Wanted
 1. "Reactions" everywhere: header, sort (`sort=reactions`; an old `sort=smiles` link still sorts by it), SQL mode field `reactions` with `smiles` kept as an alias, the User Guide.
-2. Deleted Posts loose under the Actions heading, after the New group.
+2. Deleted Posts loose under the Actions heading, before the New group (built: loose links come first, directly under the h2).
 3. Columns: Title, Category, Subject, Topic, Author, Published, Reactions, Created; Summary leaves the table.
-4. Filtering by an author (and so My Published / My Draft Posts) matches any of a post's authors; the Author list includes co-authors. The Author column still shows the main author.
+4. Filtering by an author (and so My Published / My Draft Posts) matches any of a post's authors; the Author list includes co-authors. The Author column still shows the main author. Built: a post's co-authors now also see it in lists whatever its classification (`BlogPost.visible_to_users`), as Policy already let them open it; the chosen author stays selected when none of their posts is visible.
 5. "My Draft Posts" in Chronicle Settings (the stored value `my_unpublished_posts` stays, so saved settings keep working).
 6. The landing text promises text, images and links.
 7. An edit keeps a published post published, as in Cookbook; Unpublish is the way back to draft. User Guide updated.

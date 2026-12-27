@@ -116,7 +116,9 @@ module BlogPostFilterable
     main_authors = posts.map(&:user).uniq
     co_authors   = User.where(id: BlogPostAuthor.where(blog_post_id: posts.map(&:id)).select(:user_id))
                        .where.not(id: main_authors.map(&:id))
-    @author_options = (main_authors + co_authors.to_a)
+    # The chosen author stays in the list even with no visible posts, so the select doesn't fall back to
+    # "All Authors" beside an empty table.
+    @author_options = (main_authors + co_authors.to_a + [ filter_author ].compact).uniq
                         .sort_by { |user| [ user.last_name.downcase, user.first_name.downcase ] }
   end
 end

@@ -119,10 +119,12 @@ RSpec.describe BlogPostFilter do
       it "Accepts reactions in SQL mode and still smiles" do
         row = { category: "C", subject: nil, topic: nil, title: "X", author: "A B", created: Time.current,
                 comments: 0, reactions: 4.0, smiles: 4.0, published: true }
+        low_row = row.merge(reactions: 3.0, smiles: 3.0)
         %w[reactions smiles].each do |field|
           ast = Jql::Parser.parse("#{field} >= 4")
           described_class::EVALUATOR.validate!(ast)
           expect(described_class::EVALUATOR.matches?(ast, row)).to be true
+          expect(described_class::EVALUATOR.matches?(ast, low_row)).to be false
         end
       end
     end
