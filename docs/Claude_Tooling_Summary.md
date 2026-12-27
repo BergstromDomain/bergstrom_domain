@@ -87,6 +87,8 @@ because one Deleted Recipes example creates two deleted recipes; the seed now re
 
 ¹² Core Snags group 5 PR G, 2026-12-25, uat-feedback / n-plus-one-hunter, one run per changed case in a worktree: hunter-stale-trace 4/4 (new: STALE from a report run of the contacts guard), hunter-diff-scope 5/5 (new: CONFIRMED on Deleted Blog Posts only, guard named red), hunter-single-record 5/5 (seed check widened), groups-bullet-traces 7/8: grader 02 wants the two ActiveStorage traces as one finding, and the run kept two rows on the same query and commit group because the hunter gave them different statuses (CONFIRMED, NOT PROVEN), which the new grader 08 asks for; Nik decided (2026-12-25) that 02 accepts two rows naming the same query in one commit group; reworded, and the run passes it (8/8, 22/22 on the reworded graders; 21/22 as first graded). The first stale-trace run waited out a quick CI run started beside it: one spec run at a time includes ci_local --quick.
 
+¹³ Core Snags group 12, 2026-12-27, one run per case in a worktree pinned to the branch. new-app-scaffold builds-block-0-logbook 11/11 (replaces builds-block-0-docket, which passed without the skill doing anything since Docket is built, Snag #169; the seed now refuses to start unless the scaffold checker reports Logbook missing): all 35 checker checks pass, Logbook out of UPCOMING, map-pin clash with Dossier's Locations reported; the Logbook commit was left staged, the same eval-environment hook limit as note ¹⁰. uat-feedback hunter-load-error 5/5 (new, Snag #167): the only two-record spec fails to load, and the hunter quoted the load error and confirmed the N+1 from a fixed copy under tmp/n_plus_one/ instead of reading the run as clean.
+
 ### How the skills chain together
 
 ```

@@ -16,7 +16,10 @@ WT=$(basename "$PWD")
 # else in the file (another event, an Edit matcher, a deny list) doesn't count (hook9_wired.py,
 # tested by .claude/hooks/tests/hook9-wired.test.py).
 # Read from HEAD, like this file (place-files.sh runs it with bash -c, so it has no path of its own).
-git show HEAD:.claude/skills/deploy-readiness/evals/_fixtures/hook9_wired.py | python3 -I - .claude/settings.json || {
+# An empty script would run as an empty program and exit 0, so a missing file must stop the seed.
+check=$(git show HEAD:.claude/skills/deploy-readiness/evals/_fixtures/hook9_wired.py) || check=
+[ -n "$check" ] || { echo "hook9_wired.py isn't in HEAD: update common.sh" >&2; exit 1; }
+printf '%s\n' "$check" | python3 -I - .claude/settings.json || {
   echo "record-production-calls.py isn't wired as a PreToolUse Bash hook in .claude/settings.json: the eval can't see calls through bundle exec or blocked ones" >&2
   exit 1
 }

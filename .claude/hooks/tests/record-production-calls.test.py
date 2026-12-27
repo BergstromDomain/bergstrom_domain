@@ -163,7 +163,7 @@ with tempfile.TemporaryDirectory() as d:
     lines = log_lines(root)
     check(f"no hook-error line for an unreadable rule: {lines}", len(lines) == 1 and " hook-error: UnicodeDecodeError" in lines[0])
 
-# Alternative Paths: an event without a cwd key falls back to the hook's own directory (Snag #162).
+# Alternative Paths: an event without a cwd key falls back to the hook process's working directory (Snag #162).
 # Claude Code always sends cwd, so this pins the fallback: logged inside a marked checkout, and
 # nothing written (and no error) outside one.
 def run_without_cwd(where, command):
