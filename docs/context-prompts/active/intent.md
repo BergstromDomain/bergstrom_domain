@@ -5,7 +5,7 @@
 * **Branch:** `feature/main-core-snags-odds-and-ends`
 
 ## Goal
-No pending specs left, the carousel's drag-then-Enter case specced, and the test dashboard labels Cookbook's specs "Cookbook" (Snags #153, #117, #159); Delete Account, Reject and Suspend ask before acting.
+No pending specs left, the carousel's drag-then-Enter case specced, and the test dashboard labels Cookbook's specs "Cookbook" (Snags #153, #117, #159); Delete Account, Reject and Suspend ask before acting; a blank new password is refused on Reset Password and Change Password.
 
 ## Why now
 * Last group of round 2. Switching the pending specs on found that three buttons skip their confirmation, one of them a permanent delete.

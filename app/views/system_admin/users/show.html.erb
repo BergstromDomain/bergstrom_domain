@@ -121,8 +121,7 @@
             class: "btn btn-danger",
             data: {
               testid:         "reject-button",
-              turbo_confirm:  "Reject and permanently delete this registration?",
-              turbo:          false
+              turbo_confirm:  "Reject and permanently delete this registration?"
             } do %>
         <%= lucide_icon "x-circle", size: 16 %>
         Reject
@@ -135,8 +134,7 @@
             class: "btn btn-danger",
             data: {
               testid:        "suspend-button",
-              turbo_confirm: "Suspend #{@user.first_name} #{@user.last_name}?",
-              turbo:         false
+              turbo_confirm: "Suspend #{@user.first_name} #{@user.last_name}?"
             } do %>
         <%= lucide_icon "ban", size: 16 %>
         Suspend
