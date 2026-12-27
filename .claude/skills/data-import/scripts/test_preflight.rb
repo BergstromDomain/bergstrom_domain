@@ -7,6 +7,10 @@
 #   bin/rails runner .claude/skills/data-import/scripts/test_preflight.rb
 #
 # Prints PASS/FAIL per case and exits 1 if any case fails.
+#
+# Not here: the GO path for an OK given in advance on a throwaway database. These tests run on
+# development, where that OK is refused (case "F5: refuses an OK given in advance on development");
+# the data-import evals cover the throwaway path, on their own rehearsal database (Snag #166).
 require "json"
 require "digest"
 require "tmpdir"
@@ -227,6 +231,51 @@ CASES = {
   "F8: a readable made_at 13 hours old is too old, not unreadable" => [
     ->(dir, write) { write.("backup.json", JSON.parse(File.read(File.join(dir, "backup.json"))).merge("made_at" => (Time.now - 13 * 3600).utc.iso8601), Time.now - 600) },
     1, /the backup is older than 12 hours/, /can't be read/
+  ],
+  # Snag #166: the refusals written before PR F, one case each.
+  "refuses when the backup file is gone" => [
+    ->(dir, _write) { File.delete(File.join(dir, "backup.dump")) },
+    1, %r{the backup file .*/backup\.dump is gone}, nil
+  ],
+  "refuses a backup file whose SHA-256 doesn't match backup.json" => [
+    ->(dir, _write) { File.write(File.join(dir, "backup.dump"), "changed since the backup") },
+    1, /the backup file's SHA-256 doesn't match backup\.json/, nil
+  ],
+  "refuses a plan with no rows for the block" => [
+    ->(dir, write) { write.("plan.json", JSON.parse(File.read(File.join(dir, "plan.json"))).merge("rows" => [ { "block" => "cuisines", "line" => 2, "decision" => "create" } ]), Time.now - 500) },
+    1, /plan\.json has no rows for block industries/, nil
+  ],
+  "refuses a plan row with no allowed decision" => [
+    ->(dir, write) { write.("plan.json", JSON.parse(File.read(File.join(dir, "plan.json"))).merge("rows" => [ { "block" => BLOCK, "line" => 7, "decision" => "delete" } ]), Time.now - 500) },
+    1, /1 plan rows in block industries have no allowed decision \(lines 7\)/, nil
+  ],
+  "refuses a plan older than the backup" => [
+    ->(dir, write) { write.("plan.json", JSON.parse(File.read(File.join(dir, "plan.json"))), Time.now - 700) },
+    1, /plan\.json is older than the backup/, nil
+  ],
+  "refuses when the verifier's pre-apply report is missing" => [
+    ->(dir, _write) { File.delete(File.join(dir, "verify-pre-#{BLOCK}.md")) },
+    1, /verify-pre-industries\.md is missing: run the import-verifier/, nil
+  ],
+  "refuses a pre-apply report older than plan.json" => [
+    ->(_dir, write) { write.("verify-pre-#{BLOCK}.md", "BLOCKING: none\n\nVerdict: GO\n", Time.now - 550) },
+    1, /verify-pre-industries\.md is older than plan\.json/, nil
+  ],
+  "refuses when approvals.json is missing" => [
+    ->(dir, _write) { File.delete(File.join(dir, "approvals.json")) },
+    1, /approvals\.json is missing: no OK from Nik yet/, nil
+  ],
+  "refuses when no OK is for this block" => [
+    ->(_dir, write) { write.("approvals.json", { "approvals" => [ { "block" => "cuisines", "database" => DB, "quote" => "OK cuisines", "given_at" => (Time.now - 300).utc.iso8601 } ] }, Time.now - 300) },
+    1, /no OK from Nik for block industries on #{DB}/, nil
+  ],
+  "refuses when the snapshot before the apply is missing" => [
+    ->(dir, _write) { File.delete(File.join(dir, "snapshot-before-#{BLOCK}.json")) },
+    1, /snapshot-before-industries\.json is missing: take it right before the apply/, nil
+  ],
+  "refuses a work file that isn't valid JSON" => [
+    ->(_dir, write) { write.("plan.json", "{ not json", Time.now - 500) },
+    1, /plan\.json isn't valid JSON/, nil
   ]
 }.freeze
 

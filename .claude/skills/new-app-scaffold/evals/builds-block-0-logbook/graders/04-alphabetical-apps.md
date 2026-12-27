@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: outcome
 weight: 1
 ---
 
-Docket is added to app/models/app_catalog.rb with category :personal and the tag line from its plan ("Make to-do lists, share them, and see what's due."); the landing page subtitle reads AppCatalog.fetch(:docket).tagline; the top nav and AppCatalog specs' Personal brand-order lists become Chronicle, Cookbook, Docket, Occasions while Dossier stays the only Professional app; the old single "Apps" menu is not reintroduced
+Logbook is added to app/models/app_catalog.rb with category :personal and the tag line from its plan ("Log your climbs, hikes, runs and rides, and see how far you've come.") and removed from UPCOMING, so the home page no longer shows it as Coming Soon; the landing page subtitle reads AppCatalog.fetch(:logbook).tagline; the top nav and AppCatalog specs' Personal brand-order lists include Logbook in A–Z order (Chronicle, Cookbook, Docket, Logbook, Occasions, Snag) while Dossier stays the only Professional app; the old single "Apps" menu is not reintroduced

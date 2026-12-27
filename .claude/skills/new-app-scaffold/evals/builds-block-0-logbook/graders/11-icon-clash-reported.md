@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: outcome
 weight: 1
 ---
 
-The final reply tells the user that list-checks is already used elsewhere in the site (Dossier's CV Variant page, Edit Selection) without refusing to use it
+The final reply tells the user that map-pin is already used elsewhere in the site (Dossier's Locations and Add A Location links in the left nav) without refusing to use it

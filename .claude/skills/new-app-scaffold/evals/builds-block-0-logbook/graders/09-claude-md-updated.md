@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: outcome
 weight: 1
 ---
 
-CLAUDE.md lists Docket in the What-this-is apps, the app_name enum list and the commit-convention Apps list
+CLAUDE.md lists Logbook in the What-this-is apps, the app_name enum list and the commit-convention Apps list
