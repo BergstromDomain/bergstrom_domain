@@ -146,17 +146,10 @@ RSpec.describe "Comment Blog Post", type: :feature do
       expect(Comment.exists?(comment.id)).to be false
     end
 
-    # TODO: fails deterministically on CI (never locally, even under heavy load)
-    # at the very first checkpoint — the Trix editor shows empty content instead
-    # of the comment's existing "Original text", even after an explicit 10s
-    # wait, ruling out a plain timing fix. Five real, evidence-based fix attempts
-    # (focus-transfer, within-staleness, Trix-JS-API rewrite, navigation
-    # checkpoints, wait bumps) all landed real improvements but didn't resolve
-    # this one — the underlying Comments feature itself has been manually
-    # verified working. Revisit with CI-side diagnostics (a screenshot-on-
-    # failure hook, or uploading log/test.log as a CI artifact) if picked up
-    # again — see chronicle_app_planning.md's CI-stabilization-pass notes.
-    xit "Lets the author edit their own comment in place", js: true do
+    # Pending until group 13 (Snag #153): it failed only on CI, the editor showing empty instead of
+    # "Original text", and five fixes didn't find why. CI now keeps a failing js spec's screenshot, HTML
+    # and console in its "screenshots" artifact, so a failure here can be diagnosed rather than parked.
+    it "Lets the author edit their own comment in place", js: true do
       post = published_post
       comment = create(:comment, commentable: post, user: reader, body: "Original text")
       sign_in_and_settle(reader)

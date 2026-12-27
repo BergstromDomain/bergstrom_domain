@@ -88,15 +88,14 @@ RSpec.describe "Edit Person", type: :feature do
       expect(person.reload.updater).to eq(admin)
     end
 
-    xit "Attaches the image and shows it on the show page", js: true do
-      sign_in_as(user)
+    # A file field uploads without JavaScript, so this runs under rack_test, signed in by the before block.
+    it "Attaches the image and shows it on the show page" do
       visit edit_person_path(person)
-      expect(page).to have_current_path(edit_person_path(person))
       attach_file "Person image", Rails.root.join("spec/fixtures/files/test_image.jpg")
       click_button "Update Person"
-      person.reload
-      expect(page).to have_current_path(person_path(person))
-      expect(page).to have_selector("[data-testid='show-panel-main'] img")
+      expect(page).to have_current_path(person_path(person.reload))
+      expect(person.image).to be_attached
+      expect(page).to have_css("[data-testid='show-panel-main'] img[alt='Robert Agustin Trujillo'][src*='test_image.jpg']")
     end
   end
 

@@ -82,24 +82,23 @@ RSpec.describe "Contacts Management", type: :feature do
       end
     end
 
-    # TODO: JS session isolation issue — sign_in_as does not authenticate
-    # under the js:true/Selenium driver anywhere in this app (see the same
-    # TODO in create_event_spec.rb/create_person_spec.rb/edit_person_spec.rb).
-    # Server-side search behavior is covered by spec/requests/contacts_spec.rb.
-    xit "Searches for a user by name and sends them a request", js: true do
-      sign_in_as uno
+    # Typing runs the debounced search into the results frame, so this one needs js.
+    it "Searches for a user by name as Uno types and sends them a request", js: true do
+      sign_in_and_settle uno
       visit contacts_path
 
       fill_in "Search by name", with: "Ulrika"
       within("[data-testid='contact-search-results']") do
-        expect(page).to have_content("Ulrika User")
-        find("[data-testid='connect-contact-#{ulrika.id}']").click
+        expect(page).to have_css("[data-testid='contact-search-result-row']", text: "Ulrika User", wait: 10)
+        expect(page).to have_no_content("Charlie Creator")
       end
+      js_click("connect-contact-#{ulrika.id}")
 
-      expect(page).to have_css("[data-testid='flash-notice']")
+      expect(page).to have_css("[data-testid='flash-notice']", text: "Request sent to Ulrika User")
       within("[data-testid='outgoing-pending-contacts']") do
         expect(page).to have_content("Ulrika User")
       end
+      expect(Contact.find_by(user: uno, contact: ulrika)).to be_pending
     end
   end
 
@@ -116,14 +115,14 @@ RSpec.describe "Contacts Management", type: :feature do
       end
     end
 
-    # TODO: JS session isolation issue — see TODO above.
-    xit "Shows no results when searching for a name that doesn't match anyone", js: true do
-      sign_in_as uno
+    it "Shows no results as Uno types a name that doesn't match anyone", js: true do
+      sign_in_and_settle uno
       visit contacts_path
       fill_in "Search by name", with: "Nobody"
 
       within("[data-testid='contact-search-results']") do
-        expect(page).to have_css("[data-testid='empty-state-search']")
+        expect(page).to have_css("[data-testid='empty-state-search']", text: "No matching users found.", wait: 10)
+        expect(page).to have_no_css("[data-testid='contact-search-result-row']")
       end
     end
   end

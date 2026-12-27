@@ -44,7 +44,7 @@ module RspecMetrics
         zip_bundling_service pdf_rendering_service docx_builder reference_data_loader required_credentials
         seeds case_insensitive_unique_indexes case_insensitive_index_migration reference_data_races single_database production_mail eager_load dockerfile
         dependabot ci_workflow application_cable theme_tokens tab_icon_files data_table_styles
-        action_group_styles tasks reference_rake rspec_metrics_rake
+        action_group_styles tasks reference_rake rspec_metrics_rake turbo_confirm_guard test_results_dashboard
       ]
     }.freeze
 

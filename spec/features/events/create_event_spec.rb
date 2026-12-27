@@ -155,9 +155,9 @@ RSpec.describe "Create Event", type: :feature do
 
   # 4) Edge Cases ─────────────────────────────────────────────────────────────
   describe "Edge Cases" do
-    context "With an 'Image'", js: true do
-      # TODO: JS session isolation issue — revisit when front-end post addresses file upload interactions
-      xit "Creates an event with an image and displays it on the show page" do
+    context "With an 'Image'" do
+      # A file field uploads without JavaScript, so this runs under rack_test, signed in by the before block.
+      it "Creates an event with an image and displays it on the show page" do
         visit new_event_path
 
         select "Music",          from: "Event Type"
@@ -170,7 +170,9 @@ RSpec.describe "Create Event", type: :feature do
         click_button "Create Event"
 
         expect(page).to have_css("[data-testid='flash-success']", text: "Black Album Release has been successfully created")
-        expect(page).to have_selector("img")
+        event = Event.find_by!(title: "Black Album Release")
+        expect(event.image).to be_attached
+        expect(page).to have_css("[data-testid='show-panel-main'] img[alt='Black Album Release'][src*='test_image.jpg']")
       end
     end
   end

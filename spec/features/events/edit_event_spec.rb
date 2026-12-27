@@ -137,14 +137,14 @@ RSpec.describe "Edit Event", type: :feature do
       expect(page).to have_selector("h1.page-title", text: "Kill 'Em All (Remastered)")
     end
 
-    xit "Attaches the image and shows it on the show page", js: true do
+    # A file field uploads without JavaScript, so this runs under rack_test, signed in by the before block.
+    it "Attaches the image and shows it on the show page" do
       visit edit_event_path(event)
-      attach_file "Event image", Rails.root.join("spec/fixtures/files/test_image.jpg"),
-                  make_visible: true
+      attach_file "Event image", Rails.root.join("spec/fixtures/files/test_image.jpg")
       click_button "Update Event"
-      event.reload
-      expect(page).to have_current_path(event_path(event))
-      expect(page).to have_selector("img")
+      expect(page).to have_current_path(event_path(event.reload))
+      expect(event.image).to be_attached
+      expect(page).to have_css("[data-testid='show-panel-main'] img[alt=\"Kill 'Em All\"][src*='test_image.jpg']")
     end
   end
 end

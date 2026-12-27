@@ -22,15 +22,16 @@ RSpec.describe "Create Person", type: :feature do
       expect(page).to have_selector("[data-testid='person-name']", text: "James Alan Hetfield")
     end
 
-    xit "Creates a person with an image and displays it on the show page", js: true do
+    # A file field uploads without JavaScript, so this runs under rack_test, signed in by the before block.
+    it "Creates a person with an image and displays it on the show page" do
       visit new_person_path
       fill_in "First name", with: "Lars"
       fill_in "Last name",  with: "Ulrich"
-      attach_file "Person image", Rails.root.join("spec/fixtures/files/test_image.jpg"),
-                  make_visible: true
+      attach_file "Person image", Rails.root.join("spec/fixtures/files/test_image.jpg")
       click_button "Create Person"
       expect(page).to have_css("[data-testid='flash-success']", text: "Lars Ulrich has been successfully created")
-      expect(page).to have_selector("[data-testid='show-panel-main'] img")
+      expect(Person.find_by!(first_name: "Lars", last_name: "Ulrich").image).to be_attached
+      expect(page).to have_css("[data-testid='show-panel-main'] img[alt='Lars Ulrich'][src*='test_image.jpg']")
     end
   end
 

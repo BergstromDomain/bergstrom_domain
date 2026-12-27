@@ -118,6 +118,22 @@ RSpec.describe "Home carousel", type: :feature, js: true do
       end
     end
 
+    # Snag #117: a drag released off the ring has its click land outside the cards, so nothing swallows it;
+    # the drag must still be forgotten, or the next Enter on the front link is swallowed instead.
+    it "Opens the front app with Enter after a drag that ended below the ring" do
+      ready
+      stage = ring.find(".home-ring__stage")
+      width = ring.find(front).native.size.width
+      below = stage.native.size.height / 2 + 20
+      page.driver.browser.action
+          .move_to(stage.native).click_and_hold.move_by(-(width + 10), 0).move_by(0, below).release.perform
+      expect(page).to have_css(front, text: "Cookbook")
+
+      ring.find("#{front} a").send_keys(:enter)
+
+      expect(page).to have_current_path(cookbook_path)
+    end
+
     it "Leaves the ring where it is after a small drag" do
       ready
       page.driver.browser.action
