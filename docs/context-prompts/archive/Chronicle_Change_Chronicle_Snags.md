@@ -5,8 +5,10 @@
 * Source: Nik (Chronicle_ToDos.md, imported as Snags #46-#52) and Review: n-plus-one-hunter (Snag #171)
 * Changes: `docs/context-prompts/archive/` Chronicle plan (PR #60), Likes rewrite (PR #73), Filter (Browse/Filter PRs)
 * Size: Medium: one PR
-* Status: Agreed (Nik, 2026-12-27: Q1 Yes, Q2 Option A, Q3 the proposed order, Q4 Yes)
-* Done in:
+* Status: Done (agreed by Nik 2026-12-27: Q1 Yes, Q2 Option A, Q3 the proposed order, Q4 Yes)
+* Done in: PR #229
+
+**Done 2026-12-27 (PR #229).**
 
 A Change alters behaviour that was designed and built on purpose; nothing is broken (that's a
 Defect). File it as `active/<Brand>_Change_<Name>.md`; when done, add `**Done YYYY-MM-DD (PR #N).**`
