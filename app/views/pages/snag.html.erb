@@ -14,6 +14,9 @@
       <%= link_to new_session_path, class: "btn btn-secondary" do %>
         <%= lucide_icon("log-in", size: 16) %> Sign In To Report A Snag
       <% end %>
+    <% else %>
+      <%# Snag #93: a Snag AppPermission can turn reporting off; say so rather than show nothing. %>
+      <p class="form-hint" data-testid="snag-landing-reporting-off">Reporting is turned off for your account.</p>
     <% end %>
   </div>
 </div>

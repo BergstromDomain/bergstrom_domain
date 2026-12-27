@@ -279,7 +279,7 @@ RSpec.describe "Snags", type: :request do
 
         patch snag_snag_path(own), params: edit_params
         expect(response).to redirect_to(snag_snag_path(own))
-        expect(flash[:alert]).to eq("Not authorised.")
+        expect(flash[:alert]).to eq("You can change a snag only while it's New.")
         expect(own.reload.summary).to eq("The Save button does nothing")
       end
 
@@ -296,7 +296,7 @@ RSpec.describe "Snags", type: :request do
         sign_in_as(uno)
         get edit_snag_snag_path(snag)
         expect(response).to redirect_to(snag_snag_path(snag))
-        expect(flash[:alert]).to eq("Not authorised.")
+        expect(flash[:alert]).to eq("You can change a snag only while it's New.")
       end
 
       it "Refuses the reporter's update once the snag is In Progress (a form opened while it was New)" do
@@ -304,7 +304,7 @@ RSpec.describe "Snags", type: :request do
         sign_in_as(uno)
         patch snag_snag_path(snag), params: edit_params
         expect(response).to redirect_to(snag_snag_path(snag))
-        expect(flash[:alert]).to eq("Not authorised.")
+        expect(flash[:alert]).to eq("You can change a snag only while it's New.")
         expect(snag.reload.summary).to eq("The Save button does nothing")
       end
 

@@ -46,7 +46,7 @@ No persona in the matrix gains or loses an action. #101 refuses one case that wa
 | T3 | Negative Path | Tells Uno "You can change a snag only while it's New." on edit and update of Uno's In Progress snag | Uno | redirect to the snag with that alert; snag unchanged | request · spec/requests/snags_spec.rb |
 | T4 | Negative Path | Refuses a former admin's edit of their comment on Uno's snag with a 404 | Ulrika (was admin when commenting, now app_user) | 404; comment body unchanged | request · spec/requests/snag_comments_spec.rb |
 | T5 | Happy Path | Uno still edits Uno's own comment on Uno's snag; Adam still edits Adam's comment on Uno's snag | Uno, Adam | body changed, redirect to the snag | request · spec/requests/snag_comments_spec.rb |
-| T6 | Edge Cases | Says "The comment couldn't be deleted." when the delete fails, and the comment stays | Charlie (own Blog Post comment, destroy returning false) | redirect to the post with that alert; comment still there | request · spec/requests/comments_spec.rb (new) |
+| T6 | Edge Cases | Says "The comment couldn't be deleted." when the delete fails, and the comment stays | Charlie (own Blog Post comment, destroy returning false) | redirect to the post with that alert; comment still there | request · spec/requests/snag_comments_spec.rb |
 | T7 | Happy Path (existing, kept) | "Comment deleted." when it works | — | unchanged | existing specs |
 
 ## Open questions
