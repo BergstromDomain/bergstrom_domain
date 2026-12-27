@@ -162,6 +162,7 @@ RSpec.describe "Events", type: :request do
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.body).to include("Event must have at least one person")
+      expect(people_options).to include("Paula Public")
       expect(people_options).not_to include("Sasha Secret")
     end
 

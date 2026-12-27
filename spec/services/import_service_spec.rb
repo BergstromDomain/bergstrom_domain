@@ -108,7 +108,7 @@ RSpec.describe ImportService do
   # 2) Negative Path ──────────────────────────────────────────────────────────
   describe "Negative Path" do
     it "Refuses a person-only row naming another user's person, leaving that person alone" do
-      chris = create(:user, :content_creator)
+      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
       chris_kirk = create(:person, :restricted, user: chris, first_name: "Kirk", last_name: "Hammett")
       csv = csv_file(<<~CSV)
         First name,Last name,Event type,Event title,Event date
@@ -137,7 +137,7 @@ RSpec.describe ImportService do
     # Q6 Option A: an import writes only to the importer's own records.
     it "Doesn't add the importer's person to another user's event with the same title" do
       birthday = create(:event_type, name: "Birthday")
-      chris = create(:user, :content_creator)
+      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
       chris_event = create(:event, :restricted, user: chris, event_type: birthday, title: "James's Birthday",
                            day: 3, month: 8, year: 1963)
       chris_people = chris_event.people.to_a
@@ -156,7 +156,7 @@ RSpec.describe ImportService do
     # Full names are unique across the site, so the row is refused, saying why, rather than reusing Chris's person.
     it "Refuses a row naming another user's person, leaving that person and the event list alone" do
       create(:event_type, name: "Birthday")
-      chris = create(:user, :content_creator)
+      chris = create(:user, :content_creator, first_name: "Chris", last_name: "Content Creator")
       chris_james = create(:person, :restricted, user: chris, first_name: "James", last_name: "Hetfield")
       csv = csv_file(<<~CSV)
         First name,Last name,Event type,Event title,Event date

@@ -51,13 +51,13 @@ RSpec.describe "Filter People and Events", type: :request do
     it "Leaves next month's birthday and a person without events out of This Month" do
       travel_to Date.new(2026, 6, 10) do
         event_on(Date.new(2026, 7, 1), "Next Month")
+        event_on(Date.new(2026, 6, 25), "Later This Month")
         create(:person, :unrestricted, user: charlie, first_name: "Eventless", last_name: "Person")
 
         get filter_people_events_path(date: "this_month")
 
-        expect(response).to have_http_status(:ok)
-        expect(titles).to be_empty
-        expect(first_names).not_to include("Eventless")
+        expect(titles).to eq([ "Later This Month" ])
+        expect(first_names).to eq([ "Paula" ])
       end
     end
 
